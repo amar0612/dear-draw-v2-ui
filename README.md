@@ -1,1 +1,48 @@
-# Dear Draw V2 UI
+# Dear Draw V2 UI — Phase 1 Documentation Package
+
+This documentation package covers **Phase 1 (Documentation & Architecture Baseline)** for the independent frontend repository **`amar0612/dear-draw-v2-ui`** (owner: Amarjyoti Sarkar). **This package is for Phase 1 documentation review only and does not constitute authorization to start Phase 2 implementation, modify the backend repository (`amar0612/dear-draw-v2`), alter infrastructure, or deploy to production.**
+
+## 1. Project Overview
+
+Dear Draw V2 UI is an independent frontend application designed with a dark-first fintech and data-intelligence aesthetic. It provides structured interfaces for:
+
+- **Authentication & Onboarding** (including a standalone Cinematic Introduction experience)
+- **Main Dashboard** (global overview, recent draws, statistics, notifications, quick navigation)
+- **Results Explorer** (historical draws, filtering, prize-tier views, search, provenance indicators)
+- **Research Lab** (frequency/number behaviour, Jodi analysis, anchor and bridge theories, carrying and starving dynamics, backtesting, model performance, and validation status)
+- **Global Ecosystem** (country/state navigation, lottery directories, user profiles, subscription UI, future commercial modules)
+- **Operations Interface** (strictly read-only prototype for source reliability, draw coverage, quarantine status, and conflict visibility)
+
+## 2. Repository Boundaries & Isolation Rules
+
+This repository is strictly decoupled from the backend codebase and infrastructure:
+
+1. **Frontend-Only Scope:** Work in this repository is limited to frontend architecture, UI/UX, responsive layout, accessibility, component engineering, documentation, and frontend testing.
+2. **Backend Protection:** Never modify, commit to, branch, or access `amar0612/dear-draw-v2` for implementation.
+3. **Infrastructure & Database Isolation:** Never alter Supabase, Cloudflare, database schemas, backend authentication configuration, or production infrastructure from this frontend project.
+4. **No Direct Backend Data Access:** The frontend never uses the Supabase SDK or direct database connections, and never contains service-role keys, secrets, or backend credentials.
+5. **No Unauthorized Automation or Deploys:** No production deployments and no scheduled GitHub Actions workflows without explicit approval.
+
+## 3. Provisional API Status
+
+- **All proposed API endpoints and payloads are provisional.** No endpoint is confirmed until the Dear Draw V2 backend team publishes its official OpenAPI contract.
+- During initial development, data access uses clearly labelled mock fixtures behind typed adapters (`contracts/`, `src/adapters/`, `src/services/`).
+- The frontend never invents an API and claims it exists, never computes authoritative lottery results or payouts, and never independently declares official result verification.
+
+## 4. Branching Strategy Summary
+
+- `main`: Protected approved-release branch for reviewed and verified release commits only (no direct pushes; not an active production deployment branch).
+- `develop`: Integration branch for approved feature work.
+- `feature/*`: Short-lived branches for individual features, documentation, or fixes.
+- `release/*`: Release candidate branches prepared from `develop` prior to merging into `main`.
+
+See `docs/BRANCHING_STRATEGY.md` for complete Git and pull-request rules.
+
+## 5. Phase 1 Documentation Index
+
+- `docs/ARCHITECTURE.md` — Frontend architecture, ownership boundaries, provenance taxonomy, PWA rules, and Research Lab boundaries
+- `docs/DESIGN_SYSTEM.md` — Dark-first design direction, typography, tokens, semantic status colors, accessibility, and chart library evaluation
+- `docs/API_INTEGRATION.md` — Adapter design, provisional endpoints, `openapi-typescript` static types, separate Zod runtime validation, and mock-to-live transition
+- `docs/TESTING.md` — Test layers and CI gates (including service-worker cache tests, secret scanning, and API boundary tests)
+- `docs/INTEGRATION_CHECKLIST.md` — Readiness checklist prior to backend integration and Phase 2+ work
+- `docs/BRANCHING_STRATEGY.md` — Git workflow, branch protection, PR standards, and repository isolation rules
