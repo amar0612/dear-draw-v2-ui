@@ -8,20 +8,22 @@ Use this checklist to verify readiness before integrating live backend APIs or a
 - [ ] Zero modifications were made to `amar0612/dear-draw-v2`, databases, Supabase policies, auth configuration, or production infrastructure.
 - [ ] No production deployments and no scheduled GitHub Actions workflows were created.
 - [ ] No Phase 2+ application code or dependencies were introduced during Phase 1.
+- [ ] Every decision in `docs/OPEN_DECISIONS.md` required by the target milestone is resolved; all others remain explicitly marked **OPEN**.
 
 ## 2. Backend Contract & Schema Readiness
 
 - [ ] Official, versioned OpenAPI specification published by the backend team.
-- [ ] Provisional endpoint assumptions in `docs/API_INTEGRATION.md` reconciled against the official OpenAPI spec.
-- [ ] TypeScript types regenerated via `openapi-typescript` into `contracts/`.
-- [ ] Separate Zod runtime schemas in `contracts/` updated and tested against valid, invalid, and edge-case payloads.
+- [ ] Any provisional endpoint assumptions reconciled against the official OpenAPI specification (none are proposed in `docs/API_INTEGRATION.md` as of Phase 1).
+- [ ] TypeScript types regenerated via `openapi-typescript` into `contracts/generated/`.
+- [ ] Separate Zod runtime schemas in `contracts/schemas/` updated and tested against valid, invalid, and edge-case payloads.
 
 ## 3. Provenance, Verification & Mock Safety
 
-- [ ] Canonical provenance statuses (`OFFICIAL_VERIFIED`, `PROVISIONAL`, `MOCK_FIXTURE`, `SIMULATION_UNVALIDATED`, `QUARANTINED`, `UNKNOWN`) enforced consistently.
+- [ ] Canonical provenance statuses (`OFFICIAL_VERIFIED`, `PROVISIONAL`, `MOCK_FIXTURE`, `SIMULATION_UNVALIDATED`, `QUARANTINED`, `UNKNOWN`) enforced consistently, with no additional statuses.
 - [ ] `UNKNOWN`, missing, or unrecognized provenance values never map to verified status.
+- [ ] Derived Research Lab content follows the provenance mapping rules in `docs/ARCHITECTURE.md` §4.
 - [ ] Frontend never independently calculates or declares official result verification; only backend-supplied verification status is displayed.
-- [ ] Every mock fixture explicitly carries `MOCK_FIXTURE` / simulated provenance and is never presented as an official result.
+- [ ] Every mock fixture lives in `mocks/`, carries the `MOCK_FIXTURE` provenance status, and is never presented as an official result.
 
 ## 4. Module & Security Boundaries
 
@@ -30,4 +32,4 @@ Use this checklist to verify readiness before integrating live backend APIs or a
 - [ ] Research Lab clearly distinguishes historical descriptive statistics, exploratory hypotheses, unvalidated simulations, and independently validated models, with no implied guaranteed prediction without prospective evidence.
 - [ ] Operations interface remains strictly read-only (no source approvals, retries, registry edits, result promotions, or conflict-resolution controls).
 - [ ] Zero Supabase SDK/database access, service-role keys, or backend secrets present in the frontend repository.
-- [ ] Secret scanning, service-worker cache tests, and API boundary tests pass in CI.
+- [ ] All five required CI gates in `docs/TESTING.md` §2 pass, including secret scanning, service-worker cache tests, and API boundary tests.
