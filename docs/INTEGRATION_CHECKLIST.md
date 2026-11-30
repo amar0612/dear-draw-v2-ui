@@ -21,9 +21,12 @@ Use this checklist to verify readiness before integrating live backend APIs or a
 
 - [ ] Canonical provenance statuses (`OFFICIAL_VERIFIED`, `PROVISIONAL`, `MOCK_FIXTURE`, `SIMULATION_UNVALIDATED`, `QUARANTINED`, `UNKNOWN`) enforced consistently, with no additional statuses.
 - [ ] `UNKNOWN`, missing, or unrecognized provenance values never map to verified status.
-- [ ] Derived Research Lab content follows the provenance mapping rules in `docs/ARCHITECTURE.md` §4.
+- [ ] Status assignment follows the table in `docs/ARCHITECTURE.md` §4: frontend logic only lowers statuses and never assigns `OFFICIAL_VERIFIED`, including for frontend-computed statistics.
+- [ ] Derived content follows the provenance mapping rules in `docs/ARCHITECTURE.md` §4.
+- [ ] Model validation evidence never elevates input provenance and is displayed separately from the provenance status.
+- [ ] `QUARANTINED` records are excluded from ordinary record lists, statistics, and derived content by default, with the exclusion visibly disclosed; they appear only in explicitly entered, read-only, backend-authorized Operations audit views.
 - [ ] Frontend never independently calculates or declares official result verification; only backend-supplied verification status is displayed.
-- [ ] Every mock fixture lives in `mocks/`, carries the `MOCK_FIXTURE` provenance status, and is never presented as an official result.
+- [ ] Every record in `mocks/` carries `MOCK_FIXTURE` and no other status, and is never presented as an official result; other status presentations are tested only through isolated test scenarios (`docs/TESTING.md` §1.1), which are never imported by production application code or included in production bundles.
 
 ## 4. Module & Security Boundaries
 

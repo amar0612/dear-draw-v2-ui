@@ -7,7 +7,7 @@
 - **`feature/*`**: Task- or feature-specific branches cut from `develop` (e.g., `feature/phase1-docs`, `feature/results-explorer-filters`).
 - **`release/*`**: Release-candidate branches cut from `develop` (e.g., `release/v0.1.0`) for final verification before merging into `main` (and back-merging any release fixes into `develop`).
 
-**Branch protection:** `main` and `develop` are intended to be protected. Protection has not yet been verified as configured on GitHub; until it is, these rules are enforced by process only. The branch protection settings, PR merge method, and hotfix path are **OPEN (M11)**.
+**Branch protection:** `main` and `develop` are intended to be protected. Protection has not yet been verified as configured on GitHub; until it is, these rules are enforced by process only. The branch protection settings, PR merge method, and hotfix path are **OPEN (D11)**.
 
 ## 2. Pull Request & Review Requirements
 
