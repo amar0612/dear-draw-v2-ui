@@ -2095,33 +2095,30 @@ body {
 .tier--headline .tier__entry.heat-4 {
   background: linear-gradient(135deg, rgb(var(--heat) / 0.16), transparent 65%), var(--surface-1);
 }
+/* Burning numbers: a past 1st prize. Flames rise inside the box, behind the digits. */
 .is-fire {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
+  color: #fff6dc !important;
   border-color: transparent !important;
+  background: linear-gradient(180deg, #1a0d08 0%, #2b1006 55%, #3d1405 100%) !important;
+  text-shadow: 0 0 1px #fff, 0 0 6px #ffe08a, 0 0 12px #ff9a2e, 0 0 22px #ff4b12;
+  box-shadow: 0 0 0 1px rgb(255 168 64 / 0.6), 0 0 16px 1px rgb(255 110 30 / 0.55), 0 0 34px -4px rgb(255 60 10 / 0.55) !important;
+  animation: entry-in 0.4s var(--ease) both, burn 2.2s ease-in-out infinite alternate;
 }
 .is-fire::before {
   content: "";
   position: absolute;
-  inset: -1px;
-  z-index: -1;
-  padding: 2px;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
   border-radius: inherit;
-  background: conic-gradient(from var(--fire-a), #ffd56b, #ff8a1f, #ff3b2f, #ff8a1f, #ffd56b, #ffb347, #ff5a2a, #ffd56b);
+  background: conic-gradient(from var(--fire-a), #ffe58a, #ff9a1f, #ff3b1f, #ff9a1f, #ffe58a, #ffb347, #ff4a1a, #ffe58a);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: fire-spin 2.6s linear infinite;
-  pointer-events: none;
-}
-.is-fire::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: -2;
-  border-radius: inherit;
-  box-shadow: 0 0 14px -2px rgb(255 120 40 / 0.55), 0 -5px 16px -6px rgb(255 205 90 / 0.55);
-  animation: fire-flicker 1.4s ease-in-out infinite alternate;
+  animation: fire-spin 3s linear infinite;
   pointer-events: none;
 }
 @keyframes fire-spin {
@@ -2129,11 +2126,92 @@ body {
     --fire-a: 360deg;
   }
 }
-@keyframes fire-flicker {
-  0% { opacity: 0.55; }
-  40% { opacity: 1; }
-  70% { opacity: 0.7; }
-  100% { opacity: 0.95; }
+@keyframes burn {
+  0% {
+    text-shadow: 0 0 1px #fff, 0 0 5px #ffe08a, 0 0 10px #ff9a2e, 0 0 18px #ff4b12;
+  }
+  50% {
+    text-shadow: 0 0 1px #fff, 0 0 8px #fff0b0, 0 0 16px #ffae3a, 0 0 28px #ff5a14;
+  }
+  100% {
+    text-shadow: 0 0 1px #fff, 0 0 6px #ffe08a, 0 0 13px #ff8a24, 0 0 24px #ff3d0c;
+  }
+}
+.is-fire > :not(.flames, .tier__pos) {
+  position: relative;
+  z-index: 1;
+}
+.is-fire > .tier__pos {
+  z-index: 1;
+}
+.flames {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.flames__heat {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(100% 55% at 50% 105%, rgb(255 200 80 / 0.7), rgb(255 90 15 / 0.45) 45%, rgb(160 20 0 / 0.2) 75%, transparent 95%);
+  animation: heat-pulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes heat-pulse {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}
+.flames i {
+  position: absolute;
+  left: var(--x);
+  bottom: -8%;
+  height: 62%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50% 0 50% 50%;
+  background: radial-gradient(circle at 32% 68%, #fffbe0 0%, #ffe066 18%, #ff9a1f 42%, #ff4a0e 62%, rgb(200 20 0 / 0.6) 74%, transparent 82%);
+  filter: blur(0.6px);
+  mix-blend-mode: screen;
+  opacity: 0.95;
+  transform-origin: 50% 100%;
+  transform: rotate(-45deg) scale(var(--s));
+  animation: flame 0.9s ease-in-out var(--d) infinite;
+}
+@keyframes flame {
+  0%, 100% {
+    transform: rotate(-45deg) scale(var(--s));
+    opacity: 0.85;
+  }
+  30% {
+    transform: rotate(-41deg) scale(calc(var(--s) * 1.18)) translate(-8%, -10%);
+    opacity: 1;
+  }
+  55% {
+    transform: rotate(-49deg) scale(calc(var(--s) * 0.88)) translate(6%, 2%);
+    opacity: 0.7;
+  }
+  80% {
+    transform: rotate(-44deg) scale(calc(var(--s) * 1.08)) translate(-4%, -6%);
+    opacity: 0.95;
+  }
+}
+.heat-chip.is-fire {
+  padding: 2px 10px;
+}
+.heat-swatch.is-fire {
+  box-shadow: 0 0 8px rgb(255 110 30 / 0.7) !important;
+}
+
+/* Numbers that won before glow in their heat colour; numbers that never did stay flat and quieter. */
+button.tier__entry.heat-1 { box-shadow: 0 0 0 1px rgb(var(--heat) / 0.25), 0 0 10px -3px rgb(var(--heat) / 0.5); }
+button.tier__entry.heat-2 { box-shadow: 0 0 0 1px rgb(var(--heat) / 0.35), 0 0 14px -3px rgb(var(--heat) / 0.6); }
+button.tier__entry.heat-3 { box-shadow: 0 0 0 1px rgb(var(--heat) / 0.45), 0 0 18px -3px rgb(var(--heat) / 0.7); }
+button.tier__entry.heat-4 { box-shadow: 0 0 0 1px rgb(var(--heat) / 0.6), 0 0 22px -2px rgb(var(--heat) / 0.8); }
+span.tier__entry.heat-0 {
+  color: var(--text-2);
+  background: rgb(13 20 36 / 0.55);
+  border-color: rgb(148 170 210 / 0.07);
 }
 span.tier__entry {
   cursor: default;
@@ -2193,9 +2271,6 @@ button.tier__entry:focus-visible {
 .heat-swatch.heat-4 {
   box-shadow: none;
 }
-.heat-swatch.is-fire::after {
-  display: none;
-}
 .heat-chip {
   display: inline-flex;
   align-items: center;
@@ -2254,12 +2329,67 @@ a.chip {
   background: var(--surface-2);
   box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.7);
   outline: none;
-  animation: popup-emerge 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  animation: holo-unfold 0.55s cubic-bezier(0.65, 0, 0.2, 1) both;
 }
-@keyframes popup-emerge {
+/* Hologram unfold: a bright line opens sideways, then downwards, then a scan sweeps the panel. */
+@keyframes holo-unfold {
+  0% {
+    clip-path: inset(calc(50% - 1.5px) 50% calc(50% - 1.5px) 50% round 14px);
+    background-color: #9ff0ff;
+  }
+  35% {
+    clip-path: inset(calc(50% - 1.5px) 0 calc(50% - 1.5px) 0 round 14px);
+    background-color: #9ff0ff;
+  }
+  60% {
+    background-color: var(--surface-2);
+  }
+  100% {
+    clip-path: inset(0 0 0 0 round 14px);
+    filter: none;
+  }
+}
+.popup {
+  position: relative;
+}
+.popup::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40%;
+  background: linear-gradient(180deg, transparent, rgb(98 211 230 / 0.16) 85%, rgb(98 211 230 / 0.55));
+  pointer-events: none;
+  opacity: 0;
+  animation: holo-scan 0.7s ease-out 0.3s both;
+}
+@keyframes holo-scan {
+  0% { opacity: 1; transform: translateY(-100%); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(260%); }
+}
+.popup__head,
+.popup__summary,
+.popup__foot,
+.popup .note,
+.alerts__topics,
+.alerts__actions {
+  animation: holo-in 0.35s var(--ease) 0.35s both;
+}
+.popup__row {
+  animation: holo-row 0.4s var(--ease) both;
+  animation-delay: calc(0.42s + min(var(--i, 0), 12) * 55ms);
+}
+@keyframes holo-in {
+  from { opacity: 0; filter: blur(4px); }
+}
+@keyframes holo-row {
   from {
     opacity: 0;
-    transform: translate(calc(var(--ox, 50vw) - 50vw), calc(var(--oy, 50vh) - 50vh)) scale(0.15);
+    transform: translateX(-14px);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }
 .popup__head {
@@ -2356,7 +2486,7 @@ a.chip {
     max-height: 82vh;
     border-radius: var(--radius) var(--radius) 0 0;
     padding: var(--s-4);
-    animation: sheet-up 0.3s var(--ease) both;
+    animation: holo-sheet 0.5s cubic-bezier(0.65, 0, 0.2, 1) both;
   }
   .popup__row {
     grid-template-columns: 88px minmax(0, 1fr) auto;
@@ -2370,16 +2500,41 @@ a.chip {
   .popup__row .badge { grid-area: badge; }
   .popup__go { display: none; }
 }
-@keyframes sheet-up {
-  from { transform: translateY(100%); }
+@keyframes holo-sheet {
+  0% {
+    clip-path: inset(calc(100% - 3px) 50% 0 50% round 14px 14px 0 0);
+    background-color: #9ff0ff;
+  }
+  35% {
+    clip-path: inset(calc(100% - 3px) 0 0 0 round 14px 14px 0 0);
+    background-color: #9ff0ff;
+  }
+  60% {
+    background-color: var(--surface-2);
+  }
+  100% {
+    clip-path: inset(0 0 0 0 round 14px 14px 0 0);
+    filter: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
+  .is-fire,
   .is-fire::before,
   .is-fire::after,
   .popup,
   .popup-scrim,
-  .tier__entry.is-highlight {
+  .tier__entry.is-highlight,
+  .flames i,
+  .flames__heat,
+  .popup::after,
+  .popup__row,
+  .popup__head,
+  .popup__summary,
+  .popup__foot {
     animation: none;
+  }
+  .popup::after {
+    display: none;
   }
 }
 

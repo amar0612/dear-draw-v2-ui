@@ -8,6 +8,7 @@ import { formatDrawDate, formatTime } from "../domain/time";
 import { endingKey, tierWeight, warmthOf, type PastHit, type WarmthLevel } from "../domain/warmth";
 import { VerificationBadge } from "./Badges";
 import { IconChevronRight, IconClose } from "./icons";
+import { Flames } from "./Flames";
 
 export interface PopupOrigin {
   x: number;
@@ -78,6 +79,7 @@ export function HitPopup({ level, entry, tierLabel, current, hits, origin, onClo
             </p>
             <h2 className="popup__title" id="hit-popup-title">
               <span className={`heat-chip heat-${level}${w.fire ? " is-fire" : ""}`}>
+                {w.fire ? <Flames /> : null}
                 <MatchedEntry entry={entry} ending={ending} />
               </span>
             </h2>
@@ -98,7 +100,7 @@ export function HitPopup({ level, entry, tierLabel, current, hits, origin, onClo
         </p>
 
         <ol className="popup__list">
-          {hits.map((h) => {
+          {hits.map((h, rowIndex) => {
             const t = h.result.scheduled_at ? formatTime(h.result.scheduled_at, h.result.time_zone) : null;
             const weight = tierWeight(h.tierIndex, h.result.tiers.length);
             return (
@@ -108,6 +110,7 @@ export function HitPopup({ level, entry, tierLabel, current, hits, origin, onClo
                   to={`/draws/${encodeURIComponent(h.result.draw_id)}?hl=${ending}`}
                   onClick={onClose}
                   data-testid="hit-popup-row"
+                  style={{ "--i": rowIndex } as CSSProperties}
                 >
                   <span className={`popup__tier heat-chip heat-${Math.min(4, Math.round(weight - 1)) || 1}${h.tierIndex === 0 ? " is-fire" : ""}`}>{h.tierLabel}</span>
                   <span className="popup__entry">

@@ -9,6 +9,7 @@ import { endingKey, levelsByRank, pastHits, warmthOf, type PastHit, type WarmthL
 import { ENDING_RE } from "../domain/numberHistory";
 import { HitPopup, type PopupOrigin } from "./HitPopup";
 import { formatDrawDate } from "../domain/time";
+import { Flames } from "./Flames";
 
 interface Open {
   level: WarmthLevel;
@@ -110,6 +111,7 @@ export function ResultBoard({ result }: { result: Result }) {
                 const style = { "--i": idx } as CSSProperties;
                 const body = (
                   <>
+                    {w.fire ? <Flames /> : null}
                     {tier.ordered && tier.entries.length > 1 ? <span className="tier__pos">{idx + 1}</span> : null}
                     {headline ? <LiveNumber value={entry} size="lg" /> : <span className="tier__value">{entry}</span>}
                   </>
