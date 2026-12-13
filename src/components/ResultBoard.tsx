@@ -1,4 +1,8 @@
+import type { CSSProperties } from "react";
+import { Link } from "react-router";
 import type { Result } from "../api/types";
+import { numberPath } from "../domain/numberHistory";
+import { LiveNumber } from "./LiveNumber";
 import { useApiRuntime } from "../api/context";
 import { MockBadge } from "./Badges";
 
@@ -32,15 +36,23 @@ export function ResultBoard({ result }: { result: Result }) {
             </div>
             <ol className={`tier__entries${wide ? " tier__entries--wide" : ""}`}>
               {tier.entries.map((entry, idx) => (
-                <li key={`${entry}-${idx}`} className="tier__entry">
-                  {tier.ordered && tier.entries.length > 1 ? <span className="tier__pos">{idx + 1}</span> : null}
-                  {entry}
+                <li key={`${entry}-${idx}`}>
+                  <Link
+                    className="tier__entry"
+                    to={`${numberPath(entry)}?from=${encodeURIComponent(result.draw_id)}`}
+                    title={`History of ${entry}`}
+                    style={{ "--i": idx } as CSSProperties}
+                  >
+                    {tier.ordered && tier.entries.length > 1 ? <span className="tier__pos">{idx + 1}</span> : null}
+                    {headline ? <LiveNumber value={entry} size="lg" /> : entry}
+                  </Link>
                 </li>
               ))}
             </ol>
           </section>
         );
       })}
+      <p className="tier__hint">Tap any number to see where it has appeared before.</p>
       <p className="tier__note">
         Format {result.format.id} v{result.format.version}. Entries are listed in the order published{result.tiers.some((t) => !t.ordered) ? "; in sorted tiers position carries no meaning" : ""}.
       </p>

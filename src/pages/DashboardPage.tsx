@@ -3,6 +3,7 @@ import { useDefinitions, useLatestResults, useResultsHistory } from "../api/quer
 import { RELEASE_1_DRAWS } from "../app/release";
 import { DrawSpotlight } from "../components/DrawSpotlight";
 import { Legend } from "../components/Legend";
+import { NextDrawHero } from "../components/NextDrawHero";
 import { PageHead } from "../components/PageHead";
 import { ResultRow } from "../components/ResultRow";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
@@ -23,6 +24,8 @@ export function DashboardPage() {
         title="Nagaland Dear results"
         lede="Published results for the 1 PM and 8 PM draws, each with its verification status and the sources it rests on."
       />
+
+      {release.length > 0 ? <NextDrawHero definitions={release} /> : null}
 
       <section className="section" aria-label="Today's draws">
         {defs.isPending ? (

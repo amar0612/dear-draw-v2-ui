@@ -10,12 +10,18 @@ import { IconChevronLeft, IconChevronRight } from "../components/icons";
 import { makeDrawId, parseDrawId } from "../domain/drawId";
 import { toDrawView } from "../domain/drawView";
 import { addDays, formatDrawDate, formatTime, todayIn } from "../domain/time";
+import { useNow } from "../hooks/useNow";
 
 export function DrawPage() {
   const { drawId = "" } = useParams();
   const parsed = parseDrawId(drawId);
   const defs = useDefinitions();
-  const q = useDraw(parsed ? drawId : null);
+  const now = useNow(15_000);
+  const tzGuess = defs.data?.data.find((d) => d.id === parsed?.definitionId)?.time_zone ?? "Asia/Kolkata";
+  // Poll a draw of today that is due but unpublished, so the page updates by itself.
+  const isToday = !!parsed && parsed.date === todayIn(tzGuess, now);
+  // useDraw stops polling as soon as the draw is no longer pending.
+  const q = useDraw(parsed ? drawId : null, isToday ? 30_000 : false);
 
   if (!parsed) {
     return <ErrorBlock error={new ApiError("invalid_parameter", null, null, "malformed draw id")} />;

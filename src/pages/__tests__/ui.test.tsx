@@ -67,7 +67,8 @@ describe("dashboard", () => {
     renderApp("/", createMockClient({ latencyMs: 0, now: () => FIXED }));
     expect(screen.getByTestId("mock-banner")).toHaveTextContent(/not a real lottery result/);
     const pm8 = await screen.findByTestId("spotlight-nl-dear-8pm");
-    await waitFor(() => expect(within(pm8).getByTestId("draw-state-panel")).toHaveAttribute("data-state", "pending"));
+    // 8 PM is still ahead at 15:30 IST: a countdown, never numbers.
+    expect(await within(pm8).findByTestId("countdown")).toHaveAccessibleName(/8:00\s?pm/i);
     expect(within(pm8).queryByTestId("headline-number")).toBeNull();
     const pm1 = screen.getByTestId("spotlight-nl-dear-1pm");
     expect(await within(pm1).findByTestId("headline-number")).toBeInTheDocument();
@@ -120,5 +121,50 @@ describe("history explorer", () => {
   it("shows an empty state", async () => {
     renderApp("/history", createMockClient({ latencyMs: 0, scenario: "empty" }));
     expect(await screen.findByText("No published results match")).toBeInTheDocument();
+  });
+});
+
+describe("number history", () => {
+  it("links every prize entry to its history", async () => {
+    const result = makeResult();
+    renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
+    const board = await screen.findByTestId("result-board");
+    const link = within(board).getByRole("link", { name: "3333" });
+    expect(link).toHaveAttribute("href", `/numbers/3333?from=${encodeURIComponent(result.draw_id)}`);
+  });
+
+  it("lists exact appearances with tier, draw and time, walking all pages", async () => {
+    const a = makeResult({ draw_id: "nl-dear-8pm:2026-12-09", draw_name: "Nagaland Dear 8 PM", scheduled_at: "2026-12-09T14:30:00Z", verification: "verified" });
+    const b = makeResult({
+      draw_id: "nl-dear-1pm:2026-12-01",
+      tiers: [
+        { id: "first", label: "1st prize", ordered: false, entries: ["10A 33330"] },
+        { id: "fifth", label: "5th prize", ordered: false, entries: ["0001", "3333"] }
+      ]
+    });
+    const listResults = vi.fn(async (q?: { cursor?: string }) =>
+      q?.cursor ? { data: [b], page: { limit: 100, next_cursor: null } } : { data: [a], page: { limit: 100, next_cursor: "c1" } }
+    );
+    renderApp("/numbers/3333", stubApi({ draw: drawOf("pending"), result: null }, { listResults }));
+    await waitFor(() => expect(screen.getAllByTestId("hit-row")).toHaveLength(1));
+    expect(screen.getByTestId("scan-coverage")).toHaveTextContent(/older results exist/i);
+    await userEvent.click(screen.getByRole("button", { name: /search 100 older results/i }));
+    await waitFor(() => expect(screen.getAllByTestId("hit-row")).toHaveLength(2));
+    const rows = screen.getAllByTestId("hit-row");
+    expect(rows[0]).toHaveTextContent("Alpha tier");
+    expect(rows[0]).toHaveTextContent(/Nagaland Dear 8 PM · 8:00\s?pm IST/i);
+    expect(rows[0]!.querySelector('[data-verification="verified"]')).not.toBeNull();
+    expect(rows[1]).toHaveTextContent("5th prize"); // "33330" in the 1st prize is not an exact match
+    expect(screen.getByTestId("hit-count")).toHaveTextContent("2");
+    expect(listResults.mock.calls.map((c) => c[0])).toEqual([{ limit: 100 }, { limit: 100, cursor: "c1" }]);
+    expect(screen.getByTestId("scan-coverage")).toHaveTextContent(/every published result/i);
+  });
+
+  it("rejects a malformed entry without scanning", async () => {
+    const api = stubApi({ draw: drawOf("pending"), result: null });
+    const spy = vi.spyOn(api, "listResults");
+    renderApp("/numbers/abc%3Cx", api);
+    expect(await screen.findByText("Unknown number")).toBeInTheDocument();
+    expect(spy).not.toHaveBeenCalled();
   });
 });

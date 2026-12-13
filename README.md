@@ -90,7 +90,15 @@ Components never import a concrete client (enforced by ESLint
 | `/results/:definitionId` | Draw page: today, latest full result with provenance, earlier results | definitions, draws/{today}, results/latest?definition, results?definition |
 | `/draws/:drawId` | One draw (deep link), any state; previous/next day | draws/{id} |
 | `/history` | Explorer: draw + date filters, quick ranges, cursor "Load more", open a draw by date | definitions, results?definition&from&to&cursor |
+| `/numbers/:entry` | Number history: every published result where this exact entry appears (tier, draw, date, time, verification), timeline | results?limit=100, cursor walk |
 | `/about` | How verification, states and provenance work | — |
+
+## Live features
+
+- **Countdown:** time to the next scheduled draw, computed only from the schedule in `GET /v1/draw-definitions` (local time, weekdays, `effective_from`, time zone). It says when a draw is due, never what its result is.
+- **Live updates:** while today's draw is due but not yet published, the dashboard card and the draw page re-poll `GET /v1/draws/{id}` every 30 s, and stop once the draw leaves `pending`.
+- **Number reveal:** published entries animate in character by character. Only the real characters are ever drawn, with no random "rolling" digits, so no frame shows a wrong number. Screen readers get the whole value, and the animation is off with reduced motion.
+- **Number history:** every prize entry links to `/numbers/:entry`. It scans `GET /v1/results` 100 at a time with the opaque cursor, lists exact matches only, and states how much history it covered. No prize rules are applied and there is no free-text search box, so it is not a ticket checker.
 
 ## Out of scope (Release 1)
 

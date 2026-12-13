@@ -44,11 +44,22 @@ export function useLatestResults(definition?: string) {
   });
 }
 
-export function useDraw(drawId: string | null) {
+/**
+ * One draw. With `live`, the draw is re-polled every `live` ms while it has
+ * no published result yet (pending, or not yet recorded), so the page updates
+ * on its own when the result is published. Polling stops once published.
+ */
+export function useDraw(drawId: string | null, live: number | false = false) {
   const { api, mode } = useApiRuntime();
   return useQuery({
     queryKey: queryKeys.draw(mode, drawId ?? ""),
-    queryFn: drawId === null ? skipToken : ({ signal }) => api.getDraw(drawId, signal)
+    queryFn: drawId === null ? skipToken : ({ signal }) => api.getDraw(drawId, signal),
+    refetchInterval: (query) => {
+      if (!live) return false;
+      const state = query.state.data?.draw.state;
+      return state === undefined || state === "pending" ? live : false;
+    },
+    refetchIntervalInBackground: false
   });
 }
 
