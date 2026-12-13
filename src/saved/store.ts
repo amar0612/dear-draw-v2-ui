@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { SavedAlert, SavedNumber } from "../domain/saved";
+import { MAX_KEEP_MS, type SavedAlert, type SavedNumber } from "../domain/saved";
 
 /** Saved numbers live only in this browser's storage. Nothing is sent to a server. */
 const KEY = "dd.saved.v1";
@@ -20,7 +20,13 @@ function openStorage(): Storage {
 function isSaved(x: unknown): x is SavedNumber {
   if (!x || typeof x !== "object") return false;
   const o = x as Record<string, unknown>;
-  return typeof o.id === "string" && typeof o.value === "string" && typeof o.draws === "string" && typeof o.savedAt === "string" && typeof o.until === "string" && Array.isArray(o.notified);
+  return typeof o.id === "string" && typeof o.value === "string" && typeof o.draws === "string" && typeof o.savedAt === "string" && typeof o.until === "string" && Array.isArray(o.notified) && (o.store === undefined || typeof o.store === "string");
+}
+
+/** Items saved before the 48-hour limit are cut down to it. */
+function clamp(i: SavedNumber): SavedNumber {
+  const cap = new Date(Date.parse(i.savedAt) + MAX_KEEP_MS).toISOString();
+  return { ...i, duration: i.duration === "next" || i.duration === "1d" ? i.duration : "2d", until: i.until > cap ? cap : i.until };
 }
 
 export class SavedStore {
@@ -32,7 +38,7 @@ export class SavedStore {
   private read(): SavedNumber[] {
     try {
       const raw = JSON.parse(this.storage.getItem(KEY) ?? "[]") as unknown;
-      return Array.isArray(raw) ? raw.filter(isSaved) : [];
+      return Array.isArray(raw) ? raw.filter(isSaved).map(clamp) : [];
     } catch {
       return [];
     }

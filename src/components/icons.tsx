@@ -27,6 +27,9 @@ export const IconClose = (p: P) => (<svg {...base} {...p}><path d="M6 6l12 12M18
 export const IconCrown = (p: P) => (<svg {...base} {...p}><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /><path d="M5 19h14" /></svg>);
 export const IconBookmark = (p: P) => (<svg {...base} {...p}><path d="M6 3h12v18l-6-4-6 4z" /></svg>);
 export const IconTrash = (p: P) => (<svg {...base} {...p}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>);
+export const IconChevronUp = (p: P) => (<svg {...base} {...p}><path d="m6 15 6-6 6 6" /></svg>);
+export const IconChevronDown = (p: P) => (<svg {...base} {...p}><path d="m6 9 6 6 6-6" /></svg>);
+export const IconStore = (p: P) => (<svg {...base} {...p}><path d="M4 9 5.5 4h13L20 9M4 9h16M4 9v11h16V9M9 20v-6h6v6" /></svg>);
 export const IconLayers = (p: P) => (<svg {...base} {...p}><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></svg>);
 
 export function BrandMark(p: P) {

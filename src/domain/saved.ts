@@ -10,17 +10,19 @@ import { parseSheetQuery, searchSheet, type NearHit, type SheetHit } from "./she
  */
 
 export type DrawChoice = "both" | string;
-export type DurationChoice = "next" | "1d" | "2d" | "7d";
+export type DurationChoice = "next" | "1d" | "2d";
 
 export const DURATIONS: { id: DurationChoice; label: string }[] = [
   { id: "next", label: "Next draw" },
   { id: "1d", label: "1 day" },
-  { id: "2d", label: "2 days" },
-  { id: "7d", label: "7 days" }
+  { id: "2d", label: "2 days" }
 ];
 export const DEFAULT_DURATION: DurationChoice = "2d";
 export const SAVED_LIMIT = 20;
 const DAY = 86400e3;
+/** A saved number never lives longer than this from the moment it is saved. */
+export const MAX_KEEP_MS = 2 * DAY;
+export const STORE_NAME_MAX = 40;
 
 export interface SavedNumber {
   id: string;
@@ -29,9 +31,11 @@ export interface SavedNumber {
   /** "both" or one draw definition id. */
   draws: DrawChoice;
   duration: DurationChoice;
-  /** ISO instants. Draws scheduled after savedAt and up to until are tallied. */
+  /** ISO instants. The countdown runs from savedAt; the number is deleted at until. */
   savedAt: string;
   until: string;
+  /** Where the ticket was bought, if given. */
+  store?: string;
   /** Draw ids already announced, so each result notifies once. */
   notified: string[];
 }
@@ -45,36 +49,41 @@ export function chosenDefs(defs: DrawDefinition[], draws: DrawChoice): DrawDefin
   return draws === "both" ? defs : defs.filter((d) => d.id === draws);
 }
 
-/** End of the tally window. "next" ends at the next chosen draw; null if none is scheduled. */
+/**
+ * When the number is deleted. "1d"/"2d" count from now. "next" lasts until
+ * the next chosen draw's result is normally out (draw + publication window).
+ * Never more than MAX_KEEP_MS; null if no chosen draw is scheduled.
+ */
 export function windowEnd(now: Date, duration: DurationChoice, defs: DrawDefinition[]): Date | null {
-  if (duration !== "next") return new Date(now.getTime() + { "1d": 1, "2d": 2, "7d": 7 }[duration] * DAY);
+  const cap = now.getTime() + MAX_KEEP_MS;
+  if (duration !== "next") return new Date(Math.min(cap, now.getTime() + (duration === "1d" ? 1 : 2) * DAY));
   let best: ScheduledDraw | null = null;
   for (const d of defs) {
     const n = nextScheduled(d, now);
     if (n && (!best || n.at < best.at)) best = n;
   }
-  return best ? new Date(best.at) : null;
+  return best && Date.parse(best.at) + PUBLICATION_WINDOW_MS <= cap ? new Date(Date.parse(best.at) + PUBLICATION_WINDOW_MS) : null;
 }
 
+/** Draws tallied: scheduled after saving, early enough for their result to be out before deletion. */
 export function windowDraws(item: SavedNumber, defs: DrawDefinition[]): ScheduledDraw[] {
   const from = new Date(item.savedAt);
-  const to = new Date(item.until);
+  const to = new Date(Date.parse(item.until) - PUBLICATION_WINDOW_MS);
   return chosenDefs(defs, item.draws)
     .flatMap((d) => scheduledBetween(d, from, to))
     .sort((a, b) => a.at.localeCompare(b.at));
 }
 
-/**
- * When the number is deleted: after the window ends and the last draw in it
- * has had its publication window, or as soon as every draw in it has a result.
- */
-export function deleteAt(item: SavedNumber, defs: DrawDefinition[], results: Map<string, Result>): number {
-  const draws = windowDraws(item, defs);
-  const end = Date.parse(item.until);
-  const last = draws[draws.length - 1];
-  const grace = last ? Math.max(end, Date.parse(last.at) + PUBLICATION_WINDOW_MS) : end;
-  if (last && draws.every((d) => results.has(d.drawId))) return Math.max(end, Date.parse(last.at));
-  return grace;
+/** The countdown ends, and the number is deleted, at `until`: never later than 48 hours after saving. */
+export function deleteAt(item: SavedNumber): number {
+  return Math.min(Date.parse(item.until), Date.parse(item.savedAt) + MAX_KEEP_MS);
+}
+
+/** Share of the countdown left, 1 → 0. */
+export function remainingShare(item: SavedNumber, now: Date): number {
+  const start = Date.parse(item.savedAt);
+  const total = deleteAt(item) - start;
+  return total > 0 ? Math.min(1, Math.max(0, (deleteAt(item) - now.getTime()) / total)) : 0;
 }
 
 export type TallyRow =
@@ -106,13 +115,17 @@ export interface SavedAlert {
   hits: number;
 }
 
+function label(item: SavedNumber): string {
+  return item.store ? `${item.value} (${item.store})` : item.value;
+}
+
 /** One message per result, covering every saved number tallied against it. */
 export function savedAlert(result: Result, rows: { item: SavedNumber; row: Extract<TallyRow, { result: Result }> }[], demo = false): SavedAlert {
   const hits = rows.filter((r) => r.row.kind === "hit").length;
   const parts = rows.map(({ item, row }) =>
     row.kind === "hit"
-      ? `${item.value}: HIT · ${row.hits.map((h) => h.tierLabel).join(", ")}`
-      : `${item.value}: not on this result${row.near.length ? ` (${row.near.length} within ±50)` : ""}`
+      ? `${label(item)}: HIT · ${row.hits.map((h) => h.tierLabel).join(", ")}`
+      : `${label(item)}: not on this result${row.near.length ? ` (${row.near.length} within ±50)` : ""}`
   );
   const draw = result.draw_name.replace(/^Nagaland /, "");
   return {

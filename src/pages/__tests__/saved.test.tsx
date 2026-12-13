@@ -16,7 +16,7 @@ function result8pm(entries: string[]): Result {
   });
 }
 function item(over: Partial<SavedNumber> = {}): SavedNumber {
-  return { id: "s1", value: "8148", draws: "nl-dear-8pm", duration: "next", savedAt: NOW.toISOString(), until: "2026-12-10T14:30:00.000Z", notified: [], ...over };
+  return { id: "s1", value: "8148", draws: "nl-dear-8pm", duration: "next", savedAt: NOW.toISOString(), until: "2026-12-10T17:30:00.000Z", notified: [], ...over };
 }
 const api = (results: Result[]) => stubApi({ draw: drawOf("pending"), result: null }, { listResults: async () => ({ data: results, page: { limit: 100, next_cursor: null } }) });
 
@@ -26,26 +26,57 @@ beforeEach(() => {
 });
 
 describe("saved numbers", () => {
-  it("saves a number for the chosen draw and shows it waiting", async () => {
+  it("saves a ticket with a prefix from the reels, a store name, and the chosen draw", async () => {
     renderApp("/saved", api([]), "mock", { clock: () => NOW });
     const form = await screen.findByTestId("save-form");
-    await userEvent.type(within(form).getByRole("textbox"), "8148");
+    const num = within(form).getByRole("spinbutton", { name: "Prefix number" });
+    const letter = within(form).getByRole("spinbutton", { name: "Prefix letter" });
+    expect(num).toHaveAttribute("aria-valuetext", "none");
+    num.focus();
+    await userEvent.keyboard("{End}{ArrowUp}{ArrowUp}"); // 99 → 97
+    expect(num).toHaveAttribute("aria-valuetext", "97");
+    letter.focus();
+    await userEvent.keyboard("{End}"); // Z
+    await userEvent.type(within(form).getByTestId("ticket-digits"), "98a148");
+    expect(within(form).getByTestId("ticket-digits")).toHaveValue("98148");
+    await userEvent.type(within(form).getByPlaceholderText(/store name/i), "  Lucky   Centre ");
     await userEvent.click(await within(form).findByRole("button", { name: "Dear 8 PM" }));
     await userEvent.click(within(form).getByRole("button", { name: "Next draw" }));
     await userEvent.click(within(form).getByRole("button", { name: /save number/i }));
     const saved = await screen.findByTestId("saved-item");
-    expect(saved).toHaveTextContent("8148");
+    expect(saved).toHaveTextContent("97Z 98148");
+    expect(within(saved).getByTestId("saved-store")).toHaveTextContent("Lucky Centre");
     expect(saved).toHaveTextContent("Dear 8 PM · Next draw");
+    expect(within(saved).getByTestId("saved-expiry")).toHaveTextContent("deletes in 7:30:00"); // 8 PM + 3 h
     expect(within(saved).getAllByTestId("tally-row").map((r) => r.dataset.kind)).toEqual(["waiting"]);
-    expect(savedStore().getSnapshot()[0]).toMatchObject({ value: "8148", draws: "nl-dear-8pm", until: "2026-12-10T14:30:00.000Z" });
+    expect(savedStore().getSnapshot()[0]).toMatchObject({ value: "97Z 98148", store: "Lucky Centre", draws: "nl-dear-8pm", until: "2026-12-10T17:30:00.000Z" });
+  });
+
+  it("arrives from the result search with the prefix and digits filled in", async () => {
+    renderApp("/saved?n=67Z%2098148", api([]), "mock", { clock: () => NOW });
+    const form = await screen.findByTestId("save-form");
+    expect(within(form).getByRole("spinbutton", { name: "Prefix number" })).toHaveAttribute("aria-valuetext", "67");
+    expect(within(form).getByRole("spinbutton", { name: "Prefix letter" })).toHaveAttribute("aria-valuetext", "Z");
+    expect(within(form).getByTestId("ticket-digits")).toHaveValue("98148");
+  });
+
+  it("needs both prefix parts or neither", async () => {
+    renderApp("/saved", api([]), "mock", { clock: () => NOW });
+    const form = await screen.findByTestId("save-form");
+    within(form).getByRole("spinbutton", { name: "Prefix letter" }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.type(within(form).getByTestId("ticket-digits"), "98148");
+    await userEvent.click(within(form).getByRole("button", { name: /save number/i }));
+    expect(within(form).getByRole("alert")).toHaveTextContent(/both parts of the prefix/);
+    expect(savedStore().getSnapshot()).toEqual([]);
   });
 
   it("rejects too few digits", async () => {
     renderApp("/saved", api([]), "mock", { clock: () => NOW });
     const form = await screen.findByTestId("save-form");
-    await userEvent.type(within(form).getByRole("textbox"), "81");
+    await userEvent.type(within(form).getByTestId("ticket-digits"), "81");
     await userEvent.click(within(form).getByRole("button", { name: /save number/i }));
-    expect(within(form).getByRole("alert")).toHaveTextContent(/4 to 6 digits/);
+    expect(within(form).getByRole("alert")).toHaveTextContent(/5-digit ticket number/);
     expect(savedStore().getSnapshot()).toEqual([]);
   });
 
@@ -70,9 +101,16 @@ describe("saved numbers", () => {
     expect(screen.queryByTestId("saved-toast")).toBeNull(); // already announced
   });
 
-  it("deletes a number once its window is over and its draws have results", async () => {
+  it("keeps the number until the countdown ends, then deletes it", async () => {
     savedStore().add(item({ notified: ["nl-dear-8pm:2026-12-10"] }));
-    renderApp("/saved", api([result8pm(["1"])]), "mock", { clock: () => new Date("2026-12-10T15:00:00Z") });
+    renderApp("/saved", api([result8pm(["1"])]), "mock", { clock: () => new Date("2026-12-10T17:29:00Z") });
+    expect(await screen.findByTestId("saved-item")).toBeInTheDocument();
+    expect(savedStore().getSnapshot()).toHaveLength(1);
+  });
+
+  it("deletes the number at zero", async () => {
+    savedStore().add(item({ notified: ["nl-dear-8pm:2026-12-10"] }));
+    renderApp("/saved", api([result8pm(["1"])]), "mock", { clock: () => new Date("2026-12-10T17:30:00Z") });
     await waitFor(() => expect(savedStore().getSnapshot()).toEqual([]));
     expect(await screen.findByText("No saved numbers")).toBeInTheDocument();
   });

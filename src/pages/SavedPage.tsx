@@ -3,21 +3,21 @@ import { Link, useSearchParams } from "react-router";
 import { PageHead } from "../components/PageHead";
 import { VerificationBadge } from "../components/Badges";
 import { EmptyBlock, ErrorBlock } from "../components/StatusBlocks";
-import { IconBell, IconCrown, IconHourglass, IconTrash } from "../components/icons";
+import { IconBell, IconCrown, IconHourglass, IconStore, IconTrash } from "../components/icons";
 import { displayVerification } from "../domain/drawView";
-import { deleteAt, DURATIONS, type SavedNumber, type TallyRow } from "../domain/saved";
+import { deleteAt, DURATIONS, remainingShare, type SavedNumber, type TallyRow } from "../domain/saved";
 import { splitDuration } from "../domain/schedule";
 import { formatDrawDate, formatTime } from "../domain/time";
 import { endingKey } from "../domain/warmth";
 import { SaveNumberForm } from "../saved/SaveNumberForm";
 import { savedStore } from "../saved/store";
 import { useSavedTally } from "../saved/useSavedTally";
+import { useNow } from "../hooks/useNow";
 
 function left(ms: number): string {
-  if (ms <= 0) return "now";
-  const { h, m } = splitDuration(ms);
-  const hours = Number(h);
-  return hours >= 24 ? `${Math.floor(hours / 24)} d ${hours % 24} h` : `${hours} h ${Number(m)} min`;
+  if (ms <= 0) return "0:00:00";
+  const { h, m, s } = splitDuration(ms);
+  return `${Number(h)}:${m}:${s}`;
 }
 
 function NotifyButton() {
@@ -72,6 +72,7 @@ function Row({ item, row, i }: { item: SavedNumber; row: TallyRow; i: number }) 
 
 export function SavedPage() {
   const t = useSavedTally();
+  const tick = useNow(1000);
   const [sp] = useSearchParams();
   const prefill = sp.get("n") ?? "";
   return (
@@ -79,7 +80,7 @@ export function SavedPage() {
       <PageHead
         eyebrow="On this device"
         title="Saved numbers"
-        lede="Save a number and it is checked against every result of the draws you choose, for the time you choose (2 days by default). Then it deletes itself."
+        lede="Save a ticket number and it is checked against every result of the draws you choose. A countdown starts as soon as you save it, up to 48 hours; at zero it is deleted."
       />
 
       <section className="card save-card">
@@ -99,18 +100,23 @@ export function SavedPage() {
           {t.items.map((item) => {
             const rows = t.rows.get(item.id) ?? [];
             const hits = rows.filter((r) => r.kind === "hit").length;
-            const gone = deleteAt(item, t.defs, t.results) - t.now.getTime();
+            const gone = deleteAt(item) - tick.getTime();
             return (
               <li key={item.id} className={`saved hud${hits ? " saved--hit" : ""}`} data-testid="saved-item">
                 <div className="saved__head">
                   <div>
                     <span className="saved__value">{item.value}</span>
+                    {item.store ? (
+                      <span className="saved__store" data-testid="saved-store">
+                        <IconStore aria-hidden="true" /> {item.store}
+                      </span>
+                    ) : null}
                     <span className="saved__meta">
                       {item.draws === "both" ? "Both draws" : (t.defs.find((d) => d.id === item.draws)?.name.replace(/^Nagaland /, "") ?? item.draws)}
                       {" · "}
                       {DURATIONS.find((d) => d.id === item.duration)?.label ?? ""}
                       {" · "}
-                      <span data-testid="saved-expiry">deletes in {left(gone)}</span>
+                      <span data-testid="saved-expiry">deletes in <span className="saved__clock">{left(gone)}</span></span>
                     </span>
                   </div>
                   <div className="saved__actions">
@@ -119,6 +125,9 @@ export function SavedPage() {
                       <IconTrash />
                     </button>
                   </div>
+                </div>
+                <div className="countdown-bar" role="progressbar" aria-label={`Time left before ${item.value} is deleted`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(remainingShare(item, tick) * 100)}>
+                  <span style={{ transform: `scaleX(${remainingShare(item, tick)})` }} />
                 </div>
                 {rows.length ? (
                   <ol className="tally-list">{rows.map((r, i) => <Row key={r.draw.drawId} item={item} row={r} i={i} />)}</ol>

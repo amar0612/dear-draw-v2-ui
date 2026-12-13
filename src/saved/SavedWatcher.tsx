@@ -27,7 +27,7 @@ export function SavedWatcher() {
   useEffect(() => {
     if (t.loading || busy.current) return;
     const store = savedStore();
-    const expired = t.items.filter((i) => deleteAt(i, t.defs, t.results) <= t.now.getTime()).map((i) => i.id);
+    const expired = t.items.filter((i) => deleteAt(i) <= t.now.getTime()).map((i) => i.id);
 
     const byDraw = new Map<string, { result: Result; rows: { item: SavedNumber; row: Extract<TallyRow, { result: Result }> }[] }>();
     for (const item of t.items) {

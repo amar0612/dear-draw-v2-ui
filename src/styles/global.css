@@ -3534,3 +3534,188 @@ a.chip {
 .saved__meta [data-testid="saved-expiry"] {
   white-space: nowrap;
 }
+
+/* ---------- Ticket entry: prefix reels + 5-digit box ---------- */
+.ticket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+.ticket__prefix {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius);
+  border: 1px solid rgb(235 205 138 / 0.35);
+  background: linear-gradient(180deg, rgb(235 205 138 / 0.08), transparent), var(--surface-1);
+}
+.reel {
+  display: grid;
+  justify-items: center;
+  width: 64px;
+}
+.reel__step {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.reel__step:hover {
+  color: var(--gold-strong);
+}
+.reel__step svg {
+  width: 16px;
+  height: 16px;
+}
+.reel__window {
+  position: relative;
+  width: 100%;
+  height: 132px;
+  border-radius: var(--radius-sm);
+  background: #070b14;
+  overflow: hidden;
+  outline: none;
+  box-shadow: inset 0 10px 14px -8px rgb(0 0 0 / 0.9), inset 0 -10px 14px -8px rgb(0 0 0 / 0.9);
+}
+.reel__window:focus-visible {
+  box-shadow: 0 0 0 2px var(--cyan);
+}
+/* The selection band in the middle of the drum */
+.reel__window::after {
+  content: "";
+  position: absolute;
+  inset: 44px 0;
+  border-block: 1px solid rgb(235 205 138 / 0.55);
+  background: rgb(235 205 138 / 0.07);
+  pointer-events: none;
+}
+.reel__track {
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+}
+.reel__track::-webkit-scrollbar {
+  display: none;
+}
+.reel__pad {
+  height: 44px;
+}
+.reel__row {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  scroll-snap-align: center;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.15s, transform 0.15s;
+}
+.reel__row.is-on {
+  color: var(--gold-strong);
+  transform: scale(1.08);
+  text-shadow: 0 0 12px rgb(235 205 138 / 0.5);
+}
+.reel__row.is-none {
+  font-family: var(--font-ui);
+}
+.ticket__digits {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 72px;
+  padding: 0 var(--s-4);
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: #070b14;
+  color: var(--gold-strong);
+  font-family: var(--font-mono);
+  font-size: 2.1rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-align: center;
+}
+.ticket__digits::placeholder {
+  color: rgb(148 170 210 / 0.25);
+}
+.ticket__digits:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgb(98 211 230 / 0.15);
+}
+.save-form__preview {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+}
+.save-form__preview b {
+  color: var(--gold-strong);
+}
+.save-form__noprefix {
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.saved__store {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.saved__store svg {
+  width: 15px;
+  height: 15px;
+  color: var(--cyan);
+}
+.saved__head > div:first-child {
+  display: grid;
+}
+.saved__clock {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.countdown-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(148 170 210 / 0.12);
+  overflow: hidden;
+}
+.countdown-bar span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--caution), var(--gold-strong), var(--cyan));
+  transition: transform 1s linear;
+}
+@media (max-width: 420px) {
+  .ticket__digits {
+    flex-basis: 100%;
+    letter-spacing: 0.24em;
+  }
+}
+/* Fieldsets default to min-width: min-content, which pushed the page wider than a phone. */
+.save-form__group {
+  min-width: 0;
+  min-inline-size: 0;
+}
+.ticket__digits {
+  width: 100%;
+}
+.save-form__store .search__input {
+  font-family: var(--font-ui);
+  text-transform: none;
+  letter-spacing: 0;
+}

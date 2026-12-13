@@ -19,3 +19,11 @@ export function toneOf(definitionId: string | undefined): "sun" | "night" | unde
   const d = RELEASE_1_DRAWS.find((r) => r.id === definitionId);
   return d ? (d.icon === "sun" ? "sun" : "night") : undefined;
 }
+
+/**
+ * Preset ticket prefixes ("series"): a two-digit number and a letter, e.g. 67Z.
+ * I and O are left out because they read as 1 and 0. Adjust here if the
+ * printed tickets use a narrower set.
+ */
+export const SERIES_NUMBERS: readonly string[] = Array.from({ length: 100 }, (_, i) => String(i).padStart(2, "0"));
+export const SERIES_LETTERS: readonly string[] = "ABCDEFGHJKLMNPQRSTUVWXYZ".split("");
