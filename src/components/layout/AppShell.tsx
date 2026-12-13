@@ -46,6 +46,11 @@ export function AppShell() {
 
   return (
     <div className="shell">
+      <div className="aurora" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
       <a className="skip-link" href="#main">Skip to content</a>
       <aside className="sidebar" aria-label="Primary">
         <Brand />

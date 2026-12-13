@@ -3,6 +3,7 @@ import { useDefinitions, useLatestResults, useResultsHistory } from "../api/quer
 import { RELEASE_1_DRAWS } from "../app/release";
 import { DrawSpotlight } from "../components/DrawSpotlight";
 import { Legend } from "../components/Legend";
+import { LiveTicker } from "../components/LiveTicker";
 import { NextDrawHero } from "../components/NextDrawHero";
 import { PageHead } from "../components/PageHead";
 import { ResultRow } from "../components/ResultRow";
@@ -13,6 +14,7 @@ export function DashboardPage() {
   const defs = useDefinitions();
   const latest = useLatestResults();
   const recent = useResultsHistory({}, 6);
+  const ticker = useResultsHistory({}, 12);
 
   const release = RELEASE_1_DRAWS.flatMap((r) => defs.data?.data.find((d) => d.id === r.id) ?? []);
   const tz = release[0]?.time_zone ?? "Asia/Kolkata";
@@ -24,6 +26,8 @@ export function DashboardPage() {
         title="Nagaland Dear results"
         lede="Published results for the 1 PM and 8 PM draws, each with its verification status and the sources it rests on."
       />
+
+      {ticker.data?.pages[0]?.data.length ? <LiveTicker results={ticker.data.pages[0].data} /> : null}
 
       {release.length > 0 ? <NextDrawHero definitions={release} /> : null}
 

@@ -1,3 +1,4 @@
+import { toneOf } from "../app/release";
 import { useState, type ReactNode } from "react";
 import { DrawMoment } from "./DrawMoment";
 import { Link } from "react-router";
@@ -110,7 +111,7 @@ export function DrawSpotlight({ definition, latest, title, linkToDefinition = tr
   const latestHead = latest ? headlineTier(latest) : undefined;
 
   return (
-    <article className="card spotlight" data-testid={`spotlight-${definition.id}`}>
+    <article className="card spotlight" data-tone={toneOf(definition.id)} data-testid={`spotlight-${definition.id}`}>
       <div className="spotlight__top">
         <div>
           {live ? (

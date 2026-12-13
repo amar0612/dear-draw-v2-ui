@@ -75,6 +75,18 @@ describe("dashboard", () => {
     vi.useRealTimers();
   });
 
+  it("shows a ticker of published headline numbers, with the duplicate loop hidden from assistive tech", async () => {
+    const result = makeResult({ verification: "provisional" });
+    renderApp("/", stubApi({ draw: drawOf("published"), result }, { listResults: async () => ({ data: [result], page: { limit: 12, next_cursor: null } }) }));
+    const ticker = await screen.findByTestId("ticker");
+    await waitFor(() => expect(ticker.querySelectorAll(".ticker__item").length).toBeGreaterThan(0));
+    const sets = ticker.querySelectorAll(".ticker__set");
+    expect(sets).toHaveLength(2);
+    expect(sets[1]).toHaveAttribute("aria-hidden", "true");
+    expect(within(sets[0] as HTMLElement).getAllByText("11Q 22222").length).toBeGreaterThan(0);
+    expect(within(sets[0] as HTMLElement).queryByText("Verified")).toBeNull();
+  });
+
   it("shows a neutral unavailable state when the service is down", async () => {
     renderApp("/", createMockClient({ latencyMs: 0, scenario: "unavailable" }));
     expect((await screen.findAllByText("Results service unavailable")).length).toBeGreaterThan(0);

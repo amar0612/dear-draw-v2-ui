@@ -105,7 +105,7 @@ button {
   justify-content: space-between;
   gap: var(--s-3);
   padding: calc(var(--s-3) + env(safe-area-inset-top)) var(--s-4) var(--s-3);
-  background: rgb(7 11 20 / 0.82);
+  background: rgb(7 11 20);
   backdrop-filter: saturate(140%) blur(14px);
   -webkit-backdrop-filter: saturate(140%) blur(14px);
   border-bottom: 1px solid var(--line);
@@ -2655,4 +2655,346 @@ a.chip {
 .heat-swatch:is(.heat-1, .heat-2, .heat-3, .heat-4) {
   background: rgb(var(--heat) / 0.55);
   border-color: rgb(var(--heat) / 0.9);
+}
+
+/* =========================================================
+   Vibrancy pass: draw tones, aurora, ticker, ring, shimmer
+   ========================================================= */
+:root {
+  --sun-a: #ffc15e;
+  --sun-b: #ff6a3d;
+  --night-a: #9a8cff;
+  --night-b: #3fd5ff;
+}
+[data-tone] {
+  --tone-a: var(--cyan);
+  --tone-b: var(--gold);
+}
+[data-tone="sun"] {
+  --tone-a: var(--sun-a);
+  --tone-b: var(--sun-b);
+}
+[data-tone="night"] {
+  --tone-a: var(--night-a);
+  --tone-b: var(--night-b);
+}
+
+/* Slowly drifting colour light behind the page. Three blurred blobs, no canvas. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora i {
+  position: absolute;
+  width: 60vmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.22;
+  animation: aurora-drift 28s ease-in-out infinite alternate;
+}
+.aurora i:nth-child(1) {
+  top: -25vmax;
+  right: -15vmax;
+  background: radial-gradient(circle, #2fb8ff, transparent 65%);
+}
+.aurora i:nth-child(2) {
+  top: 20vh;
+  left: -25vmax;
+  background: radial-gradient(circle, #7a5cff, transparent 65%);
+  animation-duration: 34s;
+  animation-delay: -10s;
+}
+.aurora i:nth-child(3) {
+  bottom: -30vmax;
+  right: 10vw;
+  background: radial-gradient(circle, #ff9a4a, transparent 65%);
+  opacity: 0.13;
+  animation-duration: 40s;
+  animation-delay: -20s;
+}
+@keyframes aurora-drift {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(6vw, 4vh) scale(1.12);
+  }
+  100% {
+    transform: translate(-5vw, 8vh) scale(0.95);
+  }
+}
+.shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* Tone-coloured accents on hero, spotlight and rows */
+.hero[data-tone],
+.spotlight[data-tone] {
+  border-color: color-mix(in srgb, var(--tone-a) 28%, transparent);
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tone-a) 16%, transparent), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, color-mix(in srgb, var(--tone-b) 10%, transparent), transparent 60%);
+  box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--tone-a) 8%, transparent), 0 24px 60px -36px color-mix(in srgb, var(--tone-a) 70%, transparent);
+}
+.spotlight[data-tone]::before {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--tone-a), var(--tone-b), transparent);
+  opacity: 0.85;
+}
+.hero[data-tone]::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tone-a) 12%, transparent), transparent);
+}
+.hero[data-tone] .hero__title {
+  background: linear-gradient(90deg, var(--text) 30%, var(--tone-a));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.result-row[data-tone] {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s var(--ease), transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.result-row[data-tone]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--tone-a), var(--tone-b));
+}
+.result-row[data-tone]:hover,
+.result-row[data-tone]:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--tone-a) 45%, transparent);
+  box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--tone-a) 80%, transparent);
+}
+
+/* Headline numbers: gold shimmer sweeping across the real digits */
+.result-row__num,
+.ticker__num {
+  background: linear-gradient(100deg, var(--gold) 0%, var(--gold) 38%, #fff3cf 50%, var(--gold) 62%, var(--gold) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 5s linear infinite;
+}
+.live-number--hero .live-number__char,
+.live-number--lg .live-number__char {
+  background: linear-gradient(180deg, #fff6dc 10%, var(--gold-strong) 55%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}
+.live-number--hero,
+.live-number--lg {
+  filter: drop-shadow(0 0 16px rgb(235 205 138 / 0.3));
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+/* Primary buttons: soft glow and a light sheen on hover */
+.btn--primary {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 24px -12px rgb(235 205 138 / 0.7);
+}
+.btn--primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s var(--ease);
+  pointer-events: none;
+}
+.btn--primary:hover::after,
+.btn--primary:focus-visible::after {
+  transform: translateX(120%);
+}
+
+/* Cards lift with a faint cyan halo */
+.card {
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.card:hover {
+  border-color: rgb(98 211 230 / 0.22);
+}
+
+/* Countdown ring: gradient arc, second ticks, glowing head */
+.countdown__stop-a {
+  stop-color: var(--tone-a, var(--cyan));
+}
+.countdown__stop-b {
+  stop-color: var(--tone-b, var(--gold));
+}
+.countdown__progress {
+  stroke-width: 4;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tone-a, var(--cyan)) 70%, transparent));
+}
+.countdown__ticks line {
+  stroke: rgb(148 170 210 / 0.18);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  transition: stroke 0.3s;
+}
+.countdown__ticks line.is-lit {
+  stroke: var(--tone-a, var(--cyan));
+}
+.countdown__head {
+  fill: #fff;
+  filter: drop-shadow(0 0 4px var(--tone-a, var(--cyan))) drop-shadow(0 0 10px var(--tone-b, var(--gold)));
+  animation: head-pulse 1s ease-in-out infinite;
+}
+@keyframes head-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.countdown--lg .countdown__unit b {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--tone-a, var(--cyan)) 55%, transparent);
+}
+
+/* Live ticker */
+.ticker {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgb(10 16 28 / 0.85);
+  overflow: hidden;
+}
+.ticker__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0 var(--s-4);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  background: linear-gradient(90deg, rgb(98 211 230 / 0.14), transparent);
+  border-right: 1px solid var(--line-strong);
+  white-space: nowrap;
+  z-index: 1;
+}
+.ticker__viewport {
+  flex: 1;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.ticker__track {
+  display: flex;
+  width: max-content;
+  animation: ticker 40s linear infinite;
+}
+.ticker:hover .ticker__track,
+.ticker:focus-within .ticker__track {
+  animation-play-state: paused;
+}
+.ticker__set {
+  display: flex;
+}
+.ticker__item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-5);
+  color: var(--text-2);
+  text-decoration: none;
+  white-space: nowrap;
+  border-right: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+.ticker__item:hover .ticker__draw,
+.ticker__item:focus-visible .ticker__draw {
+  color: var(--tone-a);
+}
+.ticker__draw {
+  font-weight: 700;
+  color: var(--text);
+}
+.ticker__draw::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--s-2);
+  border-radius: 50%;
+  background: var(--tone-a);
+  box-shadow: 0 0 8px var(--tone-a);
+  vertical-align: 1px;
+}
+.ticker__date {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.ticker__num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-md);
+  letter-spacing: 0.04em;
+}
+.ticker__ver {
+  font-size: var(--fs-xs);
+  color: var(--caution);
+}
+.ticker__ver.is-verified {
+  color: var(--positive);
+}
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Sections slide in as they scroll into view (where supported) */
+@supports (animation-timeline: view()) {
+  .main .card,
+  .main .result-row,
+  .main .spotlight {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora i,
+  .ticker__track,
+  .result-row__num,
+  .ticker__num,
+  .countdown__head,
+  .main .card,
+  .main .result-row,
+  .main .spotlight {
+    animation: none !important;
+  }
+  .ticker__viewport {
+    overflow-x: auto;
+  }
+  .btn--primary::after {
+    display: none;
+  }
 }
