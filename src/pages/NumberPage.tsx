@@ -6,14 +6,20 @@ import { LiveNumber } from "../components/LiveNumber";
 import { NumberSearch } from "../components/NumberSearch";
 import { IndependenceNote } from "../components/IndependenceNote";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
-import { IconChevronLeft, IconChevronRight } from "../components/icons";
+import { IconChevronLeft, IconChevronRight, IconCrown, IconHourglass } from "../components/icons";
 import { displayVerification } from "../domain/drawView";
 import { parseDrawId } from "../domain/drawId";
-import { countByTier, ENDING_RE, endingPath, ENTRY_RE, findEndingHits, findEntryHits, numberPath } from "../domain/numberHistory";
+import { countByTier, dueSummary, ENDING_RE, endingPath, ENTRY_RE, findEndingHits, findEntryHits, formatDays, hitGaps, numberPath, type HitGap } from "../domain/numberHistory";
 import { endingKey } from "../domain/warmth";
 import { MatchedEntry } from "../components/HitPopup";
-import { formatDrawDate, formatTime } from "../domain/time";
+import { formatDrawDate, formatTime, todayIn } from "../domain/time";
 import { NotFoundPage } from "./NotFoundPage";
+
+function gapText(g: HitGap): string {
+  if (g.kind === "same-draw") return "Same draw, another prize";
+  if (g.kind === "first") return "First hit in the searched results";
+  return g.days === 0 ? "Same day as the previous hit" : `Came after ${formatDays(g.days)} without a hit`;
+}
 
 /** Published results scanned per request (the contract's maximum page size). */
 const SCAN_PAGE = 100;
@@ -35,6 +41,8 @@ export function NumberPage() {
   const scanned = q.data?.pages.flatMap((p) => p.data) ?? [];
   const hits = byEnding ? findEndingHits(scanned, entry) : findEntryHits(scanned, entry);
   const byTier = countByTier(hits);
+  const gaps = hitGaps(hits);
+  const due = dueSummary(hits, todayIn(scanned[0]?.time_zone ?? "Asia/Kolkata"));
   const newest = scanned[0]?.draw_date;
   const oldest = scanned[scanned.length - 1]?.draw_date;
 
@@ -74,7 +82,7 @@ export function NumberPage() {
         <ErrorBlock error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <>
-          <section className="stat-grid" aria-label="Summary">
+          <section className="stat-grid stat-grid--3" aria-label="Summary">
             <div className="stat hud">
               <span className="hud-label">Appearances</span>
               <span className="stat__value" data-testid="hit-count">{hits.length}</span>
@@ -83,13 +91,21 @@ export function NumberPage() {
               <span className="hud-label">Last seen</span>
               <span className="stat__value stat__value--sm">{hits[0] ? formatDrawDate(hits[0].result.draw_date) : "—"}</span>
             </div>
+            <div className="stat hud stat--due" data-testid="due-now">
+              <span className="hud-label">Not hit for</span>
+              <span className="stat__value stat__value--sm">{due.sinceLast === null ? "—" : due.sinceLast === 0 ? "Hit today" : formatDays(due.sinceLast)}</span>
+            </div>
+            <div className="stat hud">
+              <span className="hud-label">Longest gap</span>
+              <span className="stat__value stat__value--sm">{due.longest === null ? "—" : formatDays(due.longest)}</span>
+            </div>
+            <div className="stat hud">
+              <span className="hud-label">Average gap</span>
+              <span className="stat__value stat__value--sm">{due.average === null ? "—" : formatDays(due.average)}</span>
+            </div>
             <div className="stat hud">
               <span className="hud-label">Most often</span>
               <span className="stat__value stat__value--sm">{byTier[0] ? `${byTier[0].label} ×${byTier[0].count}` : "—"}</span>
-            </div>
-            <div className="stat hud">
-              <span className="hud-label">Results scanned</span>
-              <span className="stat__value stat__value--sm">{scanned.length}</span>
             </div>
           </section>
 
@@ -118,8 +134,15 @@ export function NumberPage() {
                         {h.result.draw_name}
                         {h.result.scheduled_at ? ` · ${formatTime(h.result.scheduled_at, h.result.time_zone)}` : ""}
                       </span>
+                      {gaps[i] ? (
+                        <span className={`hit-row__gap is-${gaps[i].kind}`} data-testid="hit-gap">
+                          <IconHourglass aria-hidden="true" />
+                          {gapText(gaps[i])}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="hit-row__tier">
+                      {h.tierIndex === 0 ? <IconCrown className="crown" aria-hidden="true" /> : null}
                       {h.tierLabel}
                       {byEnding && h.entry && ending ? (
                         <small>

@@ -100,6 +100,52 @@ describe("dashboard", () => {
   });
 });
 
+describe("search on a result sheet", () => {
+  const sheet = makeResult({
+    tiers: [
+      { id: "first", label: "1st prize", ordered: false, entries: ["67Z 98148"] },
+      { id: "second", label: "2nd prize", ordered: false, entries: ["12345", "98100"] },
+      { id: "fifth", label: "5th prize", ordered: false, entries: ["8190", "0003"] }
+    ]
+  });
+
+  async function openSearch() {
+    renderApp(`/draws/${sheet.draw_id}`, stubApi({ draw: drawOf("published"), result: sheet }));
+    await userEvent.click(await screen.findByTestId("sheet-search-open"));
+    return screen.getByTestId("sheet-search");
+  }
+
+  it("shows a crowned Hit badge for the 1st prize", async () => {
+    const dialog = await openSearch();
+    await userEvent.type(within(dialog).getByRole("textbox"), "67Z 98148{Enter}");
+    const hits = await within(dialog).findByTestId("sheet-search-hits");
+    expect(hits).toHaveTextContent("Hit");
+    expect(hits).toHaveTextContent("1st prize");
+    expect(hits.querySelector(".hit-badge--crown")).not.toBeNull();
+    expect(within(dialog).queryByTestId("sheet-search-near")).toBeNull();
+  });
+
+  it("lists entries within ±50, nearest first, when the number is not on the sheet", async () => {
+    const dialog = await openSearch();
+    await userEvent.type(within(dialog).getByRole("textbox"), "98140{Enter}");
+    expect(await within(dialog).findByTestId("sheet-search-miss")).toHaveTextContent("98140 is not on this result");
+    const rows = within(within(dialog).getByTestId("sheet-search-near")).getAllByRole("button");
+    expect(rows.map((r) => r.textContent)).toEqual(["1st prize67Z 98148+8", "2nd prize98100−40", "5th prize8190+50"]);
+  });
+
+  it("asks for 4 to 6 digits", async () => {
+    const dialog = await openSearch();
+    await userEvent.type(within(dialog).getByRole("textbox"), "12{Enter}");
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(/4 to 6 digits/);
+  });
+
+  it("is not offered for a draw without published numbers", async () => {
+    renderApp(`/draws/${sheet.draw_id}`, stubApi({ draw: drawOf("under_review"), result: sheet }));
+    await screen.findByTestId("draw-state-panel");
+    expect(screen.queryByTestId("sheet-search-open")).toBeNull();
+  });
+});
+
 describe("history explorer", () => {
   it("passes next_cursor back unchanged with the same filters and stops at null", async () => {
     const page1 = makeResult({ draw_id: "nl-dear-8pm:2026-12-09" });
@@ -142,7 +188,7 @@ describe("number history", () => {
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     const board = await screen.findByTestId("result-board");
     await waitFor(() => expect(screen.getByTestId("warmth-legend")).not.toHaveTextContent(/reading history/i));
-    expect(within(board).queryAllByRole("button")).toHaveLength(0);
+    expect(within(board).queryAllByRole("button").filter((b) => b.dataset.testid !== "sheet-search-open")).toHaveLength(0);
     expect(within(board).getByText("3333")).toBeInTheDocument();
   });
 
@@ -168,6 +214,9 @@ describe("number history", () => {
     expect(rows[0]).toHaveTextContent(/Nagaland Dear 8 PM · 8:00\s?pm IST/i);
     expect(rows[0]!.querySelector('[data-verification="verified"]')).not.toBeNull();
     expect(rows[1]).toHaveTextContent("5th prize"); // "33330" in the 1st prize is not an exact match
+    const gaps = screen.getAllByTestId("hit-gap").map((g) => g.textContent);
+    expect(gaps).toEqual(["Came after 8 days without a hit", "First hit in the searched results"]);
+    expect(screen.getByText("Longest gap").nextSibling).toHaveTextContent("8 days");
     expect(screen.getByTestId("hit-count")).toHaveTextContent("2");
     expect(listResults.mock.calls.map((c) => c[0])).toEqual([{ limit: 100 }, { limit: 100, cursor: "c1" }]);
     expect(screen.getByTestId("scan-coverage")).toHaveTextContent(/every published result/i);

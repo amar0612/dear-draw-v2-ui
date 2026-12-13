@@ -7,7 +7,7 @@ import { endingPath } from "../domain/numberHistory";
 import { formatDrawDate, formatTime } from "../domain/time";
 import { endingKey, tierWeight, warmthOf, type PastHit, type WarmthLevel } from "../domain/warmth";
 import { VerificationBadge } from "./Badges";
-import { IconChevronRight, IconClose } from "./icons";
+import { IconChevronRight, IconClose, IconCrown } from "./icons";
 import { Flames } from "./Flames";
 
 export interface PopupOrigin {
@@ -112,7 +112,7 @@ export function HitPopup({ level, entry, tierLabel, current, hits, origin, onClo
                   data-testid="hit-popup-row"
                   style={{ "--i": rowIndex } as CSSProperties}
                 >
-                  <span className={`popup__tier heat-chip heat-${Math.min(4, Math.round(weight - 1)) || 1}${h.tierIndex === 0 ? " is-fire" : ""}`}>{h.tierLabel}</span>
+                  <span className={`popup__tier heat-chip heat-${Math.min(4, Math.round(weight - 1)) || 1}${h.tierIndex === 0 ? " is-fire" : ""}`}>{h.tierIndex === 0 ? <IconCrown className="crown" aria-hidden="true" /> : null}{h.tierLabel}</span>
                   <span className="popup__entry">
                     <MatchedEntry entry={h.entry} ending={ending} />
                   </span>

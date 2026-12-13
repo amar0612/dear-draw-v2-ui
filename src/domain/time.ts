@@ -23,6 +23,15 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
+/** Whole calendar days from `from` to `to` (YYYY-MM-DD); negative if `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  const ms = (d: string) => {
+    const [y, m, dd] = d.split("-").map(Number) as [number, number, number];
+    return Date.UTC(y, m - 1, dd);
+  };
+  return Math.round((ms(to) - ms(from)) / 86400e3);
+}
+
 /** Day of week (0 = Sunday) of a calendar date, as in the contract's Schedule. */
 export function dayOfWeek(date: string): number {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];

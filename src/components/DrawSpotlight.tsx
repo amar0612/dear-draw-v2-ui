@@ -16,7 +16,7 @@ import { LiveNumber } from "./LiveNumber";
 import { DrawStateBadge, VerificationBadge } from "./Badges";
 import { DrawStatePanel, InconsistentPanel } from "./DrawStatePanel";
 import { ErrorBlock, Skeleton } from "./StatusBlocks";
-import { IconChevronRight } from "./icons";
+import { IconChevronRight, IconCrown } from "./icons";
 
 function awaitingBody(scheduledAt: string | null, now: Date, definition: DrawDefinition, live: boolean, extra?: string) {
   if (scheduledAt && Date.parse(scheduledAt) > now.getTime()) {
@@ -90,7 +90,7 @@ export function DrawSpotlight({ definition, latest, title, linkToDefinition = tr
           </div>
           {head ? (
             <div>
-              <p className="spotlight__label">{head.label}</p>
+              <p className="spotlight__label"><IconCrown className="crown" aria-hidden="true" />{head.label}</p>
               {head.entries.map((e) => (
                 <Link key={e} to={`${numberPath(e)}?from=${encodeURIComponent(drawId)}`} className="number-link" title={`History of ${e}`}>
                   <LiveNumber value={e} testId="headline-number" />

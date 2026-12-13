@@ -10,6 +10,8 @@ import { ENDING_RE } from "../domain/numberHistory";
 import { HitPopup, type PopupOrigin } from "./HitPopup";
 import { formatDrawDate } from "../domain/time";
 import { Flames } from "./Flames";
+import { SheetSearch } from "./SheetSearch";
+import { IconCrown } from "./icons";
 
 interface Open {
   level: WarmthLevel;
@@ -87,7 +89,10 @@ export function ResultBoard({ result }: { result: Result }) {
           <MockBadge /> Generated for development. Not a real lottery result.
         </p>
       ) : null}
-      <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
+      <div className="board__tools">
+        <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
+        <SheetSearch result={result} />
+      </div>
       {result.tiers.map((tier, i) => {
         const headline = i === 0;
         const wide = tier.entries.some((e) => e.length > 5);
@@ -95,6 +100,7 @@ export function ResultBoard({ result }: { result: Result }) {
           <section key={tier.id} className={`tier${headline ? " tier--headline" : ""}`} aria-labelledby={`tier-${result.draw_id}-${tier.id}`}>
             <div className="tier__head">
               <h3 className="tier__label" id={`tier-${result.draw_id}-${tier.id}`}>
+                {headline ? <IconCrown className="crown" aria-hidden="true" /> : null}
                 {tier.label}
               </h3>
               <span className="tier__count">

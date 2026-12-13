@@ -24,6 +24,7 @@ export const IconPulse = (p: P) => (<svg {...base} {...p}><path d="M3 12h4l3-8 4
 export const IconSearch = (p: P) => (<svg {...base} {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>);
 export const IconPlay = (p: P) => (<svg {...base} {...p}><path d="M7 4v16l13-8z" /></svg>);
 export const IconClose = (p: P) => (<svg {...base} {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>);
+export const IconCrown = (p: P) => (<svg {...base} {...p}><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /><path d="M5 19h14" /></svg>);
 export const IconLayers = (p: P) => (<svg {...base} {...p}><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></svg>);
 
 export function BrandMark(p: P) {

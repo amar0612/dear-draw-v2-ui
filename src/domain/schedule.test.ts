@@ -33,7 +33,7 @@ describe("schedule", () => {
 describe("number history", () => {
   it("matches exact entries only and keeps positions for ordered tiers", () => {
     const r = makeResult();
-    expect(findEntryHits([r], "1111")).toEqual([{ result: r, tierId: "zeta", tierLabel: "Zeta tier", position: 2 }]);
+    expect(findEntryHits([r], "1111")).toEqual([{ result: r, tierId: "zeta", tierLabel: "Zeta tier", tierIndex: 1, position: 2 }]);
     expect(findEntryHits([r], "22222")).toEqual([]); // part of "11Q 22222", not an exact entry
     expect(countByTier(findEntryHits([r, r], "3333"))).toEqual([{ label: "Alpha tier", count: 2 }]);
   });
