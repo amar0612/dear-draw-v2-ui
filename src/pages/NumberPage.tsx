@@ -3,6 +3,8 @@ import { useResultsHistory } from "../api/queries";
 import { VerificationBadge } from "../components/Badges";
 import { HitTimeline } from "../components/HitTimeline";
 import { LiveNumber } from "../components/LiveNumber";
+import { NumberSearch } from "../components/NumberSearch";
+import { IndependenceNote } from "../components/IndependenceNote";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
 import { IconChevronLeft, IconChevronRight } from "../components/icons";
 import { displayVerification } from "../domain/drawView";
@@ -45,9 +47,10 @@ export function NumberPage() {
         </h1>
         <p className="lede">
           Every published result where this exact entry appears, with its prize tier, draw and time. Exact matches only: prize rules such as
-          matching the last digits are not applied, so this is not a ticket check.
+          matching the last digits are not applied.
         </p>
       </header>
+      <NumberSearch key={entry} compact />
 
       {q.isPending ? (
         <LoadingBlock label="Scanning published results" lines={5} />
@@ -81,6 +84,7 @@ export function NumberPage() {
             {q.hasNextPage ? " Older results exist and have not been searched yet." : scanned.length > 0 ? " This covers every published result." : ""}
           </p>
 
+          {hits.length > 1 ? <IndependenceNote /> : null}
           {hits.length > 0 && oldest && newest ? <HitTimeline hits={hits} from={oldest} to={newest} /> : null}
 
           {hits.length === 0 ? (

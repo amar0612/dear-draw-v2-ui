@@ -7,6 +7,7 @@ import { DrawPage } from "../pages/DrawPage";
 import { HistoryPage } from "../pages/HistoryPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { NumberPage } from "../pages/NumberPage";
+import { InsightsPage } from "../pages/InsightsPage";
 
 export const routes: RouteObject[] = [
   {
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
       { path: "draws/:drawId", element: <DrawPage /> },
       { path: "history", element: <HistoryPage /> },
       { path: "numbers/:entry", element: <NumberPage /> },
+      { path: "insights", element: <InsightsPage /> },
       { path: "about", element: <AboutPage /> },
       { path: "*", element: <NotFoundPage /> }
     ]

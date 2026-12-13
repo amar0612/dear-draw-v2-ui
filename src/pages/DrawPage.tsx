@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router";
+import type { Result } from "../api/types";
+import { DrawMoment } from "../components/DrawMoment";
+import { IconPlay } from "../components/icons";
 import { ApiError, isApiError } from "../api/errors";
 import { useDefinitions, useDraw } from "../api/queries";
 import { DrawStateBadge } from "../components/Badges";
@@ -16,6 +20,7 @@ export function DrawPage() {
   const { drawId = "" } = useParams();
   const parsed = parseDrawId(drawId);
   const defs = useDefinitions();
+  const [moment, setMoment] = useState<Result | null>(null);
   const now = useNow(15_000);
   const tzGuess = defs.data?.data.find((d) => d.id === parsed?.definitionId)?.time_zone ?? "Asia/Kolkata";
   // Poll a draw of today that is due but unpublished, so the page updates by itself.
@@ -41,7 +46,14 @@ export function DrawPage() {
   else {
     const view = toDrawView(q.data);
     content =
-      view.kind === "published" ? <PublishedResult result={view.result} heading="Result" />
+      view.kind === "published" ? (
+        <>
+          <button type="button" className="btn btn--replay" onClick={() => setMoment(view.result)}>
+            <IconPlay /> Play draw moment
+          </button>
+          <PublishedResult result={view.result} heading="Result" />
+        </>
+      )
       : view.kind === "no_result" ? <DrawStatePanel state={view.state} />
       : <InconsistentPanel />;
   }
@@ -56,6 +68,7 @@ export function DrawPage() {
         aside={q.data ? <DrawStateBadge state={q.data.draw.state} /> : undefined}
       />
       {content}
+      {moment ? <DrawMoment result={moment} onClose={() => setMoment(null)} /> : null}
       <nav className="pager" aria-label="Adjacent draws">
         <Link className="btn btn--ghost" to={`/draws/${encodeURIComponent(prev)}`}>
           <IconChevronLeft /> {formatDrawDate(addDays(parsed.date, -1), "short")}

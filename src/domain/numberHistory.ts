@@ -37,3 +37,8 @@ export function countByTier(hits: EntryHit[]): { label: string; count: number }[
 export function numberPath(entry: string): string {
   return `/numbers/${encodeURIComponent(entry)}`;
 }
+
+/** Normalises what people type: upper case, single spaces, trimmed. */
+export function normaliseEntry(raw: string): string {
+  return raw.toUpperCase().replace(/\s+/g, " ").trim();
+}

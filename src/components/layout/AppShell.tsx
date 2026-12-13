@@ -1,17 +1,21 @@
 import { NavLink, Outlet, Link, useLocation } from "react-router";
 import { useEffect, useRef } from "react";
 import { RELEASE_1_DRAWS } from "../../app/release";
-import { BrandMark, IconHistory, IconHome, IconInfo, IconMoon, IconSun } from "../icons";
+import { BrandMark, IconHistory, IconHome, IconInfo, IconMoon, IconPulse, IconSun } from "../icons";
 import { HealthIndicator } from "./HealthIndicator";
 import { MockBanner } from "./MockBanner";
 import { useApiRuntime } from "../../api/context";
+import { useRealtimeSync } from "../../api/realtimeSync";
 
 const NAV = [
   { to: "/", label: "Dashboard", short: "Home", Icon: IconHome, end: true },
   ...RELEASE_1_DRAWS.map((d) => ({ to: `/results/${d.id}`, label: `Dear ${d.short}`, short: d.short, Icon: d.icon === "sun" ? IconSun : IconMoon, end: false })),
   { to: "/history", label: "History", short: "History", Icon: IconHistory, end: false },
+  { to: "/insights", label: "Number insights", short: "Insights", Icon: IconPulse, end: false },
   { to: "/about", label: "How results work", short: "About", Icon: IconInfo, end: false }
 ];
+/** The bottom bar has room for five; "How results work" stays reachable from pages that explain states. */
+const BOTTOM_NAV = NAV.filter((n) => n.to !== "/about");
 
 function Brand() {
   return (
@@ -27,6 +31,7 @@ function Brand() {
 
 export function AppShell() {
   const { mode } = useApiRuntime();
+  const updates = useRealtimeSync();
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
 
@@ -60,6 +65,7 @@ export function AppShell() {
         <div className="sidebar__foot">
           <HealthIndicator />
           <span>Data: {mode === "mock" ? "synthetic mock" : "public API v1"}</span>
+          <span data-testid="update-mode">Updates: {updates === "push" ? "realtime push" : "checked every 30 s"}</span>
         </div>
       </aside>
 
@@ -76,7 +82,7 @@ export function AppShell() {
       </main>
 
       <nav className="bottom-nav" aria-label="Main">
-        {NAV.map(({ to, short, Icon, end }) => (
+        {BOTTOM_NAV.map(({ to, short, Icon, end }) => (
           <NavLink key={to} to={to} end={end} className="bottom-nav__link">
             <Icon />
             {short}

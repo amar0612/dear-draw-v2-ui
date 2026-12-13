@@ -12,6 +12,8 @@ export interface MockClientOptions {
   latencyMs?: number;
   /** Clock for "today" and pending/published transitions. */
   now?: () => Date;
+  /** Time after a draw's scheduled instant at which today's result is published. */
+  publishDelayMs?: number;
 }
 
 const CURSOR_RE = /^[A-Za-z0-9_-]{1,512}$/;
@@ -36,8 +38,9 @@ export function createMockClient(options: MockClientOptions = {}): DearDrawApi {
   const scenario = options.scenario ?? "default";
   const latency = options.latencyMs ?? (scenario === "slow" ? 2500 : 280);
   const now = options.now ?? (() => new Date());
+  const publishDelayMs = options.publishDelayMs;
 
-  const store = (): MockDraw[] => (scenario === "empty" ? [] : buildMockDraws(now()));
+  const store = (): MockDraw[] => (scenario === "empty" ? [] : buildMockDraws(now(), publishDelayMs));
   const published = (): Result[] => store().flatMap((d) => (d.result ? [d.result] : []));
 
   async function delay(signal?: AbortSignal): Promise<void> {

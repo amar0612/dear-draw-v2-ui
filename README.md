@@ -91,6 +91,7 @@ Components never import a concrete client (enforced by ESLint
 | `/draws/:drawId` | One draw (deep link), any state; previous/next day | draws/{id} |
 | `/history` | Explorer: draw + date filters, quick ranges, cursor "Load more", open a draw by date | definitions, results?definition&from&to&cursor |
 | `/numbers/:entry` | Number history: every published result where this exact entry appears (tier, draw, date, time, verification), timeline | results?limit=100, cursor walk |
+| `/insights` | Number search, 4-digit heat grid, most frequent entries, back-to-back repeats, longest runs | results?from&definition&limit=100, cursor walk (capped at 2,000) |
 | `/about` | How verification, states and provenance work | — |
 
 ## Live features
@@ -100,7 +101,12 @@ Components never import a concrete client (enforced by ESLint
 - **Number reveal:** published entries animate in character by character. Only the real characters are ever drawn, with no random "rolling" digits, so no frame shows a wrong number. Screen readers get the whole value, and the animation is off with reduced motion.
 - **Number history:** every prize entry links to `/numbers/:entry`. It scans `GET /v1/results` 100 at a time with the opaque cursor, lists exact matches only, and states how much history it covered. No prize rules are applied and there is no free-text search box, so it is not a ticket checker.
 
+- **Draw moment:** when a draw goes from awaiting to published while you watch, a full-screen sequence reveals the tiers from last to first and ends on the 1st prize. It can be skipped, closed with Esc, and replayed from any published draw page. It only ever receives a published result.
+- **Realtime push:** `src/api/realtime.ts` carries "draw X changed" events (no numbers); the UI then refetches through the contract. The mock pushes; API mode polls until the backend adds a stream (`docs/REALTIME_PROPOSAL.md`). Try `?mock=live`: the next draw is due about 12 s after load and publishes 15 s later.
+- **Provenance trail:** an animated path from approved sources, through observations and the canonical version, to the published verification.
+- **Insights and search:** descriptive statistics only, always shown with a note that every draw is independent. Search and history use exact entry matches; no prize rules are applied.
+
 ## Out of scope (Release 1)
 
-Authentication, ticket checking, Research Lab, operations dashboard, other
+Authentication, prize-rule ticket checking, Research Lab, operations dashboard, other
 states, direct Supabase/database access, V1 integration, deployment and DNS.

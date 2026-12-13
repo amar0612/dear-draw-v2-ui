@@ -101,7 +101,10 @@ function provenanceFor(kind: Extract<Profile, { state: "published" }>["kind"], d
 }
 
 /** Build the synthetic store as seen at `now`. Newest first, ordered (draw_date desc, draw_id desc). */
-export function buildMockDraws(now: Date): MockDraw[] {
+/** Default time after the scheduled draw at which the mock publishes today's result. */
+export const MOCK_PUBLISH_DELAY_MS = 20 * 60000;
+
+export function buildMockDraws(now: Date, publishDelayMs = MOCK_PUBLISH_DELAY_MS): MockDraw[] {
   const today = todayIn(MOCK_TIME_ZONE, now);
   const out: MockDraw[] = [];
   for (const def of MOCK_DEFINITIONS) {
@@ -111,7 +114,7 @@ export function buildMockDraws(now: Date): MockDraw[] {
       if (!def.schedule.days_of_week.includes(dayOfWeek(date))) continue;
       const drawId = `${def.id}:${date}`;
       const scheduledAt = zonedToUtcIso(date, def.schedule.local_time, def.time_zone);
-      const profile = profileFor(def.id, age, Date.parse(scheduledAt) + 20 * 60000 <= now.getTime());
+      const profile = profileFor(def.id, age, Date.parse(scheduledAt) + publishDelayMs <= now.getTime());
       const draw: Draw = { draw_id: drawId, definition_id: def.id, draw_date: date, scheduled_at: scheduledAt, state: profile.state };
       let result: Result | null = null;
       if (profile.state === "published") {

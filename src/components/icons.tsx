@@ -20,6 +20,10 @@ export const IconFlask = (p: P) => (<svg {...base} {...p}><path d="M9 3h6M10 3v6
 export const IconChevronRight = (p: P) => (<svg {...base} {...p}><path d="m9 6 6 6-6 6" /></svg>);
 export const IconChevronLeft = (p: P) => (<svg {...base} {...p}><path d="m15 6-6 6 6 6" /></svg>);
 export const IconRefresh = (p: P) => (<svg {...base} {...p}><path d="M20 11a8 8 0 0 0-14.8-4M4 4v4h4M4 13a8 8 0 0 0 14.8 4M20 20v-4h-4" /></svg>);
+export const IconPulse = (p: P) => (<svg {...base} {...p}><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>);
+export const IconSearch = (p: P) => (<svg {...base} {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>);
+export const IconPlay = (p: P) => (<svg {...base} {...p}><path d="M7 4v16l13-8z" /></svg>);
+export const IconClose = (p: P) => (<svg {...base} {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>);
 export const IconLayers = (p: P) => (<svg {...base} {...p}><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></svg>);
 
 export function BrandMark(p: P) {

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { DrawMoment } from "./DrawMoment";
 import { Link } from "react-router";
 import type { DrawDefinition, Result } from "../api/types";
 import { useDraw } from "../api/queries";
@@ -50,6 +51,17 @@ export function DrawSpotlight({ definition, latest, title, linkToDefinition = tr
   const notRecorded = q.isError && isApiError(q.error) && q.error.kind === "not_found";
   const awaiting = notRecorded || q.data?.draw.state === "pending";
   const live = inWindow && awaiting;
+
+  // Open the draw moment when this card sees the draw go from awaiting to published.
+  const view = q.data ? toDrawView(q.data) : null;
+  const publishedResult = view?.kind === "published" ? view.result : null;
+  const phase = awaiting ? "awaiting" : publishedResult ? "published" : "other";
+  const [lastPhase, setLastPhase] = useState(phase);
+  const [moment, setMoment] = useState<Result | null>(null);
+  if (phase !== lastPhase) {
+    setLastPhase(phase);
+    if (lastPhase === "awaiting" && publishedResult) setMoment(publishedResult);
+  }
 
   let body: ReactNode;
   if (!scheduledToday) {
@@ -132,6 +144,7 @@ export function DrawSpotlight({ definition, latest, title, linkToDefinition = tr
           </Link>
         </>
       ) : null}
+      {moment ? <DrawMoment result={moment} onClose={() => setMoment(null)} /> : null}
       <div className="spotlight__actions">
         {q.data && toDrawView(q.data).kind === "published" ? (
           <Link className="btn btn--primary" to={`/draws/${encodeURIComponent(drawId)}`}>
