@@ -6,7 +6,8 @@ import { endingPath } from "../domain/numberHistory";
 import { NEAR_RANGE, searchSheet, type SheetSearch as Found } from "../domain/sheetSearch";
 import { endingKey } from "../domain/warmth";
 import { formatDrawDate } from "../domain/time";
-import { IconChevronRight, IconClose, IconCrown, IconSearch } from "./icons";
+import { IconBookmark, IconChevronRight, IconClose, IconCrown, IconSearch } from "./icons";
+import { normaliseSaved } from "../domain/saved";
 
 /** Search button for a published result sheet, and the pop-up it opens. */
 export function SheetSearch({ result }: { result: Result }) {
@@ -114,14 +115,27 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
                     <span className="hit-badge__tier">{h.tierLabel}</span>
                     <span className="hit-badge__entry">{h.entry}</span>
                     <span className="hit-badge__note">
-                      {h.series === "differs" ? "Number matches; the series is different." : h.series === null && h.tierIndex === 0 && !found.series ? "Number matches; add the series to compare it." : h.partial ? `Ends in your ${found.number.length} digits.` : "Matches the digits on this result."}
+                      {h.series === null && h.tierIndex === 0 && !found.series ? "Number matches; add the series to compare it." : "Matches the digits on this result."}
                     </span>
                   </span>
                   <IconChevronRight className="popup__go" aria-hidden="true" />
                 </button>
               ))}
             </div>
-          ) : found ? (
+          ) : null}
+          {found && found.related.length > 0 ? (
+            <p className="sheet-search__related" data-testid="sheet-search-related">
+              Shares your digits, not a hit:{" "}
+              {found.related.map((h, i) => (
+                <span key={`${h.entry}-${h.tierIndex}`}>
+                  {i ? ", " : ""}
+                  {h.tierLabel} {h.entry}
+                  {h.series === "differs" ? " (different series)" : ""}
+                </span>
+              ))}
+            </p>
+          ) : null}
+          {found && found.hits.length === 0 ? (
             <div className="sheet-search__miss" data-testid="sheet-search-miss">
               <p className="sheet-search__none">
                 <strong>{found.series ? `${found.series} ${found.number}` : found.number}</strong> is not on this result.
@@ -151,6 +165,12 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
             </div>
           ) : null}
         </div>
+
+        {found ? (
+          <Link className="btn sheet-search__save" to={`/saved?n=${encodeURIComponent(normaliseSaved(value) ?? "")}`} onClick={onClose} data-testid="sheet-search-save">
+            <IconBookmark aria-hidden="true" /> Save and check the next results
+          </Link>
+        ) : null}
 
         <div className="popup__foot">
           <p>Compares the digits printed on this result; prize rules are not applied. Always confirm with the official result.</p>

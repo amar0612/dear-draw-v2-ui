@@ -16,7 +16,7 @@ export function HealthIndicator() {
   return (
     <span className={cls} role="status" aria-live="polite" data-testid="health">
       <span className="health__dot" aria-hidden="true" />
-      {label}
+      <span className="health__label">{label}</span>
     </span>
   );
 }

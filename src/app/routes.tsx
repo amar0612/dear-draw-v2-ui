@@ -1,3 +1,4 @@
+import { SavedPage } from "../pages/SavedPage";
 import type { RouteObject } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
 import { AboutPage } from "../pages/AboutPage";
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
       { path: "history", element: <HistoryPage /> },
       { path: "numbers/:entry", element: <NumberPage /> },
       { path: "insights", element: <InsightsPage /> },
+      { path: "saved", element: <SavedPage /> },
       { path: "about", element: <AboutPage /> },
       { path: "*", element: <NotFoundPage /> }
     ]

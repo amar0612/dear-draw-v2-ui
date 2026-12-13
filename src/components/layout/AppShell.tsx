@@ -1,7 +1,9 @@
 import { NavLink, Outlet, Link, useLocation } from "react-router";
 import { useEffect, useRef } from "react";
 import { RELEASE_1_DRAWS } from "../../app/release";
-import { BrandMark, IconHistory, IconHome, IconInfo, IconMoon, IconPulse, IconSun } from "../icons";
+import { BrandMark, IconBookmark, IconHistory, IconHome, IconInfo, IconMoon, IconPulse, IconSun } from "../icons";
+import { SavedWatcher } from "../../saved/SavedWatcher";
+import { useSavedNumbers } from "../../saved/store";
 import { HealthIndicator } from "./HealthIndicator";
 import { MockBanner } from "./MockBanner";
 import { useApiRuntime } from "../../api/context";
@@ -13,10 +15,22 @@ const NAV = [
   ...RELEASE_1_DRAWS.map((d) => ({ to: `/results/${d.id}`, label: `Dear ${d.short}`, short: d.short, Icon: d.icon === "sun" ? IconSun : IconMoon, end: false })),
   { to: "/history", label: "History", short: "History", Icon: IconHistory, end: false },
   { to: "/insights", label: "Number insights", short: "Insights", Icon: IconPulse, end: false },
+  { to: "/saved", label: "Saved numbers", short: "Saved", Icon: IconBookmark, end: false },
   { to: "/about", label: "How results work", short: "About", Icon: IconInfo, end: false }
 ];
 /** The bottom bar has room for five; "How results work" stays reachable from pages that explain states. */
-const BOTTOM_NAV = NAV.filter((n) => n.to !== "/about");
+const BOTTOM_NAV = NAV.filter((n) => n.to !== "/about" && n.to !== "/saved");
+
+/** Saved numbers in the top bar on phones, with how many are being watched. */
+function SavedLink() {
+  const n = useSavedNumbers().length;
+  return (
+    <NavLink to="/saved" className="saved-link" aria-label={`Saved numbers${n ? `, ${n} watched` : ""}`}>
+      <IconBookmark aria-hidden="true" />
+      {n ? <span className="saved-link__count">{n}</span> : null}
+    </NavLink>
+  );
+}
 
 function Brand() {
   return (
@@ -80,6 +94,7 @@ export function AppShell() {
         <Brand />
         <div className="topbar__end">
           <HealthIndicator />
+          <SavedLink />
           <AlertsControl variant="top" />
         </div>
       </header>
@@ -90,6 +105,8 @@ export function AppShell() {
           <Outlet />
         </div>
       </main>
+
+      <SavedWatcher />
 
       <nav className="bottom-nav" aria-label="Main">
         {BOTTOM_NAV.map(({ to, short, Icon, end }) => (

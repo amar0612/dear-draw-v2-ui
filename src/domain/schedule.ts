@@ -32,6 +32,21 @@ function scan(def: DrawDefinition, now: Date, direction: 1 | -1): ScheduledDraw 
 export const nextScheduled = (def: DrawDefinition, now: Date) => scan(def, now, 1);
 export const previousScheduled = (def: DrawDefinition, now: Date) => scan(def, now, -1);
 
+/** Every scheduled draw of `def` with from < at <= to, oldest first. */
+export function scheduledBetween(def: DrawDefinition, from: Date, to: Date): ScheduledDraw[] {
+  const s = def.schedule;
+  if (!s || def.status !== "active" || to <= from) return [];
+  const out: ScheduledDraw[] = [];
+  const last = todayIn(def.time_zone, to);
+  for (let date = addDays(todayIn(def.time_zone, from), -1); date <= last; date = addDays(date, 1)) {
+    if (date < s.effective_from || !s.days_of_week.includes(dayOfWeek(date))) continue;
+    const at = zonedToUtcIso(date, s.local_time, def.time_zone);
+    const t = Date.parse(at);
+    if (t > from.getTime() && t <= to.getTime()) out.push({ definition: def, drawId: makeDrawId(def.id, date), date, at });
+  }
+  return out;
+}
+
 /** The soonest upcoming draw across definitions. */
 export function soonest(defs: DrawDefinition[], now: Date): ScheduledDraw | null {
   let best: ScheduledDraw | null = null;

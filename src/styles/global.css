@@ -3223,3 +3223,314 @@ a.chip {
     animation: none;
   }
 }
+
+/* ---------- Saved numbers ---------- */
+.saved-link {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  color: var(--text-2);
+  background: var(--surface-1);
+}
+.saved-link svg {
+  width: 18px;
+  height: 18px;
+}
+.saved-link.active {
+  color: var(--gold-strong);
+  border-color: rgb(235 205 138 / 0.5);
+}
+.saved-link__count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--gold-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+@media (min-width: 960px) {
+  .saved-link {
+    display: none;
+  }
+}
+.save-card {
+  display: grid;
+  gap: var(--s-4);
+}
+.save-form {
+  display: grid;
+  gap: var(--s-4);
+}
+.save-form__group {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.save-form__go {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.save-form__go svg,
+.sheet-search__save svg,
+.save-card .btn svg {
+  width: 16px;
+  height: 16px;
+}
+.sheet-search__save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  border-color: rgb(235 205 138 / 0.45);
+  color: var(--gold-strong);
+}
+.inline-icon {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.saved-list {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.saved {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: rgb(13 20 36 / 0.92);
+}
+.saved--hit {
+  border-color: rgb(95 215 165 / 0.5);
+  box-shadow: 0 0 30px -14px rgb(95 215 165 / 0.9);
+}
+.saved__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.saved__value {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gold-strong);
+}
+.saved__meta {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.saved__meta [data-testid="saved-expiry"] {
+  color: var(--cyan);
+}
+.saved__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.saved__score.is-hit {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--positive);
+  background: var(--positive-soft);
+  border: 1px solid rgb(95 215 165 / 0.45);
+}
+.tally-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tally {
+  display: grid;
+  grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
+  padding: 10px var(--s-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  font-size: var(--fs-sm);
+  animation: holo-row 0.35s var(--ease) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 45ms);
+}
+.tally--hit {
+  border-color: rgb(95 215 165 / 0.45);
+  background: linear-gradient(90deg, rgb(95 215 165 / 0.12), transparent 60%), var(--surface-1);
+}
+.tally__when {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.tally__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+}
+.tally__state svg {
+  width: 14px;
+  height: 14px;
+}
+.tally__out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.tally__hit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--positive);
+  border: 1px solid rgb(95 215 165 / 0.55);
+  background: var(--positive-soft);
+  animation: badge-stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.tally__hit small {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.tally__hit.is-crown {
+  color: var(--gold-strong);
+  border-color: rgb(235 205 138 / 0.6);
+  background: var(--gold-soft);
+}
+.tally__hit svg {
+  width: 14px;
+  height: 14px;
+  fill: rgb(235 205 138 / 0.3);
+}
+.tally__miss {
+  color: var(--text-2);
+}
+.tally__near {
+  font-size: var(--fs-xs);
+  color: var(--cyan);
+}
+@media (max-width: 640px) {
+  .tally {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+/* Saved-number announcement */
+.toast {
+  position: fixed;
+  z-index: 90;
+  right: var(--s-4);
+  bottom: calc(var(--s-4) + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--s-3);
+  align-items: start;
+  width: min(420px, calc(100vw - 2 * var(--s-4)));
+  padding: var(--s-4);
+  border-radius: var(--radius);
+  border: 1px solid rgb(98 211 230 / 0.45);
+  background: rgb(10 16 28);
+  box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.9), 0 0 30px -12px rgb(98 211 230 / 0.8);
+  animation: holo-row 0.4s var(--ease) both;
+}
+.toast--hit {
+  border-color: rgb(235 205 138 / 0.6);
+  box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.9), 0 0 34px -10px rgb(235 205 138 / 0.9);
+}
+.toast__icon svg {
+  width: 26px;
+  height: 26px;
+  color: var(--cyan);
+}
+.toast--hit .toast__icon svg {
+  color: var(--gold-strong);
+  fill: rgb(235 205 138 / 0.3);
+}
+.toast__text {
+  display: grid;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.toast__text strong {
+  color: var(--text);
+}
+.toast__close {
+  padding: 4px;
+}
+@media (max-width: 959px) {
+  .toast {
+    bottom: calc(var(--bottom-nav-h) + var(--s-3) + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tally,
+  .tally__hit,
+  .toast {
+    animation: none;
+  }
+}
+.sheet-search__related {
+  margin-top: var(--s-2);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.toast__text,
+.toast__text span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.topbar .brand {
+  white-space: nowrap;
+}
+.topbar .brand__sub {
+  white-space: nowrap;
+}
+/* On narrow phones the top bar keeps the status dot and hides its words visually (still read out). */
+@media (max-width: 520px) {
+  .topbar .health__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+.saved__score,
+.saved__meta [data-testid="saved-expiry"] {
+  white-space: nowrap;
+}

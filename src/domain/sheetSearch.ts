@@ -4,10 +4,11 @@ import type { Result } from "../api/types";
  * Looks a typed number up on one published result sheet.
  *
  * An entry is split into an optional series ("67Z") and its number ("98148").
- * A sheet entry matches when the typed number ends with the entry's number
- * (so 98148 matches a 4-digit entry 8148 and a 5-digit entry 98148). When the
- * typed number is shorter than the entry, a match on its digits is "partial".
- * A series is compared only when both sides have one.
+ * A sheet entry is a hit when the typed number ends with the entry's number
+ * (so 98148 hits a 4-digit entry 8148 and a 5-digit entry 98148) and, when
+ * both have a series, the series is the same. Entries that only share the
+ * typed digits (the typed number is shorter, or the series differs) are
+ * listed as "related", never as hits.
  *
  * This compares digits as printed. It does not apply any prize rules, so it
  * is a lookup on the sheet, not a ticket check.
@@ -39,6 +40,8 @@ export interface SheetSearch {
   series: string | null;
   number: string;
   hits: SheetHit[];
+  /** Shares the typed digits but is not a hit: shorter query or a different series. */
+  related: SheetHit[];
   near: NearHit[];
 }
 
@@ -57,6 +60,7 @@ export function searchSheet(result: Result, raw: string): SheetSearch | null {
   const q = parseSheetQuery(raw);
   if (!q) return null;
   const hits: SheetHit[] = [];
+  const related: SheetHit[] = [];
   const near: NearHit[] = [];
   result.tiers.forEach((tier, tierIndex) => {
     for (const entry of tier.entries) {
@@ -66,12 +70,13 @@ export function searchSheet(result: Result, raw: string): SheetSearch | null {
       const diff = Number(e.number.slice(-k)) - Number(q.number.slice(-k));
       if (diff === 0) {
         const series = e.series && q.series ? (e.series === q.series ? "match" : "differs") : null;
-        hits.push({ tierIndex, tierLabel: tier.label, entry, partial: q.number.length < e.number.length, series });
+        const hit: SheetHit = { tierIndex, tierLabel: tier.label, entry, partial: q.number.length < e.number.length, series };
+        (hit.partial || series === "differs" ? related : hits).push(hit);
       } else if (Math.abs(diff) <= NEAR_RANGE) {
         near.push({ tierIndex, tierLabel: tier.label, entry, diff });
       }
     }
   });
   near.sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff) || a.tierIndex - b.tierIndex);
-  return { ...q, hits, near };
+  return { ...q, hits, related, near };
 }

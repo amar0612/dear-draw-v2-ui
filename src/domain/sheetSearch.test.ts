@@ -30,10 +30,13 @@ describe("sheet search", () => {
     expect(r.near.map((n) => n.entry)).toEqual(["8190", "98100"]);
   });
 
-  it("flags a different series and a partial match", () => {
-    expect(searchSheet(sheet, "11A 98148")!.hits[0]!.series).toBe("differs");
+  it("never counts a different series or a shorter number as a hit", () => {
+    const s = searchSheet(sheet, "11A 98148")!;
+    expect(s.hits.map((h) => h.entry)).toEqual(["8148"]);
+    expect(s.related.map((h) => [h.entry, h.series])).toEqual([["67Z 98148", "differs"]]);
     const p = searchSheet(sheet, "8148")!;
-    expect(p.hits.find((h) => h.entry === "67Z 98148")!.partial).toBe(true);
+    expect(p.hits.map((h) => h.entry)).toEqual(["8148"]);
+    expect(p.related.map((h) => [h.entry, h.partial])).toEqual([["67Z 98148", true]]);
   });
 
   it("lists entries within 50 either side when nothing matches, nearest first", () => {
