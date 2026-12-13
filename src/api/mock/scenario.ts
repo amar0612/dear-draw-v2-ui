@@ -1,0 +1,29 @@
+/**
+ * Development-only switches for exercising UI states against the mock.
+ * Set with `?mock=<scenario>` in the address bar (kept for the tab session)
+ * or VITE_MOCK_SCENARIO. Ignored in API mode.
+ */
+export const MOCK_SCENARIOS = ["default", "empty", "unavailable", "error", "slow"] as const;
+export type MockScenario = (typeof MOCK_SCENARIOS)[number];
+
+const KEY = "dear-draw:mock-scenario";
+
+function isScenario(v: unknown): v is MockScenario {
+  return typeof v === "string" && (MOCK_SCENARIOS as readonly string[]).includes(v);
+}
+
+export function readMockScenario(): MockScenario {
+  if (typeof window !== "undefined") {
+    const fromUrl = new URLSearchParams(window.location.search).get("mock");
+    if (isScenario(fromUrl)) {
+      try { sessionStorage.setItem(KEY, fromUrl); } catch { /* storage unavailable */ }
+      return fromUrl;
+    }
+    try {
+      const stored = sessionStorage.getItem(KEY);
+      if (isScenario(stored)) return stored;
+    } catch { /* storage unavailable */ }
+  }
+  const env = import.meta.env.VITE_MOCK_SCENARIO;
+  return isScenario(env) ? env : "default";
+}

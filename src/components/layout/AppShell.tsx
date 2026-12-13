@@ -1,0 +1,88 @@
+import { NavLink, Outlet, Link, useLocation } from "react-router";
+import { useEffect, useRef } from "react";
+import { RELEASE_1_DRAWS } from "../../app/release";
+import { BrandMark, IconHistory, IconHome, IconInfo, IconMoon, IconSun } from "../icons";
+import { HealthIndicator } from "./HealthIndicator";
+import { MockBanner } from "./MockBanner";
+import { useApiRuntime } from "../../api/context";
+
+const NAV = [
+  { to: "/", label: "Dashboard", short: "Home", Icon: IconHome, end: true },
+  ...RELEASE_1_DRAWS.map((d) => ({ to: `/results/${d.id}`, label: `Dear ${d.short}`, short: d.short, Icon: d.icon === "sun" ? IconSun : IconMoon, end: false })),
+  { to: "/history", label: "History", short: "History", Icon: IconHistory, end: false },
+  { to: "/about", label: "How results work", short: "About", Icon: IconInfo, end: false }
+];
+
+function Brand() {
+  return (
+    <Link to="/" className="brand" aria-label="Dear Draw, home">
+      <BrandMark className="brand__mark" />
+      <span>
+        Dear Draw
+        <span className="brand__sub">Nagaland results</span>
+      </span>
+    </Link>
+  );
+}
+
+export function AppShell() {
+  const { mode } = useApiRuntime();
+  const location = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+
+  // Move focus to the new page for keyboard and screen reader users.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    mainRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [location.pathname]);
+
+  return (
+    <div className="shell">
+      <a className="skip-link" href="#main">Skip to content</a>
+      <aside className="sidebar" aria-label="Primary">
+        <Brand />
+        <nav className="side-nav" aria-label="Main">
+          <p className="side-nav__group">Results</p>
+          {NAV.slice(0, 3).map(({ to, label, Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className="side-nav__link">
+              <Icon /> {label}
+            </NavLink>
+          ))}
+          <p className="side-nav__group">Explore</p>
+          {NAV.slice(3).map(({ to, label, Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className="side-nav__link">
+              <Icon /> {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar__foot">
+          <HealthIndicator />
+          <span>Data: {mode === "mock" ? "synthetic mock" : "public API v1"}</span>
+        </div>
+      </aside>
+
+      <header className="topbar">
+        <Brand />
+        <HealthIndicator />
+      </header>
+
+      <main className="main" id="main" ref={mainRef} tabIndex={-1} style={{ outline: "none" }}>
+        <div className="main__inner">
+          <MockBanner />
+          <Outlet />
+        </div>
+      </main>
+
+      <nav className="bottom-nav" aria-label="Main">
+        {NAV.map(({ to, short, Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className="bottom-nav__link">
+            <Icon />
+            {short}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
