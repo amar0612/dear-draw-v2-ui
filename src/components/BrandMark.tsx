@@ -1,12 +1,10 @@
-export function BrandMark({ size = 28 }: { size?: number }) {
+/** The Dear Draw mark: a solid D split in two, the halves offset. Inherits currentColor. */
+export function BrandMark({ size = 28, title }: { size?: number; title?: string }) {
   return (
-    <svg className="brand-mark" width={size} height={size} viewBox="0 0 48 48" aria-hidden>
-      <defs>
-        <linearGradient id="bm-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7dd3fc" /><stop offset="1" stopColor="#0284c7" /></linearGradient>
-        <linearGradient id="bm-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fde68a" /><stop offset="1" stopColor="#d97706" /></linearGradient>
-      </defs>
-      <path d="M6 6h24L6 30z" fill="url(#bm-a)" />
-      <path d="M42 42H18l24-24z" fill="url(#bm-b)" />
+    <svg className="brand-mark" width={size} height={size} viewBox="0 0 100 100"
+      role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      <path className="bm-top" d="M12 16H40A32 32 0 0 1 72 48H12Z" fill="currentColor" />
+      <path className="bm-bot" d="M28 54H88A32 32 0 0 1 56 86H28Z" fill="currentColor" />
     </svg>
   );
 }

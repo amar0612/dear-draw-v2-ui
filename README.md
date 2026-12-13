@@ -11,8 +11,8 @@ reflection and a border highlight that track it, and on load assembles from an o
 draws itself in.
 
 **Mode switch** (sliding tab pill: Sign in / Create account; "Forgot password?" → Reset). The form blurs out,
-the card folds into an octagon with light running around its border, the Dear Draw mark spins in with
-two shockwave rings and three orbiting lottery balls, the card resizes, then unfolds and the new form
+the card folds into an octagon with light running around its border, the Split D mark assembles (its two
+halves slide in from opposite sides) with a scan line and two shockwave rings, the card resizes, then unfolds and the new form
 staggers in.
 
 **Runaway submit button.** While fields are missing it slides away from the mouse inside its dock,
@@ -31,6 +31,11 @@ the welcome card enters with an animated avatar ring and word-by-word greeting.
 **Never blocks anyone.** Chasing is mouse/pen only; on touch, with reduced motion, or when the button is
 focused with Tab it stays put, and Enter always submits. Reduced motion also turns off the tilt,
 morph, background motion and confetti.
+
+## Logo
+
+The **Split D**: a solid D cut in two with the halves offset (`src/components/BrandMark.tsx`, inherits
+`currentColor`; favicon in `public/favicon.svg`). Explorations: the "Dear Draw logo ideas" canvas.
 
 ## Auth
 

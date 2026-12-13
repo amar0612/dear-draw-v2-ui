@@ -20,8 +20,8 @@ function MorphLogo() {
   return (
     <div className="morph-logo">
       <span className="ring ring--1" /><span className="ring ring--2" />
-      <span className="orbit"><i /><i /><i /></span>
-      <span className="morph-mark"><BrandMark size={68} /></span>
+      <span className="scan" />
+      <span className="morph-mark"><BrandMark size={96} /></span>
     </div>
   );
 }
@@ -106,7 +106,7 @@ export function AuthCard({ onSignedIn }: { onSignedIn: (u: AuthUser) => void }) 
   return (
     <GlassCard morphing={phase === "out" || phase === "logo"} overlay={<MorphLogo />} className={`phase-${phase}`}>
       <div className="brand">
-        <BrandMark size={20} /><span>Dear Draw</span>
+        <BrandMark size={22} /><span className="wordmark">Dear Draw</span>
         {auth.demo && <em className="demo-pill" title="No Supabase keys configured: nothing is sent anywhere.">demo</em>}
       </div>
 

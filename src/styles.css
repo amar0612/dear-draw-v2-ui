@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter+Tight:wght@700&display=swap");
 
 @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
@@ -90,31 +90,36 @@ button { -webkit-tap-highlight-color: transparent; }
 .phase-in .card-inner > :nth-child(n+6) { animation-delay: 0.25s; }
 @keyframes fadeUpAgain { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
 
-/* Morph overlay: logo, shockwaves, orbiting balls */
+/* Morph overlay: the Split D assembles, shockwaves, a scan line through the split */
 .overlay { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; }
 .morph-logo { position: relative; display: grid; place-items: center; width: 160px; height: 160px; opacity: 0; transition: opacity 0.25s; }
 .phase-logo .morph-logo { opacity: 1; }
-.morph-mark { display: grid; filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.6)); }
-.phase-logo .morph-mark { animation: logoIn 0.75s var(--spring) both; }
-@keyframes logoIn { from { transform: scale(0) rotate(-220deg); } }
-.ring { position: absolute; inset: 40px; border-radius: 50%; border: 1.5px solid rgba(125, 211, 252, 0.8); opacity: 0;
-  box-shadow: 0 0 30px rgba(56, 189, 248, 0.45), inset 0 0 20px rgba(56, 189, 248, 0.3); }
-.phase-logo .ring--1 { animation: shock 1s 0.1s ease-out both; }
-.phase-logo .ring--2 { animation: shock 1s 0.32s ease-out both; }
-@keyframes shock { from { transform: scale(0.3); opacity: 1; } to { transform: scale(3.4); opacity: 0; } }
-.orbit { position: absolute; inset: 18px; border-radius: 50%; border: 1px dashed rgba(186, 230, 253, 0.18); }
-.phase-logo .orbit { animation: spin 1.4s linear infinite, popIn 0.5s var(--spring) both; }
-.orbit i { position: absolute; width: 12px; height: 12px; border-radius: 50%; top: -6px; left: calc(50% - 6px);
-  background: radial-gradient(circle at 35% 35%, #fff, var(--accent) 45%, #075985); box-shadow: 0 0 12px var(--accent); }
-.orbit i:nth-child(2) { top: auto; bottom: 12px; left: 4px; background: radial-gradient(circle at 35% 35%, #fff, var(--gold) 45%, #92400e); box-shadow: 0 0 12px var(--gold); }
-.orbit i:nth-child(3) { top: auto; bottom: 12px; left: auto; right: 4px; background: radial-gradient(circle at 35% 35%, #fff, #f472b6 45%, #831843); box-shadow: 0 0 12px #f472b6; }
+.morph-mark { display: grid; color: #fff; filter: drop-shadow(0 0 18px rgba(186, 230, 253, 0.55)); }
+.morph-mark .bm-top, .morph-mark .bm-bot { transform-box: fill-box; transform-origin: center; }
+.phase-logo .morph-mark .bm-top { animation: halfTop 0.8s var(--spring) both; }
+.phase-logo .morph-mark .bm-bot { animation: halfBot 0.8s 0.06s var(--spring) both; }
+@keyframes halfTop { from { transform: translateX(-70px); opacity: 0; } 55% { opacity: 1; } }
+@keyframes halfBot { from { transform: translateX(70px); opacity: 0; } 55% { opacity: 1; } }
+.scan { position: absolute; left: 50%; top: 50%; height: 2px; width: 220px; translate: -50% -1px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, transparent, #e0f2fe, transparent); box-shadow: 0 0 14px #7dd3fc; }
+.phase-logo .scan { animation: scan 0.9s 0.35s var(--out) both; }
+@keyframes scan { 0% { opacity: 0; transform: scaleX(0); } 40% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1.4); } }
+.ring { position: absolute; inset: 40px; border-radius: 50%; border: 1.5px solid rgba(224, 242, 254, 0.75); opacity: 0;
+  box-shadow: 0 0 30px rgba(56, 189, 248, 0.4), inset 0 0 20px rgba(56, 189, 248, 0.25); }
+.phase-logo .ring--1 { animation: shock 1s 0.5s ease-out both; }
+.phase-logo .ring--2 { animation: shock 1s 0.7s ease-out both; }
+@keyframes shock { from { transform: scale(0.4); opacity: 1; } to { transform: scale(3.4); opacity: 0; } }
 @keyframes popIn { from { transform: scale(0); opacity: 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ── Header, tabs ────────────────────────────────────────── */
-.brand { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
-.brand .brand-mark { animation: bob 4s ease-in-out infinite; }
-@keyframes bob { 50% { transform: translateY(-2px) rotate(-6deg); } }
+.brand { display: flex; align-items: center; gap: 9px; color: #fff; }
+.wordmark { font-family: "Inter Tight", "Plus Jakarta Sans", sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -0.045em; }
+.brand-mark .bm-top, .brand-mark .bm-bot { transition: transform 0.45s var(--spring); }
+.brand .bm-top { animation: halfTop 0.9s 0.5s var(--spring) both; }
+.brand .bm-bot { animation: halfBot 0.9s 0.56s var(--spring) both; }
+.brand:hover .bm-top { transform: translateX(-6px); }
+.brand:hover .bm-bot { transform: translateX(6px); }
 .demo-pill { margin-left: auto; font-style: normal; font-size: 10.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
   color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.08); }
 
