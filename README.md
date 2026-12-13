@@ -5,16 +5,32 @@ Customer-facing web app for Dear Draw 2.0 (React + Vite + TypeScript). Planned a
 
 ## What's here: the sign-in experience
 
-- **Glass card with chamfered corners** over drifting light streaks.
-- **Morph between Sign in / Create account / Reset password**: the form blurs out, the Dear Draw mark
-  pulses in the centre of the card, the card resizes to the new form and the fields rise back in.
-- **Runaway button**: while fields are missing, the submit button slides away from the mouse inside its
-  dock, tethered to a dashed socket. It slows down as fields are completed and locks in (and lights up)
-  once everything is valid. Status line: "Two fields to fill before it stands still" → "One to go — it is
-  slowing down" → "Locked in. Go on then."
-- **Never blocks anyone**: the effect is mouse/pen only. On touch screens, with *reduced motion*, or when
-  the button is focused with Tab it stays put, and Enter always submits (invalid fields then show errors).
-- Inline validation with check marks, show/hide password, Google sign-in, signed-in screen with sign out.
+**Scene.** Canvas background of flowing light ribbons and twinkling particles, with a glow and parallax
+that follow the pointer. The glass card (cut corners) tilts in 3D toward the cursor, carries a light
+reflection and a border highlight that track it, and on load assembles from an octagon while its border
+draws itself in.
+
+**Mode switch** (sliding tab pill: Sign in / Create account; "Forgot password?" → Reset). The form blurs out,
+the card folds into an octagon with light running around its border, the Dear Draw mark spins in with
+two shockwave rings and three orbiting lottery balls, the card resizes, then unfolds and the new form
+staggers in.
+
+**Runaway submit button.** While fields are missing it slides away from the mouse inside its dock,
+squashing and stretching with speed, leaving afterimages, tethered to a dashed socket, and taunting in
+speech bubbles ("Nope!", "Too slow"…). It slows as fields are completed; when everything is valid it
+throws sparks, lights up with a shine sweep and turns gently magnetic. Submitting too early (any device)
+makes it wiggle and complain while the missing fields shake. A progress bar and status line track it.
+
+**Fields.** Floating labels, a spinning gradient focus border, icons that pop on focus, check marks that
+draw themselves, inline errors, password strength meter, Caps Lock warning, animated show/hide toggle,
+animated checkbox. Buttons ripple on press; the Google button gets a rainbow border and a spinning icon.
+
+**Success.** The button morphs into a spinner, then a green check, lottery-ball confetti bursts out, and
+the welcome card enters with an animated avatar ring and word-by-word greeting.
+
+**Never blocks anyone.** Chasing is mouse/pen only; on touch, with reduced motion, or when the button is
+focused with Tab it stays put, and Enter always submits. Reduced motion also turns off the tilt,
+morph, background motion and confetti.
 
 ## Auth
 

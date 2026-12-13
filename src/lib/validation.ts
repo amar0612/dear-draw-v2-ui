@@ -56,3 +56,16 @@ export function statusLine(missing: number, busy: boolean, mode: Mode): string {
   const words = ["", "", "Two", "Three", "Four", "Five"];
   return `${words[missing] ?? missing} fields to fill before it stands still.`;
 }
+
+/** Rough password strength for the meter: 0 (empty) … 4 (strong). */
+export function passwordStrength(pw: string): { score: 0 | 1 | 2 | 3 | 4; label: string } {
+  if (!pw) return { score: 0, label: "" };
+  let s = 0;
+  if (pw.length >= MIN_PASSWORD) s++;
+  if (pw.length >= 12) s++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
+  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) s++;
+  if (pw.length < MIN_PASSWORD) s = Math.min(s, 1);
+  const score = Math.max(1, s) as 1 | 2 | 3 | 4;
+  return { score, label: ["", "Weak", "Okay", "Good", "Strong"][score] };
+}

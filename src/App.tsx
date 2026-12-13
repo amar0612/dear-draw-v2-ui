@@ -1,7 +1,31 @@
 import { useEffect, useState } from "react";
 import { auth, type AuthUser } from "./auth/client";
+import { ripple } from "./lib/fx";
 import { AuthCard } from "./components/AuthCard";
-import { BrandMark } from "./components/BrandMark";
+import { Background } from "./components/Background";
+import { GlassCard } from "./components/GlassCard";
+
+function initials(u: AuthUser) {
+  const src = u.name?.trim() || u.email;
+  const parts = src.split(/[\s@._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (u.name ? parts[1]?.[0] ?? "" : "")).toUpperCase() || "DD";
+}
+
+function Welcome({ user, onSignOut }: { user: AuthUser; onSignOut: () => void }) {
+  const first = user.name ? user.name.split(" ")[0] : null;
+  const words = `You're in${first ? `, ${first}` : ""}.`.split(" ");
+  return (
+    <GlassCard morphing={false} className="welcome">
+      <div className="avatar"><span className="avatar-ring" /><span className="avatar-core">{initials(user)}</span></div>
+      <h1 className="welcome-title">
+        {words.map((w, i) => <span key={i} style={{ animationDelay: `${0.35 + i * 0.09}s` }}>{w}&nbsp;</span>)}
+      </h1>
+      <p className="welcome-sub">Signed in as <b>{user.email}</b></p>
+      <div className="welcome-chip"><span className="pulse-dot" /> Session secured</div>
+      <button className="cta cta--ready cta--wide" onPointerDown={ripple} onClick={onSignOut}>Sign out</button>
+    </GlassCard>
+  );
+}
 
 export function App() {
   const [user, setUser] = useState<AuthUser | null | undefined>(undefined);
@@ -9,20 +33,11 @@ export function App() {
 
   return (
     <main className="stage">
-      <div className="streaks" aria-hidden><i /><i /><i /><i /><i /></div>
-      {user === undefined ? null : user ? (
-        <div className="glass glass--welcome">
-          <span className="corner corner--tl" aria-hidden /><span className="corner corner--br" aria-hidden />
-          <div className="glass-inner">
-            <BrandMark size={48} />
-            <h1 className="head-title">You're in{user.name ? `, ${user.name.split(" ")[0]}` : ""}.</h1>
-            <p className="muted">Signed in as {user.email}</p>
-            <button className="cta cta--ready cta--static" onClick={async () => { await auth.signOut(); setUser(null); }}>Sign out</button>
-          </div>
-        </div>
-      ) : (
-        <AuthCard onSignedIn={setUser} />
-      )}
+      <Background />
+      <div className="vignette" aria-hidden />
+      {user === undefined ? null : user
+        ? <Welcome key="welcome" user={user} onSignOut={async () => { await auth.signOut(); setUser(null); }} />
+        : <AuthCard key="auth" onSignedIn={setUser} />}
       <p className="footnote">Results stay free for everyone · an account just keeps your tickets</p>
     </main>
   );
