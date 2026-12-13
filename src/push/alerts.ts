@@ -56,8 +56,20 @@ export function detectPlatform(w: Window & { Notification?: typeof Notification 
       const existing = await nav.serviceWorker.getRegistration();
       return existing ?? null;
     },
-    storage: w.localStorage
+    storage: safeStorage(w)
   };
+}
+
+/** localStorage, or an in-memory stand-in where it is unavailable (private mode, sandboxed frames). */
+function safeStorage(w: Window): PushPlatform["storage"] {
+  try {
+    const s = w.localStorage;
+    s.getItem("dd.probe");
+    return s;
+  } catch {
+    const m = new Map<string, string>();
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
+  }
 }
 
 export function availabilityOf(p: PushPlatform): Availability {

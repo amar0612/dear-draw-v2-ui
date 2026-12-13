@@ -16,7 +16,8 @@ function isScenario(v: unknown): v is MockScenario {
 
 export function readMockScenario(): MockScenario {
   if (typeof window !== "undefined") {
-    const fromUrl = new URLSearchParams(window.location.search).get("mock");
+    // ?mock=<scenario>, or #<scenario> where a host passes only the hash (the hosted preview).
+    const fromUrl = new URLSearchParams(window.location.search).get("mock") ?? window.location.hash.replace(/^#/, "");
     if (isScenario(fromUrl)) {
       try { sessionStorage.setItem(KEY, fromUrl); } catch { /* storage unavailable */ }
       return fromUrl;

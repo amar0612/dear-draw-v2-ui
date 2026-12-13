@@ -3,10 +3,17 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
+// PREVIEW=1: a single-folder build for hosts with no service workers and no
+// path routing (relative asset paths, no PWA). Pair with VITE_ROUTER=memory.
+const preview = process.env.PREVIEW === "1";
+
 export default defineConfig({
+  base: preview ? "./" : "/",
   plugins: [
     react(),
     VitePWA({
+      // The preview keeps the virtual modules but generates no service worker.
+      disable: preview,
       registerType: "prompt",
       injectRegister: false,
       includeAssets: ["favicon.svg", "icons/apple-touch-icon.png"],

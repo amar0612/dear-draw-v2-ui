@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "build:hosted-preview": "PREVIEW=1 VITE_ROUTER=memory vite build --outDir dist-preview --sourcemap false",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
