@@ -6,6 +6,7 @@ import { createMockRealtime } from "./mock/mockRealtime";
 import { readMockScenario, type MockScenario } from "./mock/scenario";
 import type { RealtimeSource } from "./realtime";
 import { soonest } from "../domain/schedule";
+import { createDemoAlerts, createServerAlerts, detectPlatform, type AlertsClient } from "../push/alerts";
 
 export interface ApiRuntime {
   api: DearDrawApi;
@@ -18,6 +19,22 @@ export interface ApiRuntime {
   clock?: () => Date;
   /** Push channel, if the data source has one; otherwise the UI polls. */
   realtime?: RealtimeSource | null;
+  /** Result alerts: real Web Push in API mode with a push worker, a local demo in mock mode, else null. */
+  alerts?: AlertsClient | null;
+}
+
+interface Env {
+  VITE_DATA_MODE?: string;
+  VITE_API_BASE_URL?: string;
+  VITE_PUSH_URL?: string;
+  VITE_VAPID_PUBLIC_KEY?: string;
+}
+
+function serverAlerts(env: Env): AlertsClient | null {
+  const pushUrl = env.VITE_PUSH_URL?.trim() ?? "";
+  const key = env.VITE_VAPID_PUBLIC_KEY?.trim() ?? "";
+  if (typeof window === "undefined" || !/^https:\/\/[^\s/]+|^http:\/\/localhost(:\d+)?/.test(pushUrl) || !/^[A-Za-z0-9_-]{80,100}$/.test(key)) return null;
+  return createServerAlerts({ pushUrl, vapidPublicKey: key, platform: detectPlatform() });
 }
 
 const realClock = () => new Date();
@@ -27,11 +44,11 @@ const realClock = () => new Date();
  * a public API host is explicitly approved; API mode with no host fails closed
  * rather than falling back to synthetic data.
  */
-export function createApiRuntime(env: { VITE_DATA_MODE?: string; VITE_API_BASE_URL?: string } = import.meta.env, scenarioOverride?: MockScenario): ApiRuntime {
+export function createApiRuntime(env: Env = import.meta.env, scenarioOverride?: MockScenario): ApiRuntime {
   if (env.VITE_DATA_MODE === "api") {
     const baseUrl = env.VITE_API_BASE_URL?.trim() ?? "";
-    if (!/^https?:\/\/[^\s/]+/.test(baseUrl)) return { api: createUnconfiguredClient(), mode: "api", scenario: null, baseUrl: null, clock: realClock, realtime: null };
-    return { api: createHttpClient(baseUrl), mode: "api", scenario: null, baseUrl, clock: realClock, realtime: null };
+    if (!/^https?:\/\/[^\s/]+/.test(baseUrl)) return { api: createUnconfiguredClient(), mode: "api", scenario: null, baseUrl: null, clock: realClock, realtime: null, alerts: null };
+    return { api: createHttpClient(baseUrl), mode: "api", scenario: null, baseUrl, clock: realClock, realtime: null, alerts: serverAlerts(env) };
   }
   const scenario = scenarioOverride ?? readMockScenario();
   let clock = realClock;
@@ -43,12 +60,8 @@ export function createApiRuntime(env: { VITE_DATA_MODE?: string; VITE_API_BASE_U
     clock = () => new Date(Date.now() + offset);
     publishDelayMs = 15_000;
   }
-  return {
-    api: createMockClient({ scenario, now: clock, publishDelayMs }),
-    mode: "mock",
-    scenario,
-    baseUrl: null,
-    clock,
-    realtime: scenario === "default" || scenario === "live" ? createMockRealtime({ definitions: MOCK_DEFINITIONS, clock, publishDelayMs }) : null
-  };
+  const api = createMockClient({ scenario, now: clock, publishDelayMs });
+  const realtime = scenario === "default" || scenario === "live" ? createMockRealtime({ definitions: MOCK_DEFINITIONS, clock, publishDelayMs }) : null;
+  const alerts = typeof window === "undefined" ? null : createDemoAlerts({ api, realtime, platform: detectPlatform() });
+  return { api, mode: "mock", scenario, baseUrl: null, clock, realtime, alerts };
 }

@@ -99,12 +99,15 @@ Components never import a concrete client (enforced by ESLint
 - **Countdown:** time to the next scheduled draw, computed only from the schedule in `GET /v1/draw-definitions` (local time, weekdays, `effective_from`, time zone). It says when a draw is due, never what its result is.
 - **Live updates:** while today's draw is due but not yet published, the dashboard card and the draw page re-poll `GET /v1/draws/{id}` every 30 s, and stop once the draw leaves `pending`.
 - **Number reveal:** published entries animate in character by character. Only the real characters are ever drawn, with no random "rolling" digits, so no frame shows a wrong number. Screen readers get the whole value, and the animation is off with reduced motion.
-- **Number history:** every prize entry links to `/numbers/:entry`. It scans `GET /v1/results` 100 at a time with the opaque cursor, lists exact matches only, and states how much history it covered. No prize rules are applied and there is no free-text search box, so it is not a ticket checker.
+- **Number history:** `/numbers/:entry` scans `GET /v1/results` 100 at a time with the opaque cursor and states how much history it covered. It lists exact matches, or with `?match=ending` every entry with the same last four digits. No prize rules are applied.
 
 - **Draw moment:** when a draw goes from awaiting to published while you watch, a full-screen sequence reveals the tiers from last to first and ends on the 1st prize. It can be skipped, closed with Esc, and replayed from any published draw page. It only ever receives a published result.
 - **Realtime push:** `src/api/realtime.ts` carries "draw X changed" events (no numbers); the UI then refetches through the contract. The mock pushes; API mode polls until the backend adds a stream (`docs/REALTIME_PROPOSAL.md`). Try `?mock=live`: the next draw is due about 12 s after load and publishes 15 s later.
 - **Provenance trail:** an animated path from approved sources, through observations and the canonical version, to the published verification.
 - **Insights and search:** descriptive statistics only, always shown with a note that every draw is independent. Search and history use exact entry matches; no prize rules are applied.
+
+- **Warm numbers:** every number on a result sheet is coloured by how often its last four digits won before that draw, weighted by prize tier, and ranked against the other numbers on the sheet. A number that was once a 1st prize gets an animated fire border. Tap a warm number for a pop-up of its past wins (prize, entry, date, draw time, verification); each row opens that day's full result sheet with the number highlighted.
+- **Result alerts:** a bell in the sidebar and top bar. In mock mode it is a local demo; with `VITE_PUSH_URL` and `VITE_VAPID_PUBLIC_KEY` it uses the push worker in `workers/push` (Cloudflare free plan, not deployed). On iPhone and iPad it works once the app is added to the Home Screen.
 
 ## Out of scope (Release 1)
 

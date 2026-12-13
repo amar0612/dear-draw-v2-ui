@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "dev-dist", "coverage", "src/api/generated"] },
+  { ignores: ["dist", "dev-dist", "coverage", "src/api/generated", "workers/push/node_modules", "workers/push/.wrangler", "public/push-sw.js"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.strict],
@@ -27,8 +27,8 @@ export default tseslint.config(
     rules: { "no-restricted-imports": "off" }
   },
   {
-    files: ["src/**/*.test.{ts,tsx}", "src/test/**"],
+    files: ["src/**/*.test.{ts,tsx}", "src/test/**", "workers/push/test/**"],
     rules: { "@typescript-eslint/no-non-null-assertion": "off" }
   },
-  { files: ["vite.config.ts", "scripts/**"], languageOptions: { globals: { ...globals.node } } }
+  { files: ["vite.config.ts", "scripts/**", "workers/push/scripts/**", "workers/push/test/**"], languageOptions: { globals: { ...globals.node } } }
 );

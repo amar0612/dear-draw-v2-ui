@@ -6,6 +6,7 @@ import { HealthIndicator } from "./HealthIndicator";
 import { MockBanner } from "./MockBanner";
 import { useApiRuntime } from "../../api/context";
 import { useRealtimeSync } from "../../api/realtimeSync";
+import { AlertsControl } from "../AlertsControl";
 
 const NAV = [
   { to: "/", label: "Dashboard", short: "Home", Icon: IconHome, end: true },
@@ -63,6 +64,7 @@ export function AppShell() {
           ))}
         </nav>
         <div className="sidebar__foot">
+          <AlertsControl variant="side" />
           <HealthIndicator />
           <span>Data: {mode === "mock" ? "synthetic mock" : "public API v1"}</span>
           <span data-testid="update-mode">Updates: {updates === "push" ? "realtime push" : "checked every 30 s"}</span>
@@ -71,7 +73,10 @@ export function AppShell() {
 
       <header className="topbar">
         <Brand />
-        <HealthIndicator />
+        <div className="topbar__end">
+          <HealthIndicator />
+          <AlertsControl variant="top" />
+        </div>
       </header>
 
       <main className="main" id="main" ref={mainRef} tabIndex={-1} style={{ outline: "none" }}>

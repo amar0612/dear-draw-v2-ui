@@ -125,12 +125,13 @@ describe("history explorer", () => {
 });
 
 describe("number history", () => {
-  it("links every prize entry to its history", async () => {
+  it("leaves entries with no earlier wins as plain text", async () => {
     const result = makeResult();
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     const board = await screen.findByTestId("result-board");
-    const link = within(board).getByRole("link", { name: "3333" });
-    expect(link).toHaveAttribute("href", `/numbers/3333?from=${encodeURIComponent(result.draw_id)}`);
+    await waitFor(() => expect(screen.getByTestId("warmth-legend")).not.toHaveTextContent(/reading history/i));
+    expect(within(board).queryAllByRole("button")).toHaveLength(0);
+    expect(within(board).getByText("3333")).toBeInTheDocument();
   });
 
   it("lists exact appearances with tier, draw and time, walking all pages", async () => {

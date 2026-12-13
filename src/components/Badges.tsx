@@ -21,13 +21,13 @@ export function DrawStateBadge({ state }: { state: DrawState }) {
   );
 }
 
-export function VerificationBadge({ verification }: { verification: Verification }) {
+export function VerificationBadge({ verification, compact = false }: { verification: Verification; compact?: boolean }) {
   const copy = VERIFICATION_COPY[verification];
   const verified = verification === "verified";
   return (
-    <span className={`badge ${verified ? "badge--positive" : "badge--provisional"}`} title={copy.detail} data-verification={verification}>
+    <span className={`badge ${verified ? "badge--positive" : "badge--provisional"}${compact ? " badge--icon" : ""}`} title={`${copy.label}: ${copy.detail}`} data-verification={verification}>
       {verified ? <IconShieldCheck /> : <IconAlert />}
-      {copy.label}
+      {compact ? <span className="visually-hidden">{copy.label}</span> : copy.label}
     </span>
   );
 }

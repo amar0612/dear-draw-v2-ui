@@ -9,7 +9,9 @@ import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks
 import { IconChevronLeft, IconChevronRight } from "../components/icons";
 import { displayVerification } from "../domain/drawView";
 import { parseDrawId } from "../domain/drawId";
-import { countByTier, ENTRY_RE, findEntryHits } from "../domain/numberHistory";
+import { countByTier, ENDING_RE, endingPath, ENTRY_RE, findEndingHits, findEntryHits, numberPath } from "../domain/numberHistory";
+import { endingKey } from "../domain/warmth";
+import { MatchedEntry } from "../components/HitPopup";
 import { formatDrawDate, formatTime } from "../domain/time";
 import { NotFoundPage } from "./NotFoundPage";
 
@@ -21,14 +23,17 @@ export function NumberPage() {
   const [sp] = useSearchParams();
   const from = sp.get("from");
   const fromDraw = from && parseDrawId(from) ? from : null;
-  const valid = ENTRY_RE.test(entry);
+  const byEnding = sp.get("match") === "ending";
+  const valid = byEnding ? ENDING_RE.test(entry) : ENTRY_RE.test(entry);
+  const ending = endingKey(entry);
+  const fromQs = fromDraw ? `from=${encodeURIComponent(fromDraw)}` : "";
   // Walks GET /v1/results with no filters: the same opaque-cursor walk as the explorer.
   const q = useResultsHistory({}, SCAN_PAGE, valid);
 
   if (!valid) return <NotFoundPage title="Unknown number" text="That isn't a prize entry." />;
 
   const scanned = q.data?.pages.flatMap((p) => p.data) ?? [];
-  const hits = findEntryHits(scanned, entry);
+  const hits = byEnding ? findEndingHits(scanned, entry) : findEntryHits(scanned, entry);
   const byTier = countByTier(hits);
   const newest = scanned[0]?.draw_date;
   const oldest = scanned[scanned.length - 1]?.draw_date;
@@ -46,9 +51,20 @@ export function NumberPage() {
           <LiveNumber value={entry} size="hero" testId="number-title" />
         </h1>
         <p className="lede">
-          Every published result where this exact entry appears, with its prize tier, draw and time. Exact matches only: prize rules such as
-          matching the last digits are not applied.
+          {byEnding
+            ? "Every published entry ending in these four digits, in any prize tier, with its draw, date and time. Prize rules are not applied."
+            : "Every published result where this exact entry appears, with its prize tier, draw and time. Prize rules are not applied."}
         </p>
+        {ending && (byEnding || ending !== entry) ? (
+          <div className="chips" role="group" aria-label="Match">
+            <Link className={`chip${byEnding ? "" : " is-active"}`} aria-current={byEnding ? undefined : "true"} to={`${numberPath(byEnding ? ending : entry)}${fromQs ? `?${fromQs}` : ""}`}>
+              Exact entry
+            </Link>
+            <Link className={`chip${byEnding ? " is-active" : ""}`} aria-current={byEnding ? "true" : undefined} to={`${endingPath(ending)}${fromQs ? `&${fromQs}` : ""}`}>
+              Last 4 digits
+            </Link>
+          </div>
+        ) : null}
       </header>
       <NumberSearch key={entry} compact />
 
@@ -95,7 +111,7 @@ export function NumberPage() {
             <ul className="result-list" aria-label="Appearances">
               {hits.map((h, i) => (
                 <li key={`${h.result.draw_id}-${h.tierId}-${i}`}>
-                  <Link to={`/draws/${encodeURIComponent(h.result.draw_id)}`} className="result-row hit-row" data-testid="hit-row">
+                  <Link to={`/draws/${encodeURIComponent(h.result.draw_id)}${ending ? `?hl=${ending}` : ""}`} className="result-row hit-row" data-testid="hit-row">
                     <span className="result-row__when">
                       <span className="result-row__date">{formatDrawDate(h.result.draw_date)}</span>
                       <span className="result-row__draw">
@@ -105,6 +121,12 @@ export function NumberPage() {
                     </span>
                     <span className="hit-row__tier">
                       {h.tierLabel}
+                      {byEnding && h.entry && ending ? (
+                        <small>
+                          {" · "}
+                          <MatchedEntry entry={h.entry} ending={ending} />
+                        </small>
+                      ) : null}
                       {h.position ? <small> · position {h.position}</small> : null}
                     </span>
                     <span className="result-row__badges">

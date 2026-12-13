@@ -8,6 +8,8 @@ export interface EntryHit {
   tierLabel: string;
   /** 1-based position, only for ordered tiers. */
   position: number | null;
+  /** The entry as published (differs from the query when matching on last digits). */
+  entry?: string;
 }
 
 /**
@@ -32,6 +34,27 @@ export function countByTier(hits: EntryHit[]): { label: string; count: number }[
   const m = new Map<string, number>();
   for (const h of hits) m.set(h.tierLabel, (m.get(h.tierLabel) ?? 0) + 1);
   return [...m.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
+}
+
+/** Every entry whose last four digits are `ending`, newest result first. */
+export function findEndingHits(results: Result[], ending: string): EntryHit[] {
+  const hits: EntryHit[] = [];
+  for (const r of results) {
+    for (const t of r.tiers) {
+      t.entries.forEach((e, i) => {
+        const digits = e.replace(/\D/g, "");
+        if (digits.length >= 4 && digits.slice(-4) === ending) hits.push({ result: r, tierId: t.id, tierLabel: t.label, position: t.ordered ? i + 1 : null, entry: e });
+      });
+    }
+  }
+  return hits;
+}
+
+export const ENDING_RE = /^\d{4}$/;
+
+/** History page for every entry ending in these four digits. */
+export function endingPath(ending: string): string {
+  return `/numbers/${encodeURIComponent(ending)}?match=ending`;
 }
 
 export function numberPath(entry: string): string {

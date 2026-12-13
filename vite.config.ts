@@ -35,6 +35,8 @@ export default defineConfig({
         // Only the Latin font subsets are used by the UI copy.
         globIgnores: ["**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2"],
         navigateFallback: "/index.html",
+        // Result alerts: push and notificationclick handlers (public/push-sw.js).
+        importScripts: ["push-sw.js"],
         navigateFallbackDenylist: [/^\/v1\//],
         runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith("/v1/"), handler: "NetworkOnly" }]
       },
