@@ -73,11 +73,17 @@ function supabaseAuth(sb: SupabaseClient): AuthClient {
 function demoAuth(): AuthClient {
   const KEY = "dd2.demo.user";
   const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-  const save = (u: AuthUser) => { sessionStorage.setItem(KEY, JSON.stringify(u)); return u; };
+  // Storage can be unavailable (private mode, sandboxed frames): the demo still works without it.
+  const store = {
+    get: () => { try { return sessionStorage.getItem(KEY); } catch { return null; } },
+    set: (v: string) => { try { sessionStorage.setItem(KEY, v); } catch { /* ignore */ } },
+    clear: () => { try { sessionStorage.removeItem(KEY); } catch { /* ignore */ } },
+  };
+  const save = (u: AuthUser) => { store.set(JSON.stringify(u)); return u; };
   return {
     demo: true,
     async current() {
-      const raw = sessionStorage.getItem(KEY);
+      const raw = store.get();
       return raw ? (JSON.parse(raw) as AuthUser) : null;
     },
     async signIn(email) {
@@ -96,7 +102,7 @@ function demoAuth(): AuthClient {
       await wait(900);
       return { ok: true, user: save({ id: "demo", email: "you@gmail.com", name: "Google user" }) };
     },
-    async signOut() { sessionStorage.removeItem(KEY); },
+    async signOut() { store.clear(); },
   };
 }
 
