@@ -1,8 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/space-grotesk";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/sora";
+import "@fontsource-variable/geist-mono";
 import "./styles/global.css";
 import { App } from "./app/App";
 import { UpdatePrompt } from "./app/UpdatePrompt";
