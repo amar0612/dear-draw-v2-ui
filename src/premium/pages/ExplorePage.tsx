@@ -86,7 +86,7 @@ export function ExplorePage() {
           <IconPin aria-hidden="true" className="locate-card__icon" />
           <div>
             <h2 className="card__title">Turn on location</h2>
-            <p className="card__meta">The demo places you in central Dimapur, on a real map with made-up shops. You can move yourself on the map afterwards.</p>
+            <p className="card__meta">The demo places you in central Cooch Behar, on a real map with made-up shops. You can move yourself on the map afterwards.</p>
           </div>
           <button type="button" className="btn btn--primary" onClick={() => premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: DEMO_HOME } }))}>
             Turn on location
@@ -166,7 +166,7 @@ export function ExplorePage() {
       <section className="card hud map-card">
         <div className="map-card__head">
           <p className="hud-label">
-            {home ? `${visible.length} shops visible · ${hiddenCount} hidden` : "Dimapur and Kohima · demo shops"}
+            {home ? `${visible.length} shops visible · ${hiddenCount} hidden` : "Cooch Behar district · demo shops"}
           </p>
           <LivePulse at={now} />
           {home ? (
@@ -177,7 +177,7 @@ export function ExplorePage() {
         </div>
         <AreaMap
           key={home ? "located" : "world"}
-          label="Map of Dimapur and Kohima with demo lottery shops and zones"
+          label="Map of Cooch Behar district with demo lottery shops and zones"
           shops={mapShops}
           zones={zones}
           home={home}

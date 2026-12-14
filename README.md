@@ -120,7 +120,7 @@ A clickable demo of the seller and customer features. Everything in it is
 synthetic and stays in the browser: no account, server or payment.
 
 - **Map:** MapLibre GL with free OpenFreeMap tiles (OpenStreetMap data, no
-  key). The demo shops are made up and placed around Dimapur and Kohima. If
+  key). The demo shops are made up and placed around the towns of Cooch Behar district, West Bengal. If
   WebGL or the tiles are unavailable, a drawn map is shown instead. The map
   code is lazy-loaded and kept out of the offline cache.
 - **Seller voice search:** uses the browser's speech recognition (Chrome,

@@ -24,9 +24,11 @@ const townAt = (i: number): Pt => TOWNS[i]?.loc ?? { x: 0, y: 0 };
 const ROADS: [Pt, Pt][] = [
   [townAt(0), townAt(1)],
   [townAt(0), townAt(2)],
-  [townAt(2), townAt(3)],
+  [townAt(0), townAt(7)],
+  [townAt(7), townAt(3)],
   [townAt(3), townAt(4)],
-  [townAt(2), townAt(1)]
+  [townAt(4), townAt(5)],
+  [townAt(1), townAt(6)]
 ];
 
 export function DemoMap({

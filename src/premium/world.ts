@@ -1,10 +1,10 @@
 import { SERIES_LETTERS } from "../app/release";
-import { rng, WORLD_KM, type Pt } from "./geo";
+import { fromLngLat, rng, type Pt } from "./geo";
 import { codeForPerNumber, SLOT_LETTER, type DrawSlot, type StockBatch } from "./receipt";
 
 /**
- * The synthetic demo world: made-up shops placed around real towns between
- * Dimapur and Kohima. Shop names, phone numbers and stock are invented; no
+ * The synthetic demo world: made-up shops placed around the real towns of
+ * Cooch Behar district. Shop names, phone numbers and stock are invented; no
  * real shop or person is represented.
  */
 
@@ -26,17 +26,21 @@ export interface Town {
   shops: number;
 }
 
-// Positions in km from the demo area's corner (25.98 N, 93.62 E).
+// Towns of Cooch Behar district, in km from the demo area's corner (26.60 N, 88.70 E).
+const at = (lat: number, lng: number): Pt => fromLngLat(lng, lat);
 export const TOWNS: Town[] = [
-  { name: "Dimapur", loc: { x: 10.7, y: 8.2 }, radius: 2.6, shops: 24 },
-  { name: "Chümoukedima", loc: { x: 16.0, y: 21.0 }, radius: 1.8, shops: 12 },
-  { name: "Medziphema", loc: { x: 26.0, y: 22.0 }, radius: 1.2, shops: 6 },
-  { name: "Kohima", loc: { x: 49.1, y: 33.8 }, radius: 2.4, shops: 20 },
-  { name: "Jotsoma", loc: { x: 44.0, y: 35.0 }, radius: 1, shops: 4 }
+  { name: "Cooch Behar", loc: at(26.324, 89.451), radius: 3, shops: 28 },
+  { name: "Dinhata", loc: at(26.131, 89.466), radius: 1.8, shops: 12 },
+  { name: "Tufanganj", loc: at(26.317, 89.672), radius: 1.6, shops: 10 },
+  { name: "Mathabhanga", loc: at(26.341, 89.216), radius: 1.6, shops: 10 },
+  { name: "Mekhliganj", loc: at(26.348, 88.92), radius: 1.3, shops: 7 },
+  { name: "Haldibari", loc: at(26.333, 88.775), radius: 1.2, shops: 6 },
+  { name: "Sitai", loc: at(26.075, 89.338), radius: 1, shops: 4 },
+  { name: "Pundibari", loc: at(26.396, 89.387), radius: 1, shops: 5 }
 ];
 
-/** Where "Turn on location" puts the customer in the demo: central Dimapur. */
-export const DEMO_HOME: Pt = { x: 11.5, y: 9.2 };
+/** Where "Turn on location" puts the customer in the demo: central Cooch Behar. */
+export const DEMO_HOME: Pt = at(26.326, 89.447);
 
 const NAME_A = ["Lucky", "Golden", "Star", "Sunrise", "New", "Royal", "Shree", "Jai", "Bharat", "Diamond", "Moon", "Fortune", "Classic", "Mega", "Silver", "Rainbow"];
 const NAME_B = ["Lottery Centre", "Agency", "Ticket House", "Stores", "Corner", "Point", "Enterprise", "Traders"];
@@ -103,7 +107,14 @@ export function buildWorld(dates: string[], seed = 20261214): Shop[] {
       place({ x: t.loc.x + Math.cos(a) * d, y: t.loc.y + Math.sin(a) * d });
     }
   }
-  // Village shops, scattered thinly across the district.
-  for (let i = 0; i < 18; i++) place({ x: 3 + r() * (WORLD_KM - 6), y: 3 + r() * (WORLD_KM - 6) });
+  // Village shops along the main roads between towns, which stay on the Indian side of the border.
+  const LINKS: [number, number][] = [[0, 1], [0, 2], [0, 7], [7, 3], [0, 3], [1, 6]];
+  for (let i = 0; i < 22; i++) {
+    const [ia, ib] = LINKS[i % LINKS.length] ?? [0, 1];
+    const a = TOWNS[ia]?.loc ?? DEMO_HOME;
+    const b = TOWNS[ib]?.loc ?? DEMO_HOME;
+    const t = 0.2 + r() * 0.6;
+    place({ x: a.x + (b.x - a.x) * t + (r() - 0.5) * 2, y: a.y + (b.y - a.y) * t + (r() - 0.5) * 2 });
+  }
   return shops;
 }

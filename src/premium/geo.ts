@@ -1,14 +1,14 @@
 /**
  * Positions on the demo map, in kilometres east (x) and south (y) of its
- * top-left corner. The demo area is a 60 km square over Dimapur and Kohima;
- * toLngLat places it on the real map.
+ * top-left corner. The demo area is a 120 km square over Cooch Behar
+ * district, West Bengal; toLngLat places it on the real map.
  */
 export interface Pt {
   x: number;
   y: number;
 }
 
-export const WORLD_KM = 60;
+export const WORLD_KM = 120;
 /** The free view: shops within this distance are shown in full. */
 export const FREE_RADIUS_KM = 5;
 
@@ -33,9 +33,16 @@ export function rng(seed: number): () => number {
 }
 
 /** Top-left corner of the demo area, and kilometres per degree there. */
-const ORIGIN = { lat: 25.98, lng: 93.62 };
+const ORIGIN = { lat: 26.6, lng: 88.7 };
 const KM_PER_LAT = 110.57;
-const KM_PER_LNG = 111.32 * Math.cos((25.83 * Math.PI) / 180);
+const KM_PER_LNG = 111.32 * Math.cos((26.1 * Math.PI) / 180);
+
+/** The demo area's corners as [west, south, east, north], for limiting the map. */
+export function areaBounds(marginKm = 15): [number, number, number, number] {
+  const [w, n] = toLngLat({ x: -marginKm, y: -marginKm });
+  const [e, s] = toLngLat({ x: WORLD_KM + marginKm, y: WORLD_KM + marginKm });
+  return [w, s, e, n];
+}
 
 export function toLngLat(p: Pt): [number, number] {
   return [ORIGIN.lng + p.x / KM_PER_LNG, ORIGIN.lat - p.y / KM_PER_LAT];

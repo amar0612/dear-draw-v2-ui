@@ -32,7 +32,7 @@ describe("premium demo", () => {
       seller: {
         ...s.seller,
         name: "Test Shop",
-        loc: { x: 12, y: 9.5 },
+        loc: { x: 75.2, y: 30.6 },
         batches: (["1pm", "6pm", "8pm"] as const).flatMap((slot) =>
           ["2026-12-14", "2026-12-15", new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10), new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10)].map((d, i) => ({ id: `t-${slot}-${i}`, slot, code: "M5", perNumber: 5, drawDate: d, series: "11Q", from: 99901, to: 99950, qty: 250, sold: [] }))
         )
@@ -48,7 +48,7 @@ describe("premium demo", () => {
   });
 
   it("unlocks a zone and a state pass without any payment", async () => {
-    premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: { x: 11.5, y: 9.2 } } }));
+    premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: { x: 74.7, y: 30.3 } } }));
     renderApp("/premium/explore", api(), "mock");
     await userEvent.click(await screen.findByRole("button", { name: /State pass/ }));
     const sheet = await screen.findByTestId("pass-sheet");

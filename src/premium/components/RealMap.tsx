@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import { IconCrosshair } from "../../components/icons";
-import { circleRing, fromLngLat, FREE_RADIUS_KM, toLngLat, type Pt } from "../geo";
+import { areaBounds, circleRing, fromLngLat, FREE_RADIUS_KM, toLngLat, WORLD_KM, type Pt } from "../geo";
 import type { Zone } from "../zones";
 import type { MapShop } from "./DemoMap";
 
@@ -114,7 +114,7 @@ export function RealMap(props: RealMapProps) {
         const workerUrl = (await import("maplibre-gl/dist/maplibre-gl-worker.mjs?url")).default;
         ml.setWorkerUrl(new URL(workerUrl, window.location.href).href);
         if (cancelled || !box.current) return;
-        const start = cb.current.home ?? { x: 30, y: 22 };
+        const start = cb.current.home ?? { x: WORLD_KM * 0.55, y: WORLD_KM * 0.3 };
         instance = new ml.Map({
           container: box.current,
           style: STYLE_URL,
@@ -123,6 +123,9 @@ export function RealMap(props: RealMapProps) {
           pitch: 0,
           bearing: 0,
           maxPitch: 70,
+          maxZoom: 19,
+          minZoom: 7,
+          maxBounds: areaBounds(),
           attributionControl: { compact: true },
           cooperativeGestures: false
         });
@@ -181,7 +184,7 @@ export function RealMap(props: RealMapProps) {
           const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           const h = cb.current.home;
           const narrow = (box.current?.clientWidth ?? 800) < 600;
-          m.easeTo({ center: toLngLat(h ?? start), zoom: h ? (narrow ? 11.3 : 12.2) : narrow ? 8.8 : 9.6, pitch: h ? 58 : 40, bearing: -20, duration: reduce ? 0 : 2600, easing: (t) => 1 - Math.pow(1 - t, 3) });
+          m.easeTo({ center: toLngLat(h ?? start), zoom: h ? (narrow ? 11.3 : 12.2) : narrow ? 8.3 : 9, pitch: h ? 58 : 40, bearing: -20, duration: reduce ? 0 : 2600, easing: (t) => 1 - Math.pow(1 - t, 3) });
         });
       } catch {
         cb.current.onFail();
