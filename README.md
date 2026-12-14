@@ -86,7 +86,7 @@ Components never import a concrete client (enforced by ESLint
 
 | Path | Screen | API calls |
 |---|---|---|
-| `/` | Dashboard: today's 1 PM and 8 PM draw state, latest published, recent results, legend | definitions, draws/{today}, results/latest, results?limit=6 |
+| `/` | Dashboard: today's 1 PM, 6 PM and 8 PM draw state, latest published, recent results, legend | definitions, draws/{today}, results/latest, results?limit=6 |
 | `/results/:definitionId` | Draw page: today, latest full result with provenance, earlier results | definitions, draws/{today}, results/latest?definition, results?definition |
 | `/draws/:drawId` | One draw (deep link), any state; previous/next day | draws/{id} |
 | `/history` | Explorer: draw + date filters, quick ranges, cursor "Load more", open a draw by date | definitions, results?definition&from&to&cursor |

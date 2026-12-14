@@ -3,9 +3,9 @@ import { Reel } from "../../components/Reel";
 import { SERIES_LETTERS, SERIES_NUMBERS } from "../../app/release";
 import { IconPlus } from "../../components/icons";
 import { nextDrawDate, SLOTS } from "../draws";
-import { codeForPerNumber, SLOT_LABEL, SLOT_LETTER, type DrawSlot, type StockBatch } from "../receipt";
+import { codeForPerNumber, SERIES_COUNTS, SLOT_LABEL, SLOT_LETTER, type DrawSlot, type StockBatch } from "../receipt";
 
-const PER = [5, 10, 30, 50, 100, 200];
+
 
 export function ManualStock({ onAdd }: { onAdd: (b: StockBatch) => void }) {
   const [slot, setSlot] = useState<DrawSlot>("1pm");
@@ -59,13 +59,13 @@ export function ManualStock({ onAdd }: { onAdd: (b: StockBatch) => void }) {
           <input className="input ticket-digits" inputMode="numeric" maxLength={5} placeholder="54699" value={to} onChange={(e) => setTo(e.target.value.replace(/\D/g, ""))} />
         </label>
         <label className="field">
-          <span className="field__label">Tickets per number</span>
+          <span className="field__label">Series</span>
           <select className="input" value={per} onChange={(e) => setPer(Number(e.target.value))}>
-            {PER.map((p) => <option key={p} value={p}>{p}</option>)}
+            {SERIES_COUNTS.map((p) => <option key={p} value={p}>{p} series</option>)}
           </select>
         </label>
       </div>
-      <p className="card__meta">{ok ? `${count} numbers × ${per} = ${count * per} tickets` : "Pick a series and type the numbers."}</p>
+      <p className="card__meta">{ok ? `${count} numbers × ${per} series = ${count * per} tickets` : "Pick a series and type the numbers."}</p>
       <button type="submit" className="btn btn--primary" disabled={!ok}>
         <IconPlus aria-hidden="true" /> Add to stock
       </button>

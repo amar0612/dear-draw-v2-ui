@@ -7,7 +7,7 @@ storage. **It is not deployed.**
 ## How it works
 
 1. The app asks the browser for a push subscription and sends it, with the
-   chosen draws (`nl-dear-1pm`, `nl-dear-8pm`), to `PUT /subscriptions`.
+   chosen draws (`nl-dear-1pm`, `nl-dear-6pm`, `nl-dear-8pm`), to `PUT /subscriptions`.
 2. A cron trigger runs every 2 minutes around draw time and reads
    `GET /v1/results/latest` from the public Dear Draw API (the contract
    endpoint; nothing new is needed on the backend).

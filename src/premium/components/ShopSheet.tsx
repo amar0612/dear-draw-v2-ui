@@ -39,7 +39,7 @@ export function ShopSheet({ shop, slot, date, home, highlight, onClose }: { shop
                   <span className="ticket-series">{b.series}</span>
                   <span className="shop-stock__code">{b.code}</span>
                   <span className="shop-stock__meta">
-                    {avail.length} of {b.to - b.from + 1} numbers · {b.perNumber} tickets each
+                    {avail.length} of {b.to - b.from + 1} numbers · {b.perNumber} series
                   </span>
                 </header>
                 <p className="shop-stock__label">Available</p>

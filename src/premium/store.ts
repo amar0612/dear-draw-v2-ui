@@ -32,10 +32,11 @@ export interface PremiumState {
 
 /** Sellers' stock records are kept for three months, then deleted. */
 export const RETENTION_DAYS = 90;
-/** How long a zone unlock or a state pass lasts. */
-export const UNLOCK_DAYS = 30;
-/** Placeholder prices for the demo; real prices are a business decision. */
-export const DEMO_ZONE_PRICE = 19;
+/** A zone unlock lasts a week; the state pass a month. */
+export const ZONE_UNLOCK_DAYS = 7;
+export const PASS_DAYS = 30;
+/** Prices shown in the demo. No payment is taken. */
+export const DEMO_ZONE_PRICE = 51;
 export const DEMO_PASS_PRICE = 199;
 
 const KEY = "dd.premium.v1";

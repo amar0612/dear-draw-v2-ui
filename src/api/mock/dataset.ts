@@ -14,9 +14,12 @@ const DAILY = [0, 1, 2, 3, 4, 5, 6];
 export const MOCK_DEFINITIONS: DrawDefinition[] = [
   { id: "nl-dear-1pm", state: STATE, lottery: "Dear", name: "Nagaland Dear 1 PM", time_zone: MOCK_TIME_ZONE, status: "active",
     schedule: { local_time: "13:00", days_of_week: DAILY, effective_from: "2026-11-13" } },
+  // The backend registry still seeds 6 PM as paused with no schedule; the
+  // mock runs it daily so the UI can be built ahead of the registry change.
+  { id: "nl-dear-6pm", state: STATE, lottery: "Dear", name: "Nagaland Dear 6 PM", time_zone: MOCK_TIME_ZONE, status: "active",
+    schedule: { local_time: "18:00", days_of_week: DAILY, effective_from: "2026-11-13" } },
   { id: "nl-dear-8pm", state: STATE, lottery: "Dear", name: "Nagaland Dear 8 PM", time_zone: MOCK_TIME_ZONE, status: "active",
-    schedule: { local_time: "20:00", days_of_week: DAILY, effective_from: "2026-11-13" } },
-  { id: "nl-dear-6pm", state: STATE, lottery: "Dear", name: "Nagaland Dear 6 PM (historical)", time_zone: MOCK_TIME_ZONE, status: "paused", schedule: null }
+    schedule: { local_time: "20:00", days_of_week: DAILY, effective_from: "2026-11-13" } }
 ];
 
 const SOURCE_FEED: Source = { id: "mock_feed", name: "Mock aggregator feed (synthetic)", authority: "secondary", medium: "api" };

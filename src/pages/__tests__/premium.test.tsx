@@ -53,8 +53,10 @@ describe("premium demo", () => {
     await userEvent.click(await screen.findByRole("button", { name: /State pass/ }));
     const sheet = await screen.findByTestId("pass-sheet");
     expect(sheet).toHaveTextContent(/No payment is taken/);
+    expect(sheet).toHaveTextContent(/₹199 for 1 month/);
     await userEvent.click(within(sheet).getByRole("button", { name: /Start pass/ }));
-    expect(premiumStore().get().customer.passUntil).toBeGreaterThan(Date.now());
+    const until = premiumStore().get().customer.passUntil ?? 0;
+    expect(Math.round((until - Date.now()) / 86400_000)).toBe(30);
     expect(await screen.findByText(/State pass active/)).toBeInTheDocument();
   });
 });

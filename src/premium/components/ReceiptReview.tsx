@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { IconCheck } from "../../components/icons";
-import { batchCount, SLOT_LABEL, type DrawSlot, type ParsedRow, type StockBatch } from "../receipt";
+import { batchCount, SERIES_COUNTS, SLOT_LABEL, type DrawSlot, type ParsedRow, type StockBatch } from "../receipt";
 import { SLOTS } from "../draws";
 
 interface EditRow {
@@ -9,7 +9,7 @@ interface EditRow {
   issues: string[];
 }
 
-const PER = [5, 10, 25, 30, 50, 100, 150, 200, 250];
+
 
 /** The seller checks every row read from the receipt before it is saved. */
 export function ReceiptReview({ rows, unreadable, onSave, onCancel }: { rows: ParsedRow[]; unreadable: string[]; onSave: (b: StockBatch[]) => void; onCancel: () => void }) {
@@ -56,9 +56,9 @@ export function ReceiptReview({ rows, unreadable, onSave, onCancel }: { rows: Pa
               <input className="input review-row__series" aria-label="Series" maxLength={3} value={b.series} onChange={(e) => set(i, { series: e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "") })} />
               <input className="input review-row__from" aria-label="From" inputMode="numeric" maxLength={5} value={String(b.from).padStart(5, "0")} onChange={(e) => set(i, { from: Number(e.target.value.replace(/\D/g, "")) })} />
               <input className="input review-row__to" aria-label="To" inputMode="numeric" maxLength={5} value={String(b.to).padStart(5, "0")} onChange={(e) => set(i, { to: Number(e.target.value.replace(/\D/g, "")) })} />
-              <select className="input review-row__per" aria-label="Tickets per number" value={b.perNumber} onChange={(e) => set(i, { perNumber: Number(e.target.value) })}>
-                {[...new Set([...PER, b.perNumber])].sort((x, y) => x - y).map((p) => (
-                  <option key={p} value={p}>× {p}</option>
+              <select className="input review-row__per" aria-label="Series" value={b.perNumber} onChange={(e) => set(i, { perNumber: Number(e.target.value) })}>
+                {[...new Set<number>([...SERIES_COUNTS, b.perNumber])].sort((x, y) => x - y).map((p) => (
+                  <option key={p} value={p}>{p} series</option>
                 ))}
               </select>
               <span className="review-row__total">{n} nos · {n * b.perNumber} tickets</span>

@@ -7,9 +7,10 @@ workers_dev = true
 send_metrics = false
 
 # Checks for newly published results every 2 minutes, only around the draws:
-# 12:30-15:28 IST (1 PM draw) and 19:30-22:28 IST (8 PM draw). ~180 runs a day.
+# 12:30-15:28 IST (1 PM draw), 17:30-19:28 IST (6 PM draw) and
+# 19:30-22:28 IST (8 PM draw). ~270 runs a day, well inside the free plan.
 [triggers]
-crons = ["*/2 7-9,14-16 * * *"]
+crons = ["*/2 7-9,12-16 * * *"]
 
 [[d1_databases]]
 binding = "DB"
@@ -22,7 +23,7 @@ database_id = "00000000-0000-0000-0000-000000000000"
 API_BASE_URL = ""
 # Frontend origins allowed to subscribe (comma-separated).
 ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:4173"
-TOPICS = "nl-dear-1pm,nl-dear-8pm"
+TOPICS = "nl-dear-1pm,nl-dear-6pm,nl-dear-8pm"
 # Public half of the VAPID key pair; the private half is a secret:
 #   npx wrangler secret put VAPID_PRIVATE_KEY
 VAPID_PUBLIC_KEY = ""

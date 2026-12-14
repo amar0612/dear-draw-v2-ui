@@ -52,3 +52,4 @@ export const IconMinus = (p: P) => (<svg {...base} {...p}><path d="M5 12h14" /><
 export const IconCrosshair = (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="7" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>);
 export const IconPhone = (p: P) => (<svg {...base} {...p}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z" /></svg>);
 export const IconSparkle = (p: P) => (<svg {...base} {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" /></svg>);
+export const IconSunset = (p: P) => (<svg {...base} {...p}><path d="M3 18h18M5 21h14M7 18a5 5 0 0 1 10 0" /><path d="M12 9V3M9.5 5.5 12 3l2.5 2.5M4.2 11.2l1.4 1.4M19.8 11.2l-1.4 1.4" /></svg>);

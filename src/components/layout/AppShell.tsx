@@ -1,7 +1,7 @@
 import { NavLink, Outlet, Link, useLocation } from "react-router";
 import { useEffect, useRef } from "react";
 import { RELEASE_1_DRAWS } from "../../app/release";
-import { BrandMark, IconBookmark, IconHistory, IconHome, IconInfo, IconMap, IconMoon, IconPulse, IconStore, IconSun } from "../icons";
+import { BrandMark, IconBookmark, IconHistory, IconHome, IconInfo, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
 import { SavedWatcher } from "../../saved/SavedWatcher";
 import { useSavedNumbers } from "../../saved/store";
 import { HealthIndicator } from "./HealthIndicator";
@@ -12,12 +12,14 @@ import { AlertsControl } from "../AlertsControl";
 
 const NAV = [
   { to: "/", label: "Dashboard", short: "Home", Icon: IconHome, end: true },
-  ...RELEASE_1_DRAWS.map((d) => ({ to: `/results/${d.id}`, label: `Dear ${d.short}`, short: d.short, Icon: d.icon === "sun" ? IconSun : IconMoon, end: false })),
+  ...RELEASE_1_DRAWS.map((d) => ({ to: `/results/${d.id}`, label: `Dear ${d.short}`, short: d.short, Icon: d.icon === "sun" ? IconSun : d.icon === "dusk" ? IconSunset : IconMoon, end: false })),
   { to: "/history", label: "History", short: "History", Icon: IconHistory, end: false },
   { to: "/insights", label: "Number insights", short: "Insights", Icon: IconPulse, end: false },
   { to: "/saved", label: "Saved numbers", short: "Saved", Icon: IconBookmark, end: false },
   { to: "/about", label: "How results work", short: "About", Icon: IconInfo, end: false }
 ];
+/** Dashboard plus one link per draw. */
+const RESULTS_LINKS = 1 + RELEASE_1_DRAWS.length;
 const PREMIUM_NAV = [
   { to: "/premium/explore", label: "Find tickets", Icon: IconMap },
   { to: "/premium/seller", label: "Seller desk", Icon: IconStore }
@@ -77,13 +79,13 @@ export function AppShell() {
         <Brand />
         <nav className="side-nav" aria-label="Main">
           <p className="side-nav__group">Results</p>
-          {NAV.slice(0, 3).map(({ to, label, Icon, end }) => (
+          {NAV.slice(0, RESULTS_LINKS).map(({ to, label, Icon, end }) => (
             <NavLink key={to} to={to} end={end} className="side-nav__link">
               <Icon /> {label}
             </NavLink>
           ))}
           <p className="side-nav__group">Explore</p>
-          {NAV.slice(3).map(({ to, label, Icon, end }) => (
+          {NAV.slice(RESULTS_LINKS).map(({ to, label, Icon, end }) => (
             <NavLink key={to} to={to} end={end} className="side-nav__link">
               <Icon /> {label}
             </NavLink>

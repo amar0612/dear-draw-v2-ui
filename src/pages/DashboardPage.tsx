@@ -24,7 +24,7 @@ export function DashboardPage() {
       <PageHead
         eyebrow={`Today · ${formatDrawDate(todayIn(tz))}`}
         title="Nagaland Dear results"
-        lede="Published results for the 1 PM and 8 PM draws, each with its verification status and the sources it rests on."
+        lede="Published results for the 1 PM, 6 PM and 8 PM draws, each with its verification status and the sources it rests on."
       />
 
       {ticker.data?.pages[0]?.data.length ? <LiveTicker results={ticker.data.pages[0].data} /> : null}
@@ -33,7 +33,7 @@ export function DashboardPage() {
 
       <section className="section" aria-label="Today's draws">
         {defs.isPending ? (
-          <div className="grid-2">
+          <div className="grid-draws">
             <LoadingBlock label="Loading today's draws" lines={4} />
             <LoadingBlock label="Loading today's draws" lines={4} />
           </div>
@@ -42,7 +42,7 @@ export function DashboardPage() {
         ) : release.length === 0 ? (
           <EmptyBlock title="No draws available">The results service lists no Nagaland Dear draws right now.</EmptyBlock>
         ) : (
-          <div className="grid-2">
+          <div className="grid-draws">
             {release.map((d) => (
               <DrawSpotlight key={d.id} definition={d} latest={latest.isError ? undefined : latest.data?.data.find((r) => r.definition_id === d.id)} />
             ))}

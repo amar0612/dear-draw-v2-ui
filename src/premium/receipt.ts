@@ -2,11 +2,12 @@
  * Reads the ticket rows of a lottery agency receipt.
  *
  * A row looks like:  1  M5  14/12  78G  54650-699  250  1655.00
- *   M5        lottery letter (draw) + set code (tickets held per number)
+ *   M5        lottery letter (draw) + set code: how many series of each number
+ *             (5, 10, 30; 501 = 50, 502 = 100, 504 = 200 series)
  *   14/12     draw date (day/month)
  *   78G       series prefix
  *   54650-699 first number, then the last digits of the final number
- *   250       quantity, which must equal numbers x tickets per number
+ *   250       quantity = numbers x series (50 x 5 = 250)
  *
  * Only these rows are kept. Everything else on the receipt (agency, party
  * name, PAN, phone numbers) is ignored and never stored.
@@ -20,8 +21,9 @@ export const SLOT_LABEL: Record<DrawSlot, string> = { "1pm": "Dear 1 PM", "6pm":
 export const SLOT_LETTER: Record<DrawSlot, string> = { "1pm": "M", "6pm": "D", "8pm": "E" };
 export const SLOT_HOUR: Record<DrawSlot, number> = { "1pm": 13, "6pm": 18, "8pm": 20 };
 
-/** Tickets held per number for each set code seen on agency receipts. */
-const PER_NUMBER: Record<string, number> = { "5": 5, "10": 10, "25": 25, "30": 30, "50": 50, "100": 100, "501": 50, "502": 100, "503": 150, "504": 200, "505": 250 };
+/** Series held of each number, by the set code printed on agency receipts. */
+const PER_NUMBER: Record<string, number> = { "5": 5, "10": 10, "30": 30, "501": 50, "502": 100, "504": 200 };
+export const SERIES_COUNTS = [5, 10, 30, 50, 100, 200] as const;
 
 export function perNumberFor(setCode: string): number | null {
   return PER_NUMBER[setCode] ?? null;
@@ -32,6 +34,7 @@ export interface StockBatch {
   slot: DrawSlot;
   /** e.g. "M5" as printed. */
   code: string;
+  /** How many series of each number are held (5, 10, 30, 50, 100 or 200). */
   perNumber: number;
   /** YYYY-MM-DD */
   drawDate: string;
@@ -82,9 +85,7 @@ export function batchCount(b: Pick<StockBatch, "from" | "to">): number {
 export function codeForPerNumber(n: number): string {
   if (n === 50) return "501";
   if (n === 100) return "502";
-  if (n === 150) return "503";
   if (n === 200) return "504";
-  if (n === 250) return "505";
   return String(n);
 }
 
@@ -217,9 +218,9 @@ export function parseReceipt(text: string, fallbackYear = new Date().getFullYear
       perNumber = fromQty;
       issues.push(`Set read as ${read}, corrected to ${letter}${setCode} from the quantity`);
     } else if (!perNumber) {
-      issues.push(`Unknown set ${letter}${setCode}: enter tickets per number`);
+      issues.push(`Unknown set ${letter}${setCode}: choose how many series`);
     } else if (count && d.qty !== count * perNumber) {
-      issues.push(`Quantity ${d.qty} does not match ${count} numbers × ${perNumber}`);
+      issues.push(`Quantity ${d.qty} does not match ${count} numbers × ${perNumber} series`);
     }
 
     return {

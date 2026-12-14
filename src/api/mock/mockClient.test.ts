@@ -47,7 +47,7 @@ describe("mock client conforms to the contract", () => {
 
   it("returns the latest published result per definition", async () => {
     const { data } = await api.getLatestResults();
-    expect(data.map((r) => r.definition_id).sort()).toEqual(["nl-dear-1pm", "nl-dear-8pm"]);
+    expect(data.map((r) => r.definition_id).sort()).toEqual(["nl-dear-1pm", "nl-dear-6pm", "nl-dear-8pm"]);
   });
 
   it("walks every published result once with opaque cursors, newest first", async () => {

@@ -4,7 +4,8 @@ import { countByTier, findEntryHits } from "./numberHistory";
 import { nextScheduled, previousScheduled, soonest, splitDuration } from "./schedule";
 import { makeResult } from "../test/fixtures";
 
-const [pm1, pm8, pm6] = MOCK_DEFINITIONS as [typeof MOCK_DEFINITIONS[0], typeof MOCK_DEFINITIONS[0], typeof MOCK_DEFINITIONS[0]];
+const [pm1, pm6, pm8] = MOCK_DEFINITIONS as [typeof MOCK_DEFINITIONS[0], typeof MOCK_DEFINITIONS[0], typeof MOCK_DEFINITIONS[0]];
+const paused = { ...pm6, status: "paused" as const, schedule: null };
 
 describe("schedule", () => {
   const at = new Date("2026-12-10T10:00:00Z"); // 15:30 IST
@@ -14,10 +15,12 @@ describe("schedule", () => {
     expect(nextScheduled(pm1, at)?.at).toBe("2026-12-11T07:30:00Z");
     expect(previousScheduled(pm1, at)?.at).toBe("2026-12-10T07:30:00Z");
     expect(soonest([pm1, pm8], at)?.drawId).toBe("nl-dear-8pm:2026-12-10");
+    expect(nextScheduled(pm6, at)?.at).toBe("2026-12-10T12:30:00Z");
+    expect(soonest([pm1, pm6, pm8], at)?.drawId).toBe("nl-dear-6pm:2026-12-10");
   });
 
   it("has nothing to count down to without a schedule or when paused", () => {
-    expect(nextScheduled(pm6, at)).toBeNull();
+    expect(nextScheduled(paused, at)).toBeNull();
   });
 
   it("does not schedule before effective_from", () => {

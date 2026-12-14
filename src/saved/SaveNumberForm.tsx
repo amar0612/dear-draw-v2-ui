@@ -92,7 +92,7 @@ export function SaveNumberForm({ defs, count, prefill = "", onSaved }: { defs: D
       <fieldset className="save-form__group">
         <legend className="hud-label">Check against</legend>
         <div className="chips">
-          {[{ id: "both", label: "Both draws" }, ...defs.map((d) => ({ id: d.id, label: d.name.replace(/^Nagaland /, "") }))].map((o) => (
+          {[{ id: "both", label: "All draws" }, ...defs.map((d) => ({ id: d.id, label: d.name.replace(/^Nagaland /, "") }))].map((o) => (
             <button type="button" key={o.id} className="chip" aria-pressed={draws === o.id} onClick={() => setDraws(o.id)}>{o.label}</button>
           ))}
         </div>

@@ -28,7 +28,7 @@ describe("result alerts panel", () => {
     expect(within(panel).getByTestId("alerts-demo")).toBeInTheDocument();
     await userEvent.click(within(panel).getByRole("checkbox", { name: "Dear 1 PM" }));
     await userEvent.click(within(panel).getByRole("button", { name: "Turn on alerts" }));
-    expect(alerts.enable).toHaveBeenCalledWith(["nl-dear-8pm"]);
+    expect(alerts.enable).toHaveBeenCalledWith(["nl-dear-6pm", "nl-dear-8pm"]);
     expect(await within(panel).findByTestId("alerts-status")).toHaveTextContent(/on for this browser/i);
     await userEvent.click(within(panel).getByRole("button", { name: "Turn off" }));
     expect(alerts.disable).toHaveBeenCalled();

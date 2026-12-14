@@ -5,6 +5,7 @@
  */
 export const RELEASE_1_DRAWS = [
   { id: "nl-dear-1pm", short: "1 PM", icon: "sun" },
+  { id: "nl-dear-6pm", short: "6 PM", icon: "dusk" },
   { id: "nl-dear-8pm", short: "8 PM", icon: "moon" }
 ] as const;
 
@@ -14,10 +15,11 @@ export function isRelease1Draw(id: string): id is Release1DrawId {
   return RELEASE_1_DRAWS.some((d) => d.id === id);
 }
 
-/** Colour identity per draw: a warm "sun" tone for 1 PM, a "night" tone for 8 PM. */
-export function toneOf(definitionId: string | undefined): "sun" | "night" | undefined {
+/** Colour identity per draw: warm "sun" for 1 PM, rose "dusk" for 6 PM, "night" for 8 PM. */
+export function toneOf(definitionId: string | undefined): "sun" | "dusk" | "night" | undefined {
   const d = RELEASE_1_DRAWS.find((r) => r.id === definitionId);
-  return d ? (d.icon === "sun" ? "sun" : "night") : undefined;
+  if (!d) return undefined;
+  return d.icon === "sun" ? "sun" : d.icon === "dusk" ? "dusk" : "night";
 }
 
 /**

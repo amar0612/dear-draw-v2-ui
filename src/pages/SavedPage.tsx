@@ -112,7 +112,7 @@ export function SavedPage() {
                       </span>
                     ) : null}
                     <span className="saved__meta">
-                      {item.draws === "both" ? "Both draws" : (t.defs.find((d) => d.id === item.draws)?.name.replace(/^Nagaland /, "") ?? item.draws)}
+                      {item.draws === "both" ? "All draws" : (t.defs.find((d) => d.id === item.draws)?.name.replace(/^Nagaland /, "") ?? item.draws)}
                       {" · "}
                       {DURATIONS.find((d) => d.id === item.duration)?.label ?? ""}
                       {" · "}

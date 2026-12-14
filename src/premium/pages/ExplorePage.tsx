@@ -10,7 +10,7 @@ import { ShopSheet } from "../components/ShopSheet";
 import { nextDrawDate, nextSlot, SLOTS } from "../draws";
 import { distKm, formatKm, FREE_RADIUS_KM } from "../geo";
 import { SLOT_LABEL, type DrawSlot } from "../receipt";
-import { DEMO_PASS_PRICE, DEMO_ZONE_PRICE, premiumStore, UNLOCK_DAYS, usePremium } from "../store";
+import { DEMO_PASS_PRICE, DEMO_ZONE_PRICE, PASS_DAYS, premiumStore, usePremium, ZONE_UNLOCK_DAYS } from "../store";
 import { useDemoWorld } from "../useWorld";
 import { DEMO_HOME } from "../world";
 import { zoneOf, type Zone } from "../zones";
@@ -18,7 +18,7 @@ import { zoneOf, type Zone } from "../zones";
 const pad = (n: number) => String(n).padStart(5, "0");
 
 function unlockZone(id: string) {
-  premiumStore().update((s) => ({ ...s, customer: { ...s.customer, unlocked: { ...s.customer.unlocked, [id]: Date.now() + UNLOCK_DAYS * 86400_000 } } }));
+  premiumStore().update((s) => ({ ...s, customer: { ...s.customer, unlocked: { ...s.customer.unlocked, [id]: Date.now() + ZONE_UNLOCK_DAYS * 86400_000 } } }));
 }
 
 function MatchRow({ m, home, onOpen, onZone }: { m: Match; home: Access["home"]; onOpen: (id: string) => void; onZone: (id: string) => void }) {
@@ -260,7 +260,7 @@ export function ExplorePage() {
             <strong>{zone.shopCount}</strong> {zone.shopCount === 1 ? "shop" : "shops"} · about {Math.round(zone.size)} × {Math.round(zone.size)} km.{" "}
             {zone.size >= 15 ? "A large zone: shops are spread out here." : "A small zone: shops are close together here."}
           </p>
-          <p className="card__meta">Unlocking shows every shop in this zone, with its phone number, location and tickets, for {UNLOCK_DAYS} days.</p>
+          <p className="card__meta">Unlocking shows every shop in this zone, with its phone number, location and tickets, for 1 week.</p>
           <div className="sheet-actions">
             <button
               type="button"
@@ -271,7 +271,7 @@ export function ExplorePage() {
                 setZoneId(null);
               }}
             >
-              <IconUnlock aria-hidden="true" /> Unlock for ₹{DEMO_ZONE_PRICE} (demo)
+              <IconUnlock aria-hidden="true" /> Unlock for 1 week · ₹{DEMO_ZONE_PRICE} (demo)
             </button>
             <button type="button" className="btn" onClick={() => { setZoneId(null); setPassOpen(true); }}>
               Or open every zone
@@ -284,18 +284,18 @@ export function ExplorePage() {
       {passOpen ? (
         <Sheet title="State pass" eyebrow="Every zone, for a month" onClose={() => setPassOpen(false)} testId="pass-sheet">
           <p className="popup__summary">
-            Open all <strong>{zones.length}</strong> zones and every shop in the state for {UNLOCK_DAYS} days.
+            Open all <strong>{zones.length}</strong> zones and every shop in the state for 1 month.
           </p>
           <div className="sheet-actions">
             <button
               type="button"
               className="btn btn--primary"
               onClick={() => {
-                premiumStore().update((s) => ({ ...s, customer: { ...s.customer, passUntil: Date.now() + UNLOCK_DAYS * 86400_000 } }));
+                premiumStore().update((s) => ({ ...s, customer: { ...s.customer, passUntil: Date.now() + PASS_DAYS * 86400_000 } }));
                 setPassOpen(false);
               }}
             >
-              Start pass · ₹{DEMO_PASS_PRICE} (demo)
+              Start pass · ₹{DEMO_PASS_PRICE} for 1 month (demo)
             </button>
           </div>
           <p className="card__meta">Demo price. No payment is taken.</p>

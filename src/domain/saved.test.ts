@@ -4,7 +4,9 @@ import type { Result } from "../api/types";
 import { makeResult } from "../test/fixtures";
 import { deleteAt, normaliseSaved, remainingShare, savedAlert, tally, unannounced, windowDraws, windowEnd, type SavedNumber } from "./saved";
 
-const defs = MOCK_DEFINITIONS.filter((d) => d.status === "active");
+const all = MOCK_DEFINITIONS.filter((d) => d.status === "active");
+// Most cases use the 1 PM and 8 PM draws only; the 6 PM draw is checked separately.
+const defs = all.filter((d) => d.id !== "nl-dear-6pm");
 const at = (iso: string) => new Date(iso);
 // 15:30 IST on 10 Dec: the 1 PM draw is done, 8 PM is next.
 const NOW = at("2026-12-10T10:00:00Z");
@@ -28,12 +30,16 @@ describe("saved numbers", () => {
     expect(windowEnd(NOW, "1d", defs)!.toISOString()).toBe("2026-12-11T10:00:00.000Z");
     expect(windowEnd(NOW, "next", defs)!.toISOString()).toBe("2026-12-10T17:30:00.000Z"); // 8 PM IST + 3 h
     expect(windowEnd(NOW, "next", defs.filter((d) => d.id === "nl-dear-1pm"))!.toISOString()).toBe("2026-12-11T10:30:00.000Z");
+    expect(windowEnd(NOW, "next", all)!.toISOString()).toBe("2026-12-10T15:30:00.000Z"); // 6 PM IST + 3 h
   });
 
   it("tallies the chosen draws whose result is due before it is deleted", () => {
     // Saved 15:30 IST on 10 Dec for 2 days: deleted 15:30 IST on 12 Dec, so 12 Dec 1 PM (result due 16:00) is left out.
     expect(windowDraws(saved(), defs).map((d) => d.drawId)).toEqual([
       "nl-dear-8pm:2026-12-10", "nl-dear-1pm:2026-12-11", "nl-dear-8pm:2026-12-11"
+    ]);
+    expect(windowDraws(saved(), all).map((d) => d.drawId)).toEqual([
+      "nl-dear-6pm:2026-12-10", "nl-dear-8pm:2026-12-10", "nl-dear-1pm:2026-12-11", "nl-dear-6pm:2026-12-11", "nl-dear-8pm:2026-12-11"
     ]);
     expect(windowDraws(saved({ draws: "nl-dear-8pm" }), defs).map((d) => d.drawId)).toEqual(["nl-dear-8pm:2026-12-10", "nl-dear-8pm:2026-12-11"]);
   });
