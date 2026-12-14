@@ -115,14 +115,50 @@ button {
   gap: var(--s-2);
   text-decoration: none;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: var(--fs-lg);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.045em;
 }
 .brand__mark {
   width: 28px;
   height: 28px;
   flex: none;
+  color: #fff;
+  overflow: visible;
+}
+/* The two halves slide in from opposite sides, and part slightly on hover. */
+.brand__mark .bm-top,
+.brand__mark .bm-bot {
+  transition: transform 0.45s var(--spring);
+}
+.brand__mark .bm-top {
+  animation: bm-half-top 0.9s 0.3s var(--spring) both;
+}
+.brand__mark .bm-bot {
+  animation: bm-half-bot 0.9s 0.36s var(--spring) both;
+}
+.brand:hover .bm-top,
+.brand:focus-visible .bm-top {
+  transform: translateX(-6px);
+}
+.brand:hover .bm-bot,
+.brand:focus-visible .bm-bot {
+  transform: translateX(6px);
+}
+@keyframes bm-half-top {
+  0% { opacity: 0; transform: translateX(-70px); }
+  55% { opacity: 1; }
+}
+@keyframes bm-half-bot {
+  0% { opacity: 0; transform: translateX(70px); }
+  55% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand__mark .bm-top,
+  .brand__mark .bm-bot {
+    animation: none;
+    transition: none;
+  }
 }
 .brand__sub {
   display: block;

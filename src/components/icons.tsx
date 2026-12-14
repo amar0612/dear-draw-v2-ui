@@ -32,12 +32,12 @@ export const IconChevronDown = (p: P) => (<svg {...base} {...p}><path d="m6 9 6 
 export const IconStore = (p: P) => (<svg {...base} {...p}><path d="M4 9 5.5 4h13L20 9M4 9h16M4 9v11h16V9M9 20v-6h6v6" /></svg>);
 export const IconLayers = (p: P) => (<svg {...base} {...p}><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></svg>);
 
+/** The Dear Draw mark: two half-rounded bars offset into a "D". Uses currentColor. */
 export function BrandMark(p: P) {
   return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" {...p}>
-      <rect width="64" height="64" rx="14" fill="#0e1729" />
-      <circle cx="32" cy="32" r="19" fill="none" stroke="#d6b46c" strokeWidth="3" />
-      <path d="M23 21h9a11 11 0 0 1 0 22h-9z" fill="none" stroke="#62d3e6" strokeWidth="3.5" strokeLinejoin="round" />
+    <svg viewBox="0 0 100 100" aria-hidden="true" {...p}>
+      <path className="bm-top" d="M12 16H40A32 32 0 0 1 72 48H12Z" fill="currentColor" />
+      <path className="bm-bot" d="M28 54H88A32 32 0 0 1 56 86H28Z" fill="currentColor" />
     </svg>
   );
 }
