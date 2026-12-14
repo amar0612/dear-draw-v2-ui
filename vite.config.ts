@@ -84,7 +84,16 @@ export default defineConfig({
       devOptions: { enabled: false }
     })
   ],
-  build: { target: "es2022", sourcemap: true },
+  build: {
+    target: "es2022",
+    sourcemap: true,
+    rollupOptions: {
+      output: {
+        // The map's worker is an .mjs file; serve it as .js so every static host accepts it.
+        assetFileNames: (info) => (info.names.some((n) => n.endsWith(".mjs")) ? "assets/[name]-[hash].js" : "assets/[name]-[hash][extname]")
+      }
+    }
+  },
   test: {
     environment: "jsdom",
     globals: true,
