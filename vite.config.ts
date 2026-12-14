@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from "vite";
+import { createReadStream, readFileSync } from "node:fs";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -7,10 +8,40 @@ import { VitePWA } from "vite-plugin-pwa";
 // path routing (relative asset paths, no PWA). Pair with VITE_ROUTER=memory.
 const preview = process.env.PREVIEW === "1";
 
+// On-device receipt reading (premium demo). The OCR engine and its English
+// model are served from our own origin, never a CDN, and only fetched when a
+// seller actually scans a receipt. They are kept out of the PWA precache.
+const OCR_FILES: Record<string, string> = {
+  "ocr/worker.min.js": "node_modules/tesseract.js/dist/worker.min.js",
+  "ocr/tesseract-core-simd-lstm.wasm.js": "node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js",
+  "ocr/eng.traineddata.gz": "node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"
+};
+
+function ocrAssets(): Plugin {
+  return {
+    name: "dear-draw-ocr-assets",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const key = (req.url ?? "").split("?")[0]?.replace(/^\//, "") ?? "";
+        const file = OCR_FILES[key];
+        if (!file) return next();
+        res.setHeader("Content-Type", key.endsWith(".js") ? "text/javascript" : "application/octet-stream");
+        createReadStream(file).pipe(res);
+      });
+    },
+    generateBundle() {
+      for (const [fileName, file] of Object.entries(OCR_FILES)) {
+        this.emitFile({ type: "asset", fileName, source: readFileSync(file) });
+      }
+    }
+  };
+}
+
 export default defineConfig({
   base: preview ? "./" : "/",
   plugins: [
     react(),
+    ocrAssets(),
     VitePWA({
       // The preview keeps the virtual modules but generates no service worker.
       disable: preview,
@@ -40,7 +71,7 @@ export default defineConfig({
         // numbers from an earlier response (backend FRONTEND_INTEGRATION.md rule 3).
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         // Only the Latin font subsets are used by the UI copy.
-        globIgnores: ["**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2"],
+        globIgnores: ["**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2", "ocr/**"],
         navigateFallback: "/index.html",
         // Result alerts: push and notificationclick handlers (public/push-sw.js).
         importScripts: ["push-sw.js"],

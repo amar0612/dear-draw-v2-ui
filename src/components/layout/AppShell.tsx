@@ -1,7 +1,7 @@
 import { NavLink, Outlet, Link, useLocation } from "react-router";
 import { useEffect, useRef } from "react";
 import { RELEASE_1_DRAWS } from "../../app/release";
-import { BrandMark, IconBookmark, IconHistory, IconHome, IconInfo, IconMoon, IconPulse, IconSun } from "../icons";
+import { BrandMark, IconBookmark, IconHistory, IconHome, IconInfo, IconMap, IconMoon, IconPulse, IconStore, IconSun } from "../icons";
 import { SavedWatcher } from "../../saved/SavedWatcher";
 import { useSavedNumbers } from "../../saved/store";
 import { HealthIndicator } from "./HealthIndicator";
@@ -17,6 +17,10 @@ const NAV = [
   { to: "/insights", label: "Number insights", short: "Insights", Icon: IconPulse, end: false },
   { to: "/saved", label: "Saved numbers", short: "Saved", Icon: IconBookmark, end: false },
   { to: "/about", label: "How results work", short: "About", Icon: IconInfo, end: false }
+];
+const PREMIUM_NAV = [
+  { to: "/premium/explore", label: "Find tickets", Icon: IconMap },
+  { to: "/premium/seller", label: "Seller desk", Icon: IconStore }
 ];
 /** The bottom bar has room for five; "How results work" stays reachable from pages that explain states. */
 const BOTTOM_NAV = NAV.filter((n) => n.to !== "/about" && n.to !== "/saved");
@@ -84,6 +88,14 @@ export function AppShell() {
               <Icon /> {label}
             </NavLink>
           ))}
+          <p className="side-nav__group">
+            Premium <span className="side-nav__tag">demo</span>
+          </p>
+          {PREMIUM_NAV.map(({ to, label, Icon }) => (
+            <NavLink key={to} to={to} className="side-nav__link">
+              <Icon /> {label}
+            </NavLink>
+          ))}
         </nav>
         <div className="sidebar__foot">
           <AlertsControl variant="side" />
@@ -97,6 +109,9 @@ export function AppShell() {
         <Brand />
         <div className="topbar__end">
           <HealthIndicator />
+          <NavLink to="/premium" className="saved-link" aria-label="Premium: find tickets near you (demo)">
+            <IconMap />
+          </NavLink>
           <SavedLink />
           <AlertsControl variant="top" />
         </div>

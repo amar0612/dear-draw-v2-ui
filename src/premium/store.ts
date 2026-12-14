@@ -1,0 +1,114 @@
+import { useSyncExternalStore } from "react";
+import type { Pt } from "./geo";
+import type { StockBatch } from "./receipt";
+
+/**
+ * Premium demo state, kept in this browser only. There is no account, no
+ * server and no payment: "sign in", "unlock" and "pass" are simulated.
+ */
+
+export type Role = "seller" | "customer";
+
+export interface SellerProfile {
+  name: string;
+  phone: string;
+  loc: Pt | null;
+  /** Whether customers can see the shop and its stock. */
+  sharing: boolean;
+  batches: StockBatch[];
+}
+
+export interface PremiumState {
+  version: 1;
+  role: Role | null;
+  seller: SellerProfile;
+  customer: {
+    home: Pt | null;
+    /** zone id -> unlocked until (ms) */
+    unlocked: Record<string, number>;
+    passUntil: number | null;
+  };
+}
+
+/** Sellers' stock records are kept for three months, then deleted. */
+export const RETENTION_DAYS = 90;
+/** How long a zone unlock or a state pass lasts. */
+export const UNLOCK_DAYS = 30;
+/** Placeholder prices for the demo; real prices are a business decision. */
+export const DEMO_ZONE_PRICE = 19;
+export const DEMO_PASS_PRICE = 199;
+
+const KEY = "dd.premium.v1";
+
+const EMPTY: PremiumState = {
+  version: 1,
+  role: null,
+  seller: { name: "", phone: "", loc: null, sharing: true, batches: [] },
+  customer: { home: null, unlocked: {}, passUntil: null }
+};
+
+function prune(s: PremiumState, now: number): PremiumState {
+  const cutoff = new Date(now - RETENTION_DAYS * 86400_000).toISOString().slice(0, 10);
+  const unlocked = Object.fromEntries(Object.entries(s.customer.unlocked).filter(([, until]) => until > now));
+  return {
+    ...s,
+    seller: { ...s.seller, batches: s.seller.batches.filter((b) => b.drawDate >= cutoff) },
+    customer: { ...s.customer, unlocked, passUntil: s.customer.passUntil && s.customer.passUntil > now ? s.customer.passUntil : null }
+  };
+}
+
+class PremiumStore {
+  private state: PremiumState;
+  private listeners = new Set<() => void>();
+
+  constructor(private storage: Storage | undefined) {
+    let loaded = EMPTY;
+    try {
+      const raw = storage?.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as PremiumState;
+        if (parsed.version === 1) loaded = { ...EMPTY, ...parsed, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } };
+      }
+    } catch {
+      loaded = EMPTY;
+    }
+    this.state = prune(loaded, Date.now());
+  }
+
+  get = () => this.state;
+
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  update(fn: (s: PremiumState) => PremiumState) {
+    this.state = prune(fn(this.state), Date.now());
+    try {
+      this.storage?.setItem(KEY, JSON.stringify(this.state));
+    } catch {
+      // Storage full or blocked: keep the state for this visit only.
+    }
+    for (const l of this.listeners) l();
+  }
+
+  reset() {
+    this.update(() => EMPTY);
+  }
+}
+
+let store: PremiumStore | null = null;
+
+export function premiumStore(): PremiumStore {
+  store ??= new PremiumStore(typeof localStorage === "undefined" ? undefined : localStorage);
+  return store;
+}
+
+export function resetPremiumStore(storage?: Storage) {
+  store = new PremiumStore(storage);
+}
+
+export function usePremium(): PremiumState {
+  const s = premiumStore();
+  return useSyncExternalStore(s.subscribe, s.get, s.get);
+}

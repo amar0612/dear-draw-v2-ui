@@ -22,6 +22,10 @@ export const routes: RouteObject[] = [
       { path: "insights", element: <InsightsPage /> },
       { path: "saved", element: <SavedPage /> },
       { path: "about", element: <AboutPage /> },
+      // Premium demo: loaded only when opened, so the results app stays light.
+      { path: "premium", lazy: async () => ({ Component: (await import("../premium/pages/PremiumHome")).PremiumHome }) },
+      { path: "premium/explore", lazy: async () => ({ Component: (await import("../premium/pages/ExplorePage")).ExplorePage }) },
+      { path: "premium/seller", lazy: async () => ({ Component: (await import("../premium/pages/SellerPage")).SellerPage }) },
       { path: "*", element: <NotFoundPage /> }
     ]
   }
