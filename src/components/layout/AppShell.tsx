@@ -33,9 +33,12 @@ function SavedLink() {
 }
 
 function Brand() {
+  // Keyed on the location, so the mark is remounted and its intro animation
+  // replays every time a page is opened, not only on the first load.
+  const location = useLocation();
   return (
     <Link to="/" className="brand" aria-label="Dear Draw, home">
-      <BrandMark className="brand__mark" />
+      <BrandMark key={location.key} className="brand__mark" />
       <span>
         Dear Draw
         <span className="brand__sub">Nagaland results</span>
