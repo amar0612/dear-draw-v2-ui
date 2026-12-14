@@ -3,7 +3,8 @@ import { PageHead } from "../../components/PageHead";
 import { IconLock, IconPin, IconSearch, IconStore, IconUnlock } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { canSee, parseNumberQuery, searchNumber, stockSummary, type Access, type Match } from "../availability";
-import { DemoMap, type MapShop } from "../components/DemoMap";
+import type { MapShop } from "../components/DemoMap";
+import { AreaMap } from "../components/AreaMap";
 import { DemoNotice } from "../components/DemoNotice";
 import { Sheet } from "../components/Sheet";
 import { ShopSheet } from "../components/ShopSheet";
@@ -13,6 +14,8 @@ import { SLOT_LABEL, type DrawSlot } from "../receipt";
 import { DEMO_PASS_PRICE, DEMO_ZONE_PRICE, PASS_DAYS, premiumStore, usePremium, ZONE_UNLOCK_DAYS } from "../store";
 import { useDemoWorld } from "../useWorld";
 import { DEMO_HOME } from "../world";
+import { LIVE_REFRESH_MS } from "../live";
+import { LivePulse } from "../components/LivePulse";
 import { zoneOf, type Zone } from "../zones";
 
 const pad = (n: number) => String(n).padStart(5, "0");
@@ -45,7 +48,8 @@ function MatchRow({ m, home, onOpen, onZone }: { m: Match; home: Access["home"];
 }
 
 export function ExplorePage() {
-  const now = useNow(60_000).getTime();
+  // Re-read the shops' stock on every live refresh, so sales show up by themselves.
+  const now = useNow(LIVE_REFRESH_MS).getTime();
   const { shops, zones } = useDemoWorld(now);
   const { customer } = usePremium();
   const [slot, setSlot] = useState<DrawSlot>(() => nextSlot(Date.now()));
@@ -82,7 +86,7 @@ export function ExplorePage() {
           <IconPin aria-hidden="true" className="locate-card__icon" />
           <div>
             <h2 className="card__title">Turn on location</h2>
-            <p className="card__meta">The demo map is a made-up district, so it places you in its town of Riverside. You can move yourself on the map afterwards.</p>
+            <p className="card__meta">The demo places you in central Dimapur, on a real map with made-up shops. You can move yourself on the map afterwards.</p>
           </div>
           <button type="button" className="btn btn--primary" onClick={() => premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: DEMO_HOME } }))}>
             Turn on location
@@ -162,17 +166,18 @@ export function ExplorePage() {
       <section className="card hud map-card">
         <div className="map-card__head">
           <p className="hud-label">
-            {home ? `${visible.length} shops visible · ${hiddenCount} hidden` : "Map of the demo district"}
+            {home ? `${visible.length} shops visible · ${hiddenCount} hidden` : "Dimapur and Kohima · demo shops"}
           </p>
+          <LivePulse at={now} />
           {home ? (
             <button type="button" className="chip" aria-pressed={moving} onClick={() => setMoving((m) => !m)}>
               {moving ? "Tap the map to place yourself" : "Move my location"}
             </button>
           ) : null}
         </div>
-        <DemoMap
+        <AreaMap
           key={home ? "located" : "world"}
-          label="Demo district map with lottery shops and zones"
+          label="Map of Dimapur and Kohima with demo lottery shops and zones"
           shops={mapShops}
           zones={zones}
           home={home}

@@ -25,7 +25,7 @@ const ROADS: [Pt, Pt][] = [
   [townAt(0), townAt(1)],
   [townAt(0), townAt(2)],
   [townAt(2), townAt(3)],
-  [townAt(0), townAt(4)],
+  [townAt(3), townAt(4)],
   [townAt(2), townAt(1)]
 ];
 

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
 import { drawOf, stubApi } from "../../test/fixtures";
 import { renderApp } from "../../test/render";
@@ -32,7 +32,7 @@ describe("premium demo", () => {
       seller: {
         ...s.seller,
         name: "Test Shop",
-        loc: { x: 24, y: 26 },
+        loc: { x: 12, y: 9.5 },
         batches: (["1pm", "6pm", "8pm"] as const).flatMap((slot) =>
           ["2026-12-14", "2026-12-15", new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10), new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10)].map((d, i) => ({ id: `t-${slot}-${i}`, slot, code: "M5", perNumber: 5, drawDate: d, series: "11Q", from: 99901, to: 99950, qty: 250, sold: [] }))
         )
@@ -48,7 +48,7 @@ describe("premium demo", () => {
   });
 
   it("unlocks a zone and a state pass without any payment", async () => {
-    premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: { x: 24.5, y: 26 } } }));
+    premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: { x: 11.5, y: 9.2 } } }));
     renderApp("/premium/explore", api(), "mock");
     await userEvent.click(await screen.findByRole("button", { name: /State pass/ }));
     const sheet = await screen.findByTestId("pass-sheet");
@@ -58,5 +58,28 @@ describe("premium demo", () => {
     const until = premiumStore().get().customer.passUntil ?? 0;
     expect(Math.round((until - Date.now()) / 86400_000)).toBe(30);
     expect(await screen.findByText(/State pass active/)).toBeInTheDocument();
+  });
+
+  it("finds a number the customer asks for and marks it sold, with a vibration", async () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
+    const future = new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10);
+    premiumStore().update((s) => ({
+      ...s,
+      role: "seller",
+      seller: { ...s.seller, name: "Test Shop", batches: [{ id: "v1", slot: "8pm", code: "E5", perNumber: 5, drawDate: future, series: "78G", from: 54650, to: 54699, qty: 250, sold: [] }] }
+    }));
+    renderApp("/premium/seller", api(), "mock");
+    await userEvent.type(await screen.findByTestId("voice-input"), "five four six six zero");
+    const hit = await screen.findByTestId("voice-hit");
+    expect(hit).toHaveTextContent(/In stock · 5 series/);
+    await userEvent.click(within(hit).getByTestId("mark-sold"));
+    expect(vibrate).toHaveBeenCalled();
+    expect(premiumStore().get().seller.batches[0]?.sold).toEqual([54660]);
+    expect(premiumStore().get().seller.updatedAt).toBeGreaterThan(0);
+    expect(await within(hit).findByText("Marked sold")).toBeInTheDocument();
+    await userEvent.clear(screen.getByTestId("voice-input"));
+    await userEvent.type(screen.getByTestId("voice-input"), "54750");
+    expect(await screen.findByTestId("voice-none")).toHaveTextContent(/54750 is not in your stock/);
   });
 });

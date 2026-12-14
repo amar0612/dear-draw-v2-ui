@@ -3,8 +3,9 @@ import { rng, WORLD_KM, type Pt } from "./geo";
 import { codeForPerNumber, SLOT_LETTER, type DrawSlot, type StockBatch } from "./receipt";
 
 /**
- * The synthetic demo world: a fictional district with made-up towns and shops.
- * No real place, shop, person or phone number is represented.
+ * The synthetic demo world: made-up shops placed around real towns between
+ * Dimapur and Kohima. Shop names, phone numbers and stock are invented; no
+ * real shop or person is represented.
  */
 
 export interface Shop {
@@ -25,16 +26,17 @@ export interface Town {
   shops: number;
 }
 
+// Positions in km from the demo area's corner (25.98 N, 93.62 E).
 export const TOWNS: Town[] = [
-  { name: "Riverside", loc: { x: 22, y: 24 }, radius: 2.6, shops: 22 },
-  { name: "Hillcrest", loc: { x: 44, y: 14 }, radius: 2, shops: 12 },
-  { name: "Market Town", loc: { x: 38, y: 40 }, radius: 2.2, shops: 16 },
-  { name: "Eastgate", loc: { x: 50, y: 50 }, radius: 1.6, shops: 8 },
-  { name: "Westbrook", loc: { x: 10, y: 46 }, radius: 1.4, shops: 6 }
+  { name: "Dimapur", loc: { x: 10.7, y: 8.2 }, radius: 2.6, shops: 24 },
+  { name: "Chümoukedima", loc: { x: 16.0, y: 21.0 }, radius: 1.8, shops: 12 },
+  { name: "Medziphema", loc: { x: 26.0, y: 22.0 }, radius: 1.2, shops: 6 },
+  { name: "Kohima", loc: { x: 49.1, y: 33.8 }, radius: 2.4, shops: 20 },
+  { name: "Jotsoma", loc: { x: 44.0, y: 35.0 }, radius: 1, shops: 4 }
 ];
 
-/** Where the demo puts the customer until they move themselves on the map. */
-export const DEMO_HOME: Pt = { x: 24.5, y: 26 };
+/** Where "Turn on location" puts the customer in the demo: central Dimapur. */
+export const DEMO_HOME: Pt = { x: 11.5, y: 9.2 };
 
 const NAME_A = ["Lucky", "Golden", "Star", "Sunrise", "New", "Royal", "Shree", "Jai", "Bharat", "Diamond", "Moon", "Fortune", "Classic", "Mega", "Silver", "Rainbow"];
 const NAME_B = ["Lottery Centre", "Agency", "Ticket House", "Stores", "Corner", "Point", "Enterprise", "Traders"];

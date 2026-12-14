@@ -16,6 +16,8 @@ export interface SellerProfile {
   /** Whether customers can see the shop and its stock. */
   sharing: boolean;
   batches: StockBatch[];
+  /** When the seller last changed their shop or stock (ms). */
+  updatedAt?: number;
 }
 
 export interface PremiumState {
@@ -84,13 +86,30 @@ class PremiumStore {
   };
 
   update(fn: (s: PremiumState) => PremiumState) {
-    this.state = prune(fn(this.state), Date.now());
+    const prev = this.state;
+    let next = fn(prev);
+    if (next.seller !== prev.seller) next = { ...next, seller: { ...next.seller, updatedAt: Date.now() } };
+    this.state = prune(next, Date.now());
     try {
       this.storage?.setItem(KEY, JSON.stringify(this.state));
     } catch {
       // Storage full or blocked: keep the state for this visit only.
     }
     for (const l of this.listeners) l();
+  }
+
+  /** Another tab changed the demo: take its state, so both sides stay live. */
+  reload() {
+    try {
+      const raw = this.storage?.getItem(KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as PremiumState;
+      if (parsed.version !== 1) return;
+      this.state = prune({ ...EMPTY, ...parsed, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } }, Date.now());
+      for (const l of this.listeners) l();
+    } catch {
+      // unreadable: keep what we have
+    }
   }
 
   reset() {
@@ -101,7 +120,15 @@ class PremiumStore {
 let store: PremiumStore | null = null;
 
 export function premiumStore(): PremiumStore {
-  store ??= new PremiumStore(typeof localStorage === "undefined" ? undefined : localStorage);
+  if (!store) {
+    const s = new PremiumStore(typeof localStorage === "undefined" ? undefined : localStorage);
+    store = s;
+    if (typeof window !== "undefined") {
+      window.addEventListener("storage", (e) => {
+        if (e.key === KEY && store === s) s.reload();
+      });
+    }
+  }
   return store;
 }
 

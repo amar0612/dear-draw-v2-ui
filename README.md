@@ -113,3 +113,19 @@ Components never import a concrete client (enforced by ESLint
 
 Authentication, prize-rule ticket checking, Research Lab, operations dashboard, other
 states, direct Supabase/database access, V1 integration, deployment and DNS.
+
+## Premium demo (`/premium`)
+
+A clickable demo of the seller and customer features. Everything in it is
+synthetic and stays in the browser: no account, server or payment.
+
+- **Map:** MapLibre GL with free OpenFreeMap tiles (OpenStreetMap data, no
+  key). The demo shops are made up and placed around Dimapur and Kohima. If
+  WebGL or the tiles are unavailable, a drawn map is shown instead. The map
+  code is lazy-loaded and kept out of the offline cache.
+- **Seller voice search:** uses the browser's speech recognition (Chrome,
+  Edge, Samsung Internet; `en-IN`). Typing works everywhere. "Mark sold"
+  vibrates on Android; iPhone browsers have no vibration.
+- **Live data:** demo shops sell numbers as the draw nears, refreshed every
+  15 s. A seller's changes reach the customer view at once, and other open
+  tabs through the `storage` event.

@@ -1,3 +1,4 @@
+import { useTilt } from "../tilt";
 import { useNavigate } from "react-router";
 import { PageHead } from "../../components/PageHead";
 import { IconMap, IconStore } from "../../components/icons";
@@ -8,6 +9,7 @@ import { premiumStore, RETENTION_DAYS, usePremium, type Role } from "../store";
 const PATH: Record<Role, string> = { seller: "/premium/seller", customer: "/premium/explore" };
 
 export function PremiumHome() {
+  const tilt = useTilt();
   const { role } = usePremium();
   const navigate = useNavigate();
   const go = (r: Role) => {
@@ -19,7 +21,7 @@ export function PremiumHome() {
       <DemoNotice />
       <PageHead eyebrow="Dear Draw Premium" title="Sign in" lede="Choose how you use Dear Draw. In this demo no account is created: the choice is remembered in this browser." />
       <div className="role-grid">
-        <section className={`card hud role-card${role === "customer" ? " is-current" : ""}`}>
+        <section className={`card hud role-card tilt${role === "customer" ? " is-current" : ""}`} {...tilt}>
           <IconMap className="role-card__icon" aria-hidden="true" />
           <h2 className="card__title">I'm buying tickets</h2>
           <ul className="role-card__list">
@@ -31,7 +33,7 @@ export function PremiumHome() {
             Continue as customer
           </button>
         </section>
-        <section className={`card hud role-card${role === "seller" ? " is-current" : ""}`}>
+        <section className={`card hud role-card tilt${role === "seller" ? " is-current" : ""}`} {...tilt}>
           <IconStore className="role-card__icon" aria-hidden="true" />
           <h2 className="card__title">I sell tickets</h2>
           <ul className="role-card__list">

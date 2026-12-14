@@ -4,10 +4,12 @@ import { PageHead } from "../../components/PageHead";
 import { IconCamera, IconMap, IconPin, IconStore, IconTrash } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { availableIn } from "../availability";
-import { DemoMap } from "../components/DemoMap";
+import { AreaMap } from "../components/AreaMap";
 import { DemoNotice } from "../components/DemoNotice";
 import { ManualStock } from "../components/ManualStock";
 import { ReceiptReview } from "../components/ReceiptReview";
+import { VoiceFinder } from "../components/VoiceFinder";
+import { haptic, HAPTIC_SOLD, HAPTIC_TAP } from "../haptics";
 import { drawInstant, nextDrawDate } from "../draws";
 import { readReceiptImage, type OcrProgress } from "../ocr";
 import { batchCount, parseReceipt, sampleReceipt, SLOT_LABEL, type ParsedReceipt, type StockBatch } from "../receipt";
@@ -58,7 +60,10 @@ function BatchItem({ b, past }: { b: StockBatch; past: boolean }) {
                 type="button"
                 className={`num-chip${sold.has(n) ? " is-sold" : ""}`}
                 aria-pressed={sold.has(n)}
-                onClick={() => patchBatch(b.id, (x) => ({ ...x, sold: sold.has(n) ? x.sold.filter((k) => k !== n) : [...x.sold, n] }))}
+                onClick={() => {
+                  haptic(sold.has(n) ? HAPTIC_TAP : HAPTIC_SOLD);
+                  patchBatch(b.id, (x) => ({ ...x, sold: sold.has(n) ? x.sold.filter((k) => k !== n) : [...x.sold, n] }));
+                }}
               >
                 {String(n).padStart(5, "0")}
               </button>
@@ -124,6 +129,8 @@ export function SellerPage() {
         }
       />
 
+      {seller.batches.length ? <VoiceFinder batches={seller.batches} now={now} /> : null}
+
       <section className="card hud" aria-labelledby="shop-title">
         <h2 className="card__title" id="shop-title">
           <IconStore className="inline-icon" aria-hidden="true" /> Your shop
@@ -152,7 +159,7 @@ export function SellerPage() {
           </label>
         </div>
         {picking || seller.loc ? (
-          <DemoMap
+          <AreaMap
             label="Demo map for placing your shop"
             shops={seller.loc ? [{ shop: { id: "own", name: seller.name || "Your shop", phone: "", loc: seller.loc, updatedMinutesAgo: 0, batches: [], own: true }, visible: true }] : []}
             zones={[]}

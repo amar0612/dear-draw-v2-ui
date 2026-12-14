@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { addDays, istDate } from "./draws";
+import { LIVE_REFRESH_MS, liveShop } from "./live";
 import { usePremium } from "./store";
 import { buildWorld, type Shop } from "./world";
 import { buildZones, type Zone } from "./zones";
@@ -19,19 +20,22 @@ export function useDemoWorld(now: number): DemoWorld {
   // Zones are recalculated monthly from all shops; a new shop does not reshape them mid-month.
   const zones = useMemo(() => buildZones(base.map((s) => s.loc)), [base]);
   const { seller } = usePremium();
+  // Synthetic shops sell numbers as the draw nears; recomputed on each live refresh.
+  const tick = Math.floor(now / LIVE_REFRESH_MS) * LIVE_REFRESH_MS;
+  const live = useMemo(() => base.map((s) => liveShop(s, tick)), [base, tick]);
   const shops = useMemo(() => {
-    if (!seller.sharing || !seller.loc) return base;
+    if (!seller.sharing || !seller.loc) return live;
     const own: Shop = {
       id: "own",
       name: seller.name.trim() || "Your shop",
       phone: seller.phone.trim() || "Not set",
       loc: seller.loc,
-      updatedMinutesAgo: 0,
+      updatedMinutesAgo: seller.updatedAt ? Math.max(0, Math.floor((tick - seller.updatedAt) / 60_000)) : 0,
       batches: seller.batches,
       own: true
     };
-    return [own, ...base];
-  }, [base, seller]);
+    return [own, ...live];
+  }, [live, seller, tick]);
   return { shops, zones };
 }
 
