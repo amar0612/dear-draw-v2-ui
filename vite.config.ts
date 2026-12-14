@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { createReadStream, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -14,8 +14,11 @@ const preview = process.env.PREVIEW === "1";
 const OCR_FILES: Record<string, string> = {
   "ocr/worker.min.js": "node_modules/tesseract.js/dist/worker.min.js",
   "ocr/tesseract-core-simd-lstm.wasm.js": "node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js",
-  "ocr/eng.traineddata.gz": "node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"
+  "ocr/eng.traineddata.b64.txt": "node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"
 };
+// The model is shipped as base64 text so that hosts serving only common file
+// types (such as the claude.ai preview) can serve it.
+const readOcr = (key: string, file: string) => (key.endsWith(".b64.txt") ? Buffer.from(readFileSync(file).toString("base64")) : readFileSync(file));
 
 function ocrAssets(): Plugin {
   return {
@@ -25,13 +28,13 @@ function ocrAssets(): Plugin {
         const key = (req.url ?? "").split("?")[0]?.replace(/^\//, "") ?? "";
         const file = OCR_FILES[key];
         if (!file) return next();
-        res.setHeader("Content-Type", key.endsWith(".js") ? "text/javascript" : "application/octet-stream");
-        createReadStream(file).pipe(res);
+        res.setHeader("Content-Type", key.endsWith(".js") ? "text/javascript" : "text/plain");
+        res.end(readOcr(key, file));
       });
     },
     generateBundle() {
       for (const [fileName, file] of Object.entries(OCR_FILES)) {
-        this.emitFile({ type: "asset", fileName, source: readFileSync(file) });
+        this.emitFile({ type: "asset", fileName, source: readOcr(fileName, file) });
       }
     }
   };

@@ -28,11 +28,39 @@ async function prepare(file: Blob): Promise<HTMLCanvasElement> {
   return canvas;
 }
 
+async function loadModel(): Promise<Uint8Array> {
+  const r = await fetch(asset("ocr/eng.traineddata.b64.txt"));
+  if (!r.ok) throw new Error(`Could not load the reading model (${r.status})`);
+  const text = (await r.text()).trim();
+  const bin = atob(text);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+/**
+ * Hands the English model to tesseract.js 7.0.0 without it fetching a file.
+ * The library sends the language list to its worker twice: first to load the
+ * data (reading \`data\` as the model bytes), then to start the engine (where
+ * it reads \`data\` as the language name). Each send copies the object, so a
+ * getter can give the bytes the first time and "eng" after that. The library
+ * version is pinned; recheck this if it is upgraded.
+ */
+function modelLang(bytes: Uint8Array): { code: string; data: Uint8Array | string } {
+  let reads = 0;
+  return {
+    code: "eng",
+    get data() {
+      reads += 1;
+      return reads === 1 ? bytes : "eng";
+    }
+  };
+}
+
 export async function readReceiptImage(file: Blob, onProgress: (p: OcrProgress) => void): Promise<string> {
   onProgress({ stage: "loading", share: 0 });
-  const [{ createWorker }, canvas] = await Promise.all([import("tesseract.js"), prepare(file)]);
-  const worker = await createWorker("eng", 1, {
-    langPath: asset("ocr"),
+  const [{ createWorker }, canvas, model] = await Promise.all([import("tesseract.js"), prepare(file), loadModel()]);
+  const worker = await createWorker([modelLang(model)] as unknown as string, 1, {
     workerPath: asset("ocr/worker.min.js"),
     corePath: asset("ocr/tesseract-core-simd-lstm.wasm.js"),
     workerBlobURL: false,
