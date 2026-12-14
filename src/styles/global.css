@@ -5080,3 +5080,119 @@ a.chip {
 .real-map .maplibregl-ctrl-attrib a{color:#1d4f8a}
 .real-map .maplibregl-ctrl-attrib-button{filter:none}
 @media (prefers-reduced-motion:reduce){.chip.status-btn{animation:none!important;transition:none}}
+
+/* ---------- Map gestures ---------- */
+.real-map .maplibregl-canvas-container,
+.real-map .maplibregl-canvas {
+  touch-action: none; /* the map handles pinch and drag itself */
+}
+
+/* ---------- Private in-app calls ---------- */
+.shop-facts__private { color: var(--text-2); }
+.call-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin: var(--s-3) 0;
+}
+.call-list { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-2); }
+.call-list__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 0.02);
+}
+.call-list__actions { display: flex; gap: var(--s-2); }
+
+.call-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  justify-items: center;
+  gap: var(--s-4);
+  padding: max(24px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
+  color: #fff;
+  background:
+    radial-gradient(80% 50% at 50% 30%, rgb(98 211 230 / 0.18), transparent 70%),
+    radial-gradient(60% 40% at 50% 100%, rgb(139 123 255 / 0.18), transparent 70%),
+    #060b16;
+  animation: call-in 0.35s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+@keyframes call-in { from { opacity: 0; transform: translateY(24px); } }
+.call-screen__demo {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  color: var(--gold-strong);
+  border: 1px solid rgb(214 180 108 / 0.4);
+  background: rgb(214 180 108 / 0.08);
+  text-align: center;
+}
+.call-screen__who { display: grid; justify-items: center; align-content: center; gap: 6px; text-align: center; }
+.call-screen__avatar {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin-bottom: var(--s-3);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 2.6rem var(--font-display);
+  color: var(--gold-ink);
+  background: radial-gradient(circle at 35% 30%, #fff3cf, var(--gold-strong) 40%, #a7802f);
+  box-shadow: 0 20px 50px -15px rgb(214 180 108 / 0.6);
+}
+.call-screen__avatar span { position: relative; }
+.call-screen__avatar i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgb(98 211 230 / 0.6);
+  opacity: 0;
+}
+.call-screen.is-connecting .call-screen__avatar i,
+.call-screen.is-ringing .call-screen__avatar i { animation: mic-ring 1.8s ease-out infinite; }
+.call-screen__avatar i:nth-child(2) { animation-delay: 0.6s !important; }
+.call-screen__avatar i:nth-child(3) { animation-delay: 1.2s !important; }
+.call-screen__name { margin: 0; font: 700 1.6rem var(--font-display); }
+.call-screen__sub { margin: 0; color: rgb(255 255 255 / 0.65); }
+.call-screen__status { margin: 6px 0 0; font: 500 1.05rem var(--font-mono); color: var(--cyan); letter-spacing: 0.04em; }
+.call-screen.is-connected .call-screen__status { color: var(--p-emerald); }
+.call-screen.is-ended .call-screen__status { color: var(--p-rose); }
+.call-screen__controls { display: flex; gap: clamp(20px, 8vw, 48px); align-items: center; }
+.call-btn {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 500 var(--fs-xs) var(--font-sans, inherit);
+  cursor: pointer;
+}
+.call-btn svg {
+  box-sizing: content-box;
+  width: 26px;
+  height: 26px;
+  padding: 19px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.12);
+  transition: background 0.2s, transform 0.15s;
+}
+.call-btn[aria-pressed="true"] svg { background: #fff; color: #060b16; }
+.call-btn:active svg { transform: scale(0.92); }
+.call-btn:disabled { opacity: 0.4; cursor: default; }
+.call-btn--end svg { background: #e5484d; transform: rotate(135deg); }
+.call-btn--end:active svg { transform: rotate(135deg) scale(0.92); }
+.call-screen__privacy { margin: 0; font-size: var(--fs-xs); color: rgb(255 255 255 / 0.55); }
+@media (prefers-reduced-motion: reduce) {
+  .call-screen, .call-screen__avatar i { animation: none !important; }
+}

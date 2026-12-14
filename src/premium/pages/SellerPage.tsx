@@ -16,6 +16,7 @@ import { batchCount, parseReceipt, sampleReceipt, SLOT_LABEL, type ParsedReceipt
 import { premiumStore, RETENTION_DAYS, usePremium } from "../store";
 import { fromLngLat, WORLD_KM } from "../geo";
 import { ShopStatus } from "../components/ShopStatus";
+import { CallRequests } from "../components/CallRequests";
 import { useAutoOffline } from "../autoOffline";
 
 type Tab = "scan" | "manual";
@@ -155,6 +156,8 @@ export function SellerPage() {
 
       <ShopStatus sharing={seller.sharing} outOfStock={!!seller.outOfStock} hasUpcoming={upcoming.length > 0} openNumbers={openNumbers} note={offlineNote.note} onChange={(patch) => { setProfile(patch); offlineNote.clear(); }} />
 
+      <CallRequests />
+
       {seller.batches.length ? <VoiceFinder batches={seller.batches} now={now} /> : null}
 
       <section className="card hud" aria-labelledby="shop-title">
@@ -167,7 +170,7 @@ export function SellerPage() {
             <input className="input" maxLength={40} placeholder="e.g. Lucky Centre" value={seller.name} onChange={(e) => setProfile({ name: e.target.value })} data-testid="shop-name" />
           </label>
           <label className="field">
-            <span className="field__label">Phone shown to customers</span>
+            <span className="field__label">Phone for calls · never shown to customers</span>
             <input className="input" inputMode="tel" maxLength={15} placeholder="Your shop number" value={seller.phone} onChange={(e) => setProfile({ phone: e.target.value.replace(/[^\d +]/g, "") })} />
           </label>
         </div>
@@ -187,6 +190,7 @@ export function SellerPage() {
         {picking || seller.loc ? (
           <AreaMap
             label="Demo map for placing your shop"
+            focus={seller.loc}
             shops={seller.loc ? [{ shop: { id: "own", name: seller.name || "Your shop", phone: "", loc: seller.loc, updatedMinutesAgo: 0, batches: [], own: true }, visible: true }] : []}
             zones={[]}
             showZones={false}

@@ -10,3 +10,4 @@ coverage
 *.log
 .wrangler
 dist-preview
+public/map

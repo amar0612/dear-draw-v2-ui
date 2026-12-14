@@ -109,4 +109,20 @@ describe("premium demo", () => {
     expect(s.customer.home).toBeNull();
     expect(s.seller.name).toBe("A");
   });
+
+  it("hides shop phone numbers and calls through the app", async () => {
+    premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: { x: 74.7, y: 30.3 } } }));
+    renderApp("/premium/explore", api(), "mock");
+    const rows = await screen.findAllByRole("button", { name: /numbers available/ });
+    const first = rows[0];
+    if (!first) throw new Error("no shops");
+    await userEvent.click(first);
+    const sheet = await screen.findByTestId("shop-sheet");
+    expect(sheet).toHaveTextContent(/Phone number kept private/);
+    expect(sheet).not.toHaveTextContent(/Demo 00000/);
+    await userEvent.click(within(sheet).getByTestId("call-back"));
+    expect(premiumStore().get().calls).toHaveLength(1);
+    await userEvent.click(within(sheet).getByTestId("call-shop"));
+    expect(await screen.findByTestId("call-screen")).toHaveTextContent(/no real call is made/);
+  });
 });

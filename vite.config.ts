@@ -74,7 +74,7 @@ export default defineConfig({
         // numbers from an earlier response (backend FRONTEND_INTEGRATION.md rule 3).
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         // Only the Latin font subsets are used by the UI copy.
-        globIgnores: ["**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2", "ocr/**", "assets/maplibre-gl*"],
+        globIgnores: ["**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2", "ocr/**", "map/**", "assets/maplibre-gl*"],
         navigateFallback: "/index.html",
         // Result alerts: push and notificationclick handlers (public/push-sw.js).
         importScripts: ["push-sw.js"],

@@ -123,6 +123,16 @@ synthetic and stays in the browser: no account, server or payment.
   key). The demo shops are made up and placed around the towns of Cooch Behar district, West Bengal. If
   WebGL or the tiles are unavailable, a drawn map is shown instead. The map
   code is lazy-loaded and kept out of the offline cache.
+- **Offline district map:** `node scripts/build-map-pack.mjs` downloads the
+  Cooch Behar district's OpenStreetMap tiles (zoom 5–14, every road and
+  lane), label fonts and map icons into `public/map/` (about 20 MB, not
+  committed). When that folder is present the app draws the map from it,
+  with no tile server: this is what makes streets show inside the claude.ai
+  preview, which blocks other sites. Without it, live OpenFreeMap tiles are used.
+- **Private calls:** customers never see a shop's phone number. "Call in
+  app" and "Ask them to call me" stand in for real masked calling, which
+  needs a calling service and a server (not built). The demo shows the call
+  screen and says no call is made.
 - **Seller voice search:** uses the browser's speech recognition (Chrome,
   Edge, Samsung Internet; `en-IN`). Typing works everywhere. "Mark sold"
   vibrates on Android; iPhone browsers have no vibration.

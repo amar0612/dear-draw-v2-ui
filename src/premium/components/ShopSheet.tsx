@@ -1,4 +1,7 @@
-import { IconPhone, IconPin } from "../../components/icons";
+import { useState } from "react";
+import { IconLock, IconPhone, IconPin } from "../../components/icons";
+import { requestCallBack, usePremium } from "../store";
+import { CallSheet } from "./CallSheet";
 import { availableIn, batchesFor } from "../availability";
 import { formatKm, distKm, type Pt } from "../geo";
 import { SLOT_LABEL, type DrawSlot } from "../receipt";
@@ -14,17 +17,30 @@ function updated(min: number): string {
 
 export function ShopSheet({ shop, slot, date, home, highlight, onClose }: { shop: Shop; slot: DrawSlot; date: string; home: Pt | null; highlight: number | null; onClose: () => void }) {
   const batches = batchesFor(shop, slot, date);
+  const [calling, setCalling] = useState(false);
+  const { calls } = usePremium();
+  const asked = (calls ?? []).some((c) => c.shopId === shop.id);
   return (
     <Sheet title={shop.name} eyebrow={`${SLOT_LABEL[slot]} · ${date}${shop.own ? " · your shop" : ""}${batches.length && batches.every((b) => availableIn(b).length === 0) ? " · out of stock" : ""}`} onClose={onClose} testId="shop-sheet">
       <ul className="shop-facts">
-        <li>
-          <IconPhone aria-hidden="true" /> <span>{shop.phone}</span>
+        <li className="shop-facts__private">
+          <IconLock aria-hidden="true" /> <span>Phone number kept private. Calls go through Dear Draw.</span>
         </li>
         <li>
           <IconPin aria-hidden="true" /> <span>{home ? `${formatKm(distKm(home, shop.loc))} away` : "Turn on location to see the distance"}</span>
         </li>
         <li className="shop-facts__muted">Stock updated {updated(shop.updatedMinutesAgo)}</li>
       </ul>
+      <div className="call-actions">
+        <button type="button" className="btn btn--primary" onClick={() => setCalling(true)} data-testid="call-shop">
+          <IconPhone aria-hidden="true" /> Call in app
+        </button>
+        <button type="button" className="btn" disabled={asked} onClick={() => requestCallBack(shop.id, shop.name)} data-testid="call-back">
+          {asked ? "Call-back requested" : "Ask them to call me"}
+        </button>
+      </div>
+      {asked ? <p className="card__meta" role="status">{shop.name} will call you back in the app. Your number is not shared.</p> : null}
+      {calling ? <CallSheet name={shop.name} subtitle={`Lottery shop${home ? ` · ${formatKm(distKm(home, shop.loc))} away` : ""}`} onClose={() => setCalling(false)} /> : null}
       {batches.length === 0 ? (
         <p className="card__meta">No stock listed for this draw.</p>
       ) : (

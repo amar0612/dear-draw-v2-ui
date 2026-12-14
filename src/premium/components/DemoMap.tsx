@@ -11,7 +11,7 @@ export interface MapShop {
   hit?: boolean;
 }
 
-const ZOOMS = [1, 2, 4, 8];
+const ZOOMS = [1, 2, 4, 8, 16, 32];
 
 /** A stable offset so a locked shop's dot never gives away its exact spot. */
 function blurOffset(id: string): Pt {
@@ -44,7 +44,8 @@ export function DemoMap({
   onSelectShop,
   onSelectZone,
   onPick,
-  label
+  label,
+  focus = null
 }: {
   shops: MapShop[];
   zones: Zone[];
@@ -59,10 +60,12 @@ export function DemoMap({
   onSelectZone?: (id: string) => void;
   onPick?: (p: Pt) => void;
   label: string;
+  /** Where to open when there is no customer position (the seller's shop). */
+  focus?: Pt | null;
 }) {
   const uid = useId().replace(/:/g, "");
-  const [zoom, setZoom] = useState(home ? 2 : 1);
-  const [center, setCenter] = useState<Pt>(home ?? { x: WORLD_KM / 2, y: WORLD_KM / 2 });
+  const [zoom, setZoom] = useState(home ? 4 : focus ? 8 : 1);
+  const [center, setCenter] = useState<Pt>(home ?? focus ?? { x: WORLD_KM / 2, y: WORLD_KM / 2 });
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number; c: Pt; moved: boolean } | null>(null);
 

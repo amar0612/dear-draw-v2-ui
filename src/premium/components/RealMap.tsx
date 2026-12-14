@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { ExpressionSpecification, GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSource, Map as MlMap, Marker, StyleSpecification } from "maplibre-gl";
+import { loadManifest, packLoader, packStyle } from "../mapPack";
 import type { Feature, FeatureCollection } from "geojson";
-import { IconCrosshair } from "../../components/icons";
+import { IconCrosshair, IconMinus, IconPlus } from "../../components/icons";
 import { areaBounds, circleRing, fromLngLat, FREE_RADIUS_KM, toLngLat, WORLD_KM, type Pt } from "../geo";
 import type { Zone } from "../zones";
 import type { MapShop } from "./DemoMap";
@@ -126,6 +127,8 @@ export interface RealMapProps {
   onSelectShop?: (id: string) => void;
   onSelectZone?: (id: string) => void;
   onPick?: (p: Pt) => void;
+  /** A place to open on at street level when there is no customer position (the seller's own shop). */
+  focus?: Pt | null;
   /** Called when the map cannot load (no WebGL, tiles blocked): show the drawn map instead. */
   onFail: () => void;
   label: string;
@@ -156,11 +159,18 @@ export function RealMap(props: RealMapProps) {
         const ml = await import("maplibre-gl");
         const workerUrl = (await import("maplibre-gl/dist/maplibre-gl-worker.mjs?url")).default;
         ml.setWorkerUrl(new URL(workerUrl, window.location.href).href);
+        // Use the bundled district map when the app ships one; otherwise the live tile server.
+        const manifest = await loadManifest();
+        let style: string | StyleSpecification = STYLE_URL;
+        if (manifest) {
+          ml.addProtocol("ddpack", packLoader(manifest));
+          style = await packStyle();
+        }
         if (cancelled || !box.current) return;
-        const start = cb.current.home ?? { x: WORLD_KM * 0.55, y: WORLD_KM * 0.3 };
+        const start = cb.current.home ?? cb.current.focus ?? { x: WORLD_KM * 0.55, y: WORLD_KM * 0.3 };
         instance = new ml.Map({
           container: box.current,
-          style: STYLE_URL,
+          style,
           center: toLngLat(start),
           zoom: 9.2,
           pitch: 0,
@@ -225,7 +235,7 @@ export function RealMap(props: RealMapProps) {
           setReady(true);
           // Fly in from above, tilting into 3D.
           const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          const h = cb.current.home;
+          const h = cb.current.home ?? cb.current.focus ?? null;
           const narrow = (box.current?.clientWidth ?? 800) < 600;
           m.easeTo({ center: toLngLat(h ?? start), zoom: h ? (narrow ? 13 : 13.4) : narrow ? 8.3 : 9, pitch: h ? 58 : 40, bearing: -20, duration: reduce ? 0 : 2600, easing: (t) => 1 - Math.pow(1 - t, 3) });
         });
@@ -274,13 +284,19 @@ export function RealMap(props: RealMapProps) {
     <div className={`demo-map real-map${picking ? " is-picking" : ""}`}>
       <div ref={box} className="real-map__canvas" role="application" aria-label={label} />
       {!ready ? <div className="real-map__loading">Loading map…</div> : null}
-      {home ? (
-        <div className="demo-map__tools">
-          <button type="button" className="demo-map__btn" aria-label="Centre on my location" onClick={() => map.current?.flyTo({ center: toLngLat(home), zoom: (box.current?.clientWidth ?? 800) < 600 ? 13 : 13.5, pitch: 55, bearing: -18, duration: 1600 })}>
+      <div className="demo-map__tools">
+        <button type="button" className="demo-map__btn" aria-label="Zoom in" onClick={() => map.current?.zoomIn({ duration: 300 })} data-testid="map-zoom-in">
+          <IconPlus />
+        </button>
+        <button type="button" className="demo-map__btn" aria-label="Zoom out" onClick={() => map.current?.zoomOut({ duration: 300 })}>
+          <IconMinus />
+        </button>
+        {home ?? props.focus ? (
+          <button type="button" className="demo-map__btn" aria-label={home ? "Centre on my location" : "Centre on my shop"} onClick={() => { const c = home ?? props.focus; if (c) map.current?.flyTo({ center: toLngLat(c), zoom: 15.5, pitch: 55, bearing: -18, duration: 1400 }); }}>
             <IconCrosshair />
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }
