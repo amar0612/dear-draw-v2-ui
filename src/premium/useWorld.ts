@@ -31,7 +31,8 @@ export function useDemoWorld(now: number): DemoWorld {
       phone: seller.phone.trim() || "Not set",
       loc: seller.loc,
       updatedMinutesAgo: seller.updatedAt ? Math.max(0, Math.floor((tick - seller.updatedAt) / 60_000)) : 0,
-      batches: seller.batches,
+      // "Out of stock" shows every number as sold to customers, without changing the seller's records.
+      batches: seller.outOfStock ? seller.batches.map((b) => ({ ...b, sold: Array.from({ length: b.to - b.from + 1 }, (_, k) => b.from + k) })) : seller.batches,
       own: true
     };
     return [own, ...live];

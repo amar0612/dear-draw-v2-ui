@@ -82,4 +82,31 @@ describe("premium demo", () => {
     await userEvent.type(screen.getByTestId("voice-input"), "54750");
     expect(await screen.findByTestId("voice-none")).toHaveTextContent(/54750 is not in your stock/);
   });
+
+  it("lets the seller go offline or mark the shop out of stock", async () => {
+    const future = new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10);
+    premiumStore().update((s) => ({
+      ...s,
+      role: "seller",
+      seller: { ...s.seller, name: "Test Shop", loc: { x: 75, y: 30.5 }, batches: [{ id: "o1", slot: "8pm", code: "E5", perNumber: 5, drawDate: future, series: "78G", from: 54650, to: 54651, qty: 10, sold: [] }] }
+    }));
+    renderApp("/premium/seller", api(), "mock");
+    const status = await screen.findByTestId("shop-status");
+    expect(status).toHaveTextContent(/Live · customers nearby can see you/);
+    await userEvent.click(within(status).getByRole("button", { name: "Out of stock" }));
+    expect(premiumStore().get().seller.outOfStock).toBe(true);
+    expect(status).toHaveTextContent(/Live · out of stock/);
+    await userEvent.click(within(status).getByRole("button", { name: "Go offline" }));
+    expect(premiumStore().get().seller.sharing).toBe(false);
+    expect(status).toHaveTextContent(/Offline · hidden from customers/);
+  });
+
+  it("clears saved positions from an earlier demo map", () => {
+    localStorage.setItem("dd.premium.v1", JSON.stringify({ version: 1, role: "customer", area: "cb", seller: { name: "A", phone: "", loc: { x: 1, y: 1 }, sharing: true, batches: [] }, customer: { home: { x: 2, y: 2 }, unlocked: {}, passUntil: null } }));
+    resetPremiumStore(localStorage);
+    const s = premiumStore().get();
+    expect(s.seller.loc).toBeNull();
+    expect(s.customer.home).toBeNull();
+    expect(s.seller.name).toBe("A");
+  });
 });

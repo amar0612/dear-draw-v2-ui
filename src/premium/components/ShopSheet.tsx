@@ -15,7 +15,7 @@ function updated(min: number): string {
 export function ShopSheet({ shop, slot, date, home, highlight, onClose }: { shop: Shop; slot: DrawSlot; date: string; home: Pt | null; highlight: number | null; onClose: () => void }) {
   const batches = batchesFor(shop, slot, date);
   return (
-    <Sheet title={shop.name} eyebrow={`${SLOT_LABEL[slot]} · ${date}${shop.own ? " · your shop" : ""}`} onClose={onClose} testId="shop-sheet">
+    <Sheet title={shop.name} eyebrow={`${SLOT_LABEL[slot]} · ${date}${shop.own ? " · your shop" : ""}${batches.length && batches.every((b) => availableIn(b).length === 0) ? " · out of stock" : ""}`} onClose={onClose} testId="shop-sheet">
       <ul className="shop-facts">
         <li>
           <IconPhone aria-hidden="true" /> <span>{shop.phone}</span>

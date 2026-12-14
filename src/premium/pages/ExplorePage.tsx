@@ -240,6 +240,7 @@ export function ExplorePage() {
                     <span className="shop-row__name">
                       <IconStore aria-hidden="true" /> {shop.name}
                       {shop.own ? <span className="badge badge--info">Your shop</span> : null}
+                      {st.soldOut && !st.available ? <span className="badge">Out of stock</span> : null}
                     </span>
                     <span className="shop-row__meta">
                       {formatKm(distKm(home, shop.loc))} · {st.available} numbers available{st.soldOut ? ` · ${st.soldOut} sold out` : ""}

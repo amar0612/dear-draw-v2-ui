@@ -148,10 +148,10 @@ export function DemoMap({
       >
         <defs>
           <pattern id={`${uid}-grid`} width="5" height="5" patternUnits="userSpaceOnUse">
-            <path d="M5 0H0V5" fill="none" stroke="rgb(98 211 230 / 0.07)" strokeWidth={0.05 * s} />
+            <path d="M5 0H0V5" fill="none" stroke="rgb(60 90 70 / 0.12)" strokeWidth={0.05 * s} />
           </pattern>
           <pattern id={`${uid}-hatch`} width={1.2 * s} height={1.2 * s} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <path d={`M0 0V${1.2 * s}`} stroke="rgb(140 150 180 / 0.12)" strokeWidth={0.35 * s} />
+            <path d={`M0 0V${1.2 * s}`} stroke="rgb(60 70 90 / 0.22)" strokeWidth={0.35 * s} />
           </pattern>
           <radialGradient id={`${uid}-fog`}>
             <stop offset="0" stopColor="rgb(214 180 108 / 0.55)" />
@@ -163,9 +163,9 @@ export function DemoMap({
           </radialGradient>
         </defs>
 
-        <rect x="0" y="0" width={WORLD_KM} height={WORLD_KM} fill="#081020" />
+        <rect x="0" y="0" width={WORLD_KM} height={WORLD_KM} fill="#e9eedd" />
         <rect x="0" y="0" width={WORLD_KM} height={WORLD_KM} fill={`url(#${uid}-grid)`} />
-        <path className="demo-map__river" d="M-2 8 C 12 14, 16 30, 28 33 S 46 46, 62 58" strokeWidth={0.9} />
+        <path className="demo-map__river" d="M68 -2 C 72 12, 73 22, 73.5 30 S 77 46, 74 62" strokeWidth={0.9} />
         {ROADS.map(([a, b], i) => (
           <line key={i} className="demo-map__road" x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={0.16 * s} />
         ))}
@@ -194,7 +194,7 @@ export function DemoMap({
 
         {home ? (
           <g className="demo-map__free">
-            <circle cx={home.x} cy={home.y} r={FREE_RADIUS_KM} fill={`url(#${uid}-free)`} stroke="rgb(98 211 230 / 0.7)" strokeWidth={0.08 * s} strokeDasharray={`${0.5 * s} ${0.35 * s}`} />
+            <circle cx={home.x} cy={home.y} r={FREE_RADIUS_KM} fill={`url(#${uid}-free)`} stroke="rgb(14 143 166 / 0.85)" strokeWidth={0.08 * s} strokeDasharray={`${0.5 * s} ${0.35 * s}`} />
           </g>
         ) : null}
 

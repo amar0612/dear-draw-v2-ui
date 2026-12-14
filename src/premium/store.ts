@@ -15,6 +15,8 @@ export interface SellerProfile {
   loc: Pt | null;
   /** Whether customers can see the shop and its stock. */
   sharing: boolean;
+  /** The seller has marked the whole shop out of stock. */
+  outOfStock?: boolean;
   batches: StockBatch[];
   /** When the seller last changed their shop or stock (ms). */
   updatedAt?: number;
@@ -22,6 +24,8 @@ export interface SellerProfile {
 
 export interface PremiumState {
   version: 1;
+  /** Which demo map the saved positions belong to; positions from another map are dropped. */
+  area?: string;
   role: Role | null;
   seller: SellerProfile;
   customer: {
@@ -42,13 +46,22 @@ export const DEMO_ZONE_PRICE = 51;
 export const DEMO_PASS_PRICE = 199;
 
 const KEY = "dd.premium.v1";
+/** The demo map in use: the whole of Cooch Behar district. */
+export const DEMO_AREA = "cooch-behar-district";
 
 const EMPTY: PremiumState = {
   version: 1,
   role: null,
-  seller: { name: "", phone: "", loc: null, sharing: true, batches: [] },
+  area: DEMO_AREA,
+  seller: { name: "", phone: "", loc: null, sharing: true, outOfStock: false, batches: [] },
   customer: { home: null, unlocked: {}, passUntil: null }
 };
+
+/** Saved positions from an earlier demo map would land in the wrong place: clear them. */
+function migrate(s: PremiumState): PremiumState {
+  if (s.area === DEMO_AREA) return s;
+  return { ...s, area: DEMO_AREA, seller: { ...s.seller, loc: null }, customer: { ...s.customer, home: null } };
+}
 
 function prune(s: PremiumState, now: number): PremiumState {
   const cutoff = new Date(now - RETENTION_DAYS * 86400_000).toISOString().slice(0, 10);
@@ -70,7 +83,7 @@ class PremiumStore {
       const raw = storage?.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as PremiumState;
-        if (parsed.version === 1) loaded = { ...EMPTY, ...parsed, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } };
+        if (parsed.version === 1) loaded = migrate({ ...EMPTY, ...parsed, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } });
       }
     } catch {
       loaded = EMPTY;
@@ -105,7 +118,7 @@ class PremiumStore {
       if (!raw) return;
       const parsed = JSON.parse(raw) as PremiumState;
       if (parsed.version !== 1) return;
-      this.state = prune({ ...EMPTY, ...parsed, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } }, Date.now());
+      this.state = prune(migrate({ ...EMPTY, ...parsed, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } }), Date.now());
       for (const l of this.listeners) l();
     } catch {
       // unreadable: keep what we have

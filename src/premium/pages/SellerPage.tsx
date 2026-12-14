@@ -14,6 +14,9 @@ import { drawInstant, nextDrawDate } from "../draws";
 import { readReceiptImage, type OcrProgress } from "../ocr";
 import { batchCount, parseReceipt, sampleReceipt, SLOT_LABEL, type ParsedReceipt, type StockBatch } from "../receipt";
 import { premiumStore, RETENTION_DAYS, usePremium } from "../store";
+import { fromLngLat, WORLD_KM } from "../geo";
+import { ShopStatus } from "../components/ShopStatus";
+import { useAutoOffline } from "../autoOffline";
 
 type Tab = "scan" | "manual";
 
@@ -88,6 +91,27 @@ export function SellerPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const setProfile = (patch: Partial<typeof seller>) => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, ...patch } }));
+  const [locNote, setLocNote] = useState<string | null>(null);
+  const offlineNote = useAutoOffline();
+
+  const useMyLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocNote("Location is not available in this browser. Tap the map instead.");
+      return;
+    }
+    setLocNote("Finding your location…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const p = fromLngLat(pos.coords.longitude, pos.coords.latitude);
+        setProfile({ loc: p });
+        setPicking(false);
+        const outside = p.x < 0 || p.x > WORLD_KM || p.y < 0 || p.y > WORLD_KM;
+        setLocNote(outside ? "Shop set to where you are. That is outside the demo area around Cooch Behar, so the demo map may not show it." : "Shop set to where you are now.");
+      },
+      (e) => setLocNote(e.code === 1 ? "Location access was blocked. Allow it in the browser, or tap the map." : "Could not get your location. Tap the map instead."),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  };
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -129,6 +153,8 @@ export function SellerPage() {
         }
       />
 
+      <ShopStatus sharing={seller.sharing} outOfStock={!!seller.outOfStock} hasUpcoming={upcoming.length > 0} openNumbers={openNumbers} note={offlineNote.note} onChange={(patch) => { setProfile(patch); offlineNote.clear(); }} />
+
       {seller.batches.length ? <VoiceFinder batches={seller.batches} now={now} /> : null}
 
       <section className="card hud" aria-labelledby="shop-title">
@@ -153,11 +179,11 @@ export function SellerPage() {
           <button type="button" className="chip" aria-pressed={picking} onClick={() => setPicking((p) => !p)} data-testid="pick-location">
             {picking ? "Tap the map where your shop is" : seller.loc ? "Move shop" : "Set location"}
           </button>
-          <label className="toggle">
-            <input type="checkbox" checked={seller.sharing} onChange={(e) => setProfile({ sharing: e.target.checked })} />
-            <span>Show my shop and stock to customers</span>
-          </label>
+          <button type="button" className="chip" onClick={useMyLocation} data-testid="use-my-location">
+            Use my current location
+          </button>
         </div>
+        {locNote ? <p className="card__meta" role="status">{locNote}</p> : null}
         {picking || seller.loc ? (
           <AreaMap
             label="Demo map for placing your shop"
@@ -198,7 +224,7 @@ export function SellerPage() {
             />
           ) : (
             <div className="scan">
-              <input ref={fileRef} type="file" accept="image/*" capture="environment" className="visually-hidden" onChange={(e) => void onFile(e.target.files?.[0])} data-testid="receipt-file" />
+              <input ref={fileRef} type="file" accept="image/*" className="visually-hidden" onChange={(e) => void onFile(e.target.files?.[0])} data-testid="receipt-file" />
               <button type="button" className="scan__drop" onClick={() => fileRef.current?.click()} disabled={!!progress}>
                 {photo ? <img src={photo} alt="" className="scan__photo" /> : <IconCamera aria-hidden="true" className="scan__icon" />}
                 <span className="scan__title">{progress ? (progress.stage === "loading" ? "Getting the reader ready…" : `Reading receipt… ${Math.round(progress.share * 100)}%`) : "Take or choose a photo of the receipt"}</span>

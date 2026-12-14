@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import { IconCrosshair } from "../../components/icons";
 import { areaBounds, circleRing, fromLngLat, FREE_RADIUS_KM, toLngLat, WORLD_KM, type Pt } from "../geo";
@@ -8,7 +8,7 @@ import type { Zone } from "../zones";
 import type { MapShop } from "./DemoMap";
 
 /** Free vector map tiles from OpenFreeMap (OpenStreetMap data): no key, no account. */
-const STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
+const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 
 function blurOffset(id: string): Pt {
   let h = 0;
@@ -49,24 +49,67 @@ function circleData(home: Pt | null): FC {
   return fc(home ? [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [circleRing(home, FREE_RADIUS_KM)] } }] : []);
 }
 
-/** Recolour the free dark base map to the Dear Draw navy and cyan palette. */
-function tint(m: MlMap) {
-  for (const layer of m.getStyle().layers) {
-    const id = layer.id;
-    try {
-      if (layer.type === "background") m.setPaintProperty(id, "background-color", "#060b16");
-      else if (layer.type === "fill" && /water/.test(id)) m.setPaintProperty(id, "fill-color", "#0a1a31");
-      else if (layer.type === "fill" && /landcover|landuse|park|wood/.test(id)) m.setPaintProperty(id, "fill-color", "#0a1220");
-      else if (layer.type === "line" && /water|river/.test(id)) m.setPaintProperty(id, "line-color", "#123058");
-      else if (layer.type === "line" && /highway|road|transportation|bridge|tunnel/.test(id)) {
-        m.setPaintProperty(id, "line-color", /major|trunk|primary|motorway/.test(id) ? "rgba(98,211,230,0.34)" : "rgba(120,150,200,0.16)");
-      } else if (layer.type === "symbol") {
-        m.setPaintProperty(id, "text-color", /place|city|town|village/.test(id) ? "#c9d4ec" : "#7d8aa8");
-        m.setPaintProperty(id, "text-halo-color", "#050913");
-      }
-    } catch {
-      // a layer without that property: leave it as it is
-    }
+/**
+ * Clear, colour-coded roads on top of the street map: every road from the
+ * highways to the smallest lanes, and footpaths when zoomed in.
+ */
+function addRoads(m: MlMap) {
+  try {
+    if (m.getLayer("dd-road-fill")) return;
+    const beforeLabels = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
+    const roads: ExpressionSpecification = ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "busway", "raceway"], true, false];
+    const paths: ExpressionSpecification = ["match", ["get", "class"], ["track", "path"], true, false];
+    const byClass = (major: number, mid: number, small: number): ExpressionSpecification => ["match", ["get", "class"], ["motorway", "trunk", "primary"], major, ["secondary", "tertiary"], mid, small];
+    const round = { "line-cap": "round", "line-join": "round" } as const;
+    m.addLayer(
+      {
+        id: "dd-road-casing",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        filter: roads,
+        layout: round,
+        paint: {
+          "line-color": "rgba(90,78,55,0.6)",
+          "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 8, byClass(2, 1.4, 0.8), 12, byClass(5, 3.6, 2.4), 15, byClass(12, 9, 6), 18, byClass(30, 22, 14)]
+        }
+      },
+      beforeLabels
+    );
+    m.addLayer(
+      {
+        id: "dd-road-fill",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        filter: roads,
+        layout: round,
+        paint: {
+          "line-color": ["match", ["get", "class"], ["motorway", "trunk"], "#f39c4a", "primary", "#f6b955", "secondary", "#f8d77a", "tertiary", "#fff2b3", "#ffffff"],
+          "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 8, byClass(1.2, 0.8, 0.4), 12, byClass(3.6, 2.4, 1.4), 15, byClass(9.5, 7, 4.5), 18, byClass(26, 19, 11)]
+        }
+      },
+      beforeLabels
+    );
+    m.addLayer(
+      {
+        id: "dd-road-path",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        filter: paths,
+        minzoom: 12,
+        layout: { "line-join": "round" },
+        paint: {
+          "line-color": "rgba(120,95,60,0.85)",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 16, 2.2],
+          "line-dasharray": [2, 1.5]
+        }
+      },
+      beforeLabels
+    );
+  } catch (e) {
+    console.warn("roads", e);
   }
 }
 
@@ -137,10 +180,9 @@ export function RealMap(props: RealMapProps) {
         instance.on("load", () => {
           const m = instance;
           if (!m || cancelled) return;
-          tint(m);
-          m.setSky({ "sky-color": "#0a1328", "horizon-color": "#1b2c55", "fog-color": "#070c18", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.7, "fog-ground-blend": 0.35 });
+          m.setSky({ "sky-color": "#8ec5ec", "horizon-color": "#dceefb", "fog-color": "#eef3f6", "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.7, "fog-ground-blend": 0.35 });
           // 3D buildings from the OpenMapTiles building layer.
-          if (!m.getLayer("dd-buildings")) {
+          if (!m.getLayer("dd-buildings") && !m.getLayer("building-3d")) {
             m.addLayer({
               id: "dd-buildings",
               source: "openmaptiles",
@@ -148,24 +190,25 @@ export function RealMap(props: RealMapProps) {
               type: "fill-extrusion",
               minzoom: 12,
               paint: {
-                "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 6], 0, "#1b2740", 30, "#2b3d63"],
+                "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 6], 0, "#e6dccb", 30, "#cdbfa8"],
                 "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6],
                 "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
                 "fill-extrusion-opacity": 0.85
               }
             });
           }
+          addRoads(m);
           m.addSource("dd-zones", { type: "geojson", data: fc([]) });
           m.addSource("dd-circle", { type: "geojson", data: fc([]) });
           m.addSource("dd-shops", { type: "geojson", data: fc([]) });
-          m.addLayer({ id: "dd-zone-fill", type: "fill", source: "dd-zones", paint: { "fill-color": ["case", ["==", ["get", "open"], 1], "rgba(98,211,230,0.06)", "rgba(6,10,20,0.42)"] } });
-          m.addLayer({ id: "dd-zone-line", type: "line", source: "dd-zones", paint: { "line-color": ["case", ["==", ["get", "selected"], 1], "#d6b46c", ["==", ["get", "open"], 1], "rgba(98,211,230,0.55)", "rgba(150,160,190,0.45)"], "line-width": ["case", ["==", ["get", "selected"], 1], 2.5, 1] } });
-          m.addLayer({ id: "dd-circle-fill", type: "fill", source: "dd-circle", paint: { "fill-color": "rgba(98,211,230,0.08)" } });
-          m.addLayer({ id: "dd-circle-line", type: "line", source: "dd-circle", paint: { "line-color": "#62d3e6", "line-width": 2, "line-dasharray": [2, 1.5] } });
+          m.addLayer({ id: "dd-zone-fill", type: "fill", source: "dd-zones", paint: { "fill-color": ["case", ["==", ["get", "open"], 1], "rgba(14,143,166,0.06)", "rgba(40,50,70,0.22)"] } });
+          m.addLayer({ id: "dd-zone-line", type: "line", source: "dd-zones", paint: { "line-color": ["case", ["==", ["get", "selected"], 1], "#d6b46c", ["==", ["get", "open"], 1], "rgba(14,143,166,0.75)", "rgba(60,70,90,0.55)"], "line-width": ["case", ["==", ["get", "selected"], 1], 2.5, 1] } });
+          m.addLayer({ id: "dd-circle-fill", type: "fill", source: "dd-circle", paint: { "fill-color": "rgba(14,143,166,0.1)" } });
+          m.addLayer({ id: "dd-circle-line", type: "line", source: "dd-circle", paint: { "line-color": "#0e8fa6", "line-width": 2, "line-dasharray": [2, 1.5] } });
           m.addLayer({ id: "dd-fog", type: "circle", source: "dd-shops", filter: ["==", ["get", "visible"], 0], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 8, 13, 22], "circle-color": "#d6b46c", "circle-opacity": 0.35, "circle-blur": 1 } });
           m.addLayer({ id: "dd-glow", type: "circle", source: "dd-shops", filter: ["==", ["get", "visible"], 1], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 8, 14, 20], "circle-color": ["case", ["==", ["get", "hit"], 1], "#7cf0a8", "#f2c46d"], "circle-opacity": 0.35, "circle-blur": 1 } });
           m.addLayer({ id: "dd-shop", type: "circle", source: "dd-shops", filter: ["==", ["get", "visible"], 1], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.5, 14, 8], "circle-color": ["case", ["==", ["get", "hit"], 1], "#7cf0a8", ["==", ["get", "own"], 1], "#ffffff", "#e8bf6a"], "circle-stroke-color": ["case", ["==", ["get", "selected"], 1], "#ffffff", "#1a1206"], "circle-stroke-width": ["case", ["==", ["get", "selected"], 1], 3, 1.5], "circle-pitch-alignment": "map" } });
-          m.addLayer({ id: "dd-shop-label", type: "symbol", source: "dd-shops", filter: ["==", ["get", "visible"], 1], minzoom: 13, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top" }, paint: { "text-color": "#f1dcaa", "text-halo-color": "#070b14", "text-halo-width": 1.5 } });
+          m.addLayer({ id: "dd-shop-label", type: "symbol", source: "dd-shops", filter: ["==", ["get", "visible"], 1], minzoom: 13, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top" }, paint: { "text-color": "#3b2a0a", "text-halo-color": "#ffffff", "text-halo-width": 1.5 } });
 
           m.on("click", (e) => {
             const p = cb.current;
@@ -184,7 +227,7 @@ export function RealMap(props: RealMapProps) {
           const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           const h = cb.current.home;
           const narrow = (box.current?.clientWidth ?? 800) < 600;
-          m.easeTo({ center: toLngLat(h ?? start), zoom: h ? (narrow ? 11.3 : 12.2) : narrow ? 8.3 : 9, pitch: h ? 58 : 40, bearing: -20, duration: reduce ? 0 : 2600, easing: (t) => 1 - Math.pow(1 - t, 3) });
+          m.easeTo({ center: toLngLat(h ?? start), zoom: h ? (narrow ? 13 : 13.4) : narrow ? 8.3 : 9, pitch: h ? 58 : 40, bearing: -20, duration: reduce ? 0 : 2600, easing: (t) => 1 - Math.pow(1 - t, 3) });
         });
       } catch {
         cb.current.onFail();
@@ -233,7 +276,7 @@ export function RealMap(props: RealMapProps) {
       {!ready ? <div className="real-map__loading">Loading map…</div> : null}
       {home ? (
         <div className="demo-map__tools">
-          <button type="button" className="demo-map__btn" aria-label="Centre on my location" onClick={() => map.current?.flyTo({ center: toLngLat(home), zoom: (box.current?.clientWidth ?? 800) < 600 ? 11.5 : 12.5, pitch: 55, bearing: -18, duration: 1600 })}>
+          <button type="button" className="demo-map__btn" aria-label="Centre on my location" onClick={() => map.current?.flyTo({ center: toLngLat(home), zoom: (box.current?.clientWidth ?? 800) < 600 ? 13 : 13.5, pitch: 55, bearing: -18, duration: 1600 })}>
             <IconCrosshair />
           </button>
         </div>
