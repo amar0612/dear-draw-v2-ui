@@ -1,7 +1,7 @@
 import { NavLink, Outlet, Link, useLocation } from "react-router";
 import { useEffect, useRef } from "react";
 import { RELEASE_1_DRAWS } from "../../app/release";
-import { BrandMark, IconBookmark, IconHistory, IconHome, IconInfo, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
+import { BrandMark, IconBookmark, IconHistory, IconHome, IconInfo, IconLedger, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
 import { SavedWatcher } from "../../saved/SavedWatcher";
 import { useSavedNumbers } from "../../saved/store";
 import { HealthIndicator } from "./HealthIndicator";
@@ -22,6 +22,7 @@ const NAV = [
 const RESULTS_LINKS = 1 + RELEASE_1_DRAWS.length;
 const PREMIUM_NAV = [
   { to: "/premium/explore", label: "Find tickets", Icon: IconMap },
+  { to: "/premium/ledger", label: "My ledger", Icon: IconLedger },
   { to: "/premium/seller", label: "Seller desk", Icon: IconStore }
 ];
 /** The bottom bar has room for five; "How results work" stays reachable from pages that explain states. */

@@ -55,3 +55,4 @@ export const IconSparkle = (p: P) => (<svg {...base} {...p}><path d="M12 3v4M12 
 export const IconSunset = (p: P) => (<svg {...base} {...p}><path d="M3 18h18M5 21h14M7 18a5 5 0 0 1 10 0" /><path d="M12 9V3M9.5 5.5 12 3l2.5 2.5M4.2 11.2l1.4 1.4M19.8 11.2l-1.4 1.4" /></svg>);
 export const IconMic = (p: P) => (<svg {...base} {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>);
 export const IconUndo = (p: P) => (<svg {...base} {...p}><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>);
+export const IconLedger = (p: P) => (<svg {...base} {...p}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 3v18M11 8h6M11 12h6M11 16h4" /></svg>);

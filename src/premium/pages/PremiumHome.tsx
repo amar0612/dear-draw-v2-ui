@@ -28,6 +28,7 @@ export function PremiumHome() {
             <li>See every lottery shop within {FREE_RADIUS_KM} km of you</li>
             <li>Find which shop has the number you want</li>
             <li>Unlock more zones, or the whole state for a month</li>
+            <li>Keep a ledger of your tickets, wins and profit or loss</li>
           </ul>
           <button type="button" className="btn btn--primary btn--block" onClick={() => go("customer")} data-testid="role-customer">
             Continue as customer
