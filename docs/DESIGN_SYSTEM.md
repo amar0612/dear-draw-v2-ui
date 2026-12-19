@@ -20,7 +20,7 @@ Adaptive hybrid visual direction: intelligent, trustworthy, precise, quietly pre
 | Ticket identifiers, draw numbers | JetBrains Mono | Never reformatted or translated |
 
 - Fonts are self-hosted from `@fontsource` packages; no third-party font CDN.
-- Only Latin, Devanagari and Bengali subsets ship. `font-display: swap`.
+- Only the basic Latin, Devanagari and Bengali subsets ship, with `font-display: swap`. The Latin-Extended subset (168 KB) is left out, and the ₹ and ₨ signs are drawn by the device's system font. Otherwise one ₹ on an English screen would download a 100 KB+ Indic font.
 - `font-variant-numeric: tabular-nums` on every number: results, amounts, counts, times.
 - The type scale is rem-based so the text-size setting (100 / 115 / 130 %) scales the whole interface.
 
@@ -92,7 +92,7 @@ Functional motion (150–250 ms) by default; richer motion only for meaningful e
 The official Dear Draw mark is **Split D**: a solid D split into two offset halves (source: sign-in prototype `ccr-73526e46-ds8xb1`, commit `c8a4b3a`). The alternative "Ring and D" is retired and not used anywhere.
 
 - **In the interface** the mark is single-colour and takes the current text colour (`--text-primary`): navy on Light, near-white on Dark. It is never recoloured with status colours.
-- **App icon and favicon:** the mark in white on a midnight-navy tile (`#0b1530`, the Light theme's `--text-primary`), so the icon belongs to the navy palette. The geometry is unchanged from the source.
+- **App icon and favicon:** the mark in white on a midnight-navy tile (`#0b1530`, the Light theme's `--text-primary`), so the icon belongs to the navy palette. The source prototype used a black tile; navy is a choice the owner can reverse. The geometry is unchanged. Files: `public/favicon.svg` and `public/icons/` (192, 512, maskable 512 with the mark inside the safe zone, and a 180 px Apple touch icon), rendered by `scripts/brand/render-icons.mjs`. The component is `src/components/BrandMark.tsx`.
 - **Clear space:** at least a quarter of the mark's width on every side. Minimum size 16 px.
 - **Motion:** none by default. Any future intro animation must have a reduced-motion path.
 - The comparison that led to the decision is kept in `docs/brand/` for the record.

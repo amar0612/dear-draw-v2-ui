@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
+import { BrandMark } from "../components/BrandMark";
 import { PreferencesProvider } from "./preferences";
 import styles from "./App.module.css";
 
@@ -10,15 +11,18 @@ const Gallery = import.meta.env.DEV ? lazy(() => import("../dev/Gallery")) : nul
 
 /**
  * FE0 entry. The data layer and the Customer and Retailer shells arrive in
- * later FE0 pull requests (docs/FE0_PLAN.md). The brand mark is not chosen
- * yet (D13), so the header is a text wordmark.
+ * later FE0 pull requests (docs/FE0_PLAN.md). The header shows the official
+ * Split D mark (D13) beside the visible name.
  */
 function Placeholder() {
   const { t } = useTranslation();
   return (
     <div className={styles.app}>
       <header className={styles.header}>
-        <p className={styles.wordmark}>{t("app.name")}</p>
+        <p className={styles.wordmark}>
+          <BrandMark size={28} className={styles.mark} />
+          <span>{t("app.name")}</span>
+        </p>
       </header>
       <main className={styles.main}>
         <h1>{t("app.name")}</h1>
