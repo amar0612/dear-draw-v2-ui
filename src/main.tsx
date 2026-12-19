@@ -1,23 +1,21 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./styles/fonts.css";
-import "./styles/tokens.css";
-import "./styles/base.css";
-import { applyPreferences, readPreferences } from "./app/preferences";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/sora";
+import "@fontsource-variable/geist-mono";
+import "./styles/global.css";
 import { App } from "./app/App";
+import { UpdatePrompt } from "./app/UpdatePrompt";
+import { createApiRuntime } from "./api/config";
 
-// Apply stored display preferences before the first paint to avoid a theme flash.
-try {
-  applyPreferences(readPreferences(window.localStorage));
-} catch {
-  /* storage unavailable: defaults apply */
-}
+const runtime = createApiRuntime();
 
-const root = document.getElementById("root");
-if (!root) throw new Error("Root element #root is missing from index.html");
+const container = document.getElementById("root");
+if (!container) throw new Error("#root element missing");
 
-createRoot(root).render(
+createRoot(container).render(
   <StrictMode>
-    <App />
+    <App runtime={runtime} />
+    {import.meta.env.PROD ? <UpdatePrompt /> : null}
   </StrictMode>
 );

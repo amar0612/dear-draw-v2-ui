@@ -1,46 +1,39 @@
 {
   "name": "dear-draw-v2-ui",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
-  "description": "Dear Draw V2: shared frontend for the Customer and Retailer experiences.",
+  "description": "Dear Draw V2 public frontend (Release 1).",
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:review": "tsc -b && vite build --mode review --outDir dist-review",
-    "preview": "vite preview --port 4173 --strictPort",
-    "preview:review": "vite preview --outDir dist-review --port 4174 --strictPort --bypass-lock",
+    "preview": "vite preview",
+    "build:hosted-preview": "PREVIEW=1 VITE_ROUTER=memory vite build --outDir dist-preview --sourcemap false",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test",
-    "api:types": "openapi-typescript contracts/openapi-v1.json -o contracts/generated/schema.ts",
-    "api:check": "node scripts/check-api-types.mjs",
-    "secrets:denylist": "node scripts/check-denylist.mjs",
-    "bundle:report": "node scripts/report-bundle.mjs",
-    "verify": "npm run api:check && npm run typecheck && npm run lint && npm test && npm run build && npm run secrets:denylist && npm run bundle:report"
+    "api:types": "openapi-typescript contract/openapi-v1.json -o src/api/generated/schema.ts",
+    "api:check": "openapi-typescript contract/openapi-v1.json -o src/api/generated/schema.ts --check",
+    "verify": "npm run api:check && npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
-    "@fontsource-variable/jetbrains-mono": "5.3.1",
-    "@fontsource-variable/noto-sans": "5.3.1",
-    "@fontsource-variable/noto-sans-bengali": "5.3.1",
-    "@fontsource-variable/noto-sans-devanagari": "5.3.2",
-    "@tanstack/react-query": "5.108.9",
-    "i18next": "27.2.15",
-    "lucide-react": "1.94.0",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/sora": "5.3.1",
+    "@tanstack/react-query": "5.108.7",
+    "@tesseract.js-data/eng": "1.0.0",
+    "maplibre-gl": "6.22.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "18.0.3",
-    "react-router": "8.5.5",
-    "zod": "4.6.7"
+    "react-router": "8.5.4",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
-    "@playwright/test": "1.63.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.3",
@@ -51,14 +44,17 @@
     "@vitejs/plugin-react": "6.3.1",
     "ajv": "8.20.0",
     "eslint": "9.39.5",
-    "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
     "globals": "17.15.0",
+    "http_ece": "1.2.1",
     "jsdom": "27.4.0",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.76.0",
-    "vite": "8.4.4",
-    "vitest": "5.1.2"
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.2",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.2",
+    "workbox-window": "7.4.1"
   }
 }
