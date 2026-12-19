@@ -17,7 +17,7 @@ PR #2 is **not merged** (OD1, OD2). Files are carried over one by one, reviewed 
 | `AboutPage` | Profile → "How results work" | Copy reviewed |
 | `src/test/contract.ts`; state and provisional tests from `ui.test.tsx`, `live.test.tsx` | `test/` | Extended with Zod checks |
 | `vite.config.ts` PWA block (without the OCR plugin), test setup, ESLint base | config | PWA enabled only with the service-worker cache test |
-| `BrandMark` (from `icons.tsx`) | `docs/brand/` comparison only | Logo not chosen (D13) |
+| `BrandMark` (Split D geometry, from `icons.tsx`; same as the sign-in prototype) | `src/components/BrandMark.tsx`, favicon, app icons | D13: Split D chosen. PR #2's earlier Ring and D mark is retired |
 
 ## Refactor
 

@@ -19,7 +19,7 @@ Frontend decisions `D0`–`D13`. Product decisions are recorded in the backend r
 | D10 | **OPEN** | Charting library (Apache ECharts or Visx); decided when the customer Insights tab is built | `docs/DESIGN_SYSTEM.md` §10 |
 | D11 | **OPEN** | Branch protection for `main` and `develop`, merge method, hotfix path | `docs/BRANCHING_STRATEGY.md` §1 |
 | D12 | **SUPERSEDED** (OD15) | Was: where historical statistics are computed. Research Lab is removed from the customer app; customer analytics use verified data only and are specified with the Insights tab | `docs/ARCHITECTURE.md` §8 |
-| D13 | **OPEN** | Brand mark: PR #2 mark or the sign-in prototype's "Split D". Comparison prepared for the owner in `docs/brand/`; the app shows a neutral text wordmark until decided | `docs/DESIGN_SYSTEM.md` §8 |
+| D13 | **CLOSED** 19 Dec 2026 (owner) | Official brand mark is **B, Split D** (sign-in prototype `ccr-73526e46-ds8xb1` commit `c8a4b3a`). Used for the app icon, favicon, headers and brand assets. A, Ring and D, is retired as an unselected alternative. The navy design system is unchanged | `docs/DESIGN_SYSTEM.md` §8, `docs/brand/` |
 
 ## FE0 approval record (19 December 2026)
 

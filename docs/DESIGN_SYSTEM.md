@@ -48,7 +48,7 @@ Values below are the FE0 starting point. Every text/background pair is checked b
 
 Rules:
 
-- **Gold** appears only in the brand mark. It is not an interface colour, so it can never be confused with amber (`--status-warning`). The logo itself is not yet chosen (§8).
+- **Gold** is not used. It is not an interface colour, so it can never be confused with amber (`--status-warning`), and the chosen brand mark (§8) is single-colour.
 - **Status colours never mark actions.** Primary actions use `--action-primary`; secondary and tertiary actions are outlined and text buttons.
 - **Meaning never relies on colour alone:** every status has its own icon and text label.
 - `--status-unknown` is reserved for `UNKNOWN`. `--status-quarantined` and `--status-error` are separate tokens with different hues.
@@ -87,9 +87,15 @@ Functional motion (150–250 ms) by default; richer motion only for meaningful e
 - Indian number and currency formatting (`en-IN`, ₹); times shown in the draw's time zone with an explicit label (IST).
 - Official lottery names and ticket identifiers are shown exactly as supplied, in every language.
 
-## 8. Brand mark
+## 8. Brand mark (D13, decided 19 December 2026)
 
-Two candidate marks exist (prototype PR #2, and the sign-in prototype's "Split D"). **Neither is chosen.** A side-by-side comparison on light and dark backgrounds is prepared for owner approval (`docs/brand/`). Until a choice is recorded in `docs/OPEN_DECISIONS.md` (D13), the application shows a neutral text wordmark.
+The official Dear Draw mark is **Split D**: a solid D split into two offset halves (source: sign-in prototype `ccr-73526e46-ds8xb1`, commit `c8a4b3a`). The alternative "Ring and D" is retired and not used anywhere.
+
+- **In the interface** the mark is single-colour and takes the current text colour (`--text-primary`): navy on Light, near-white on Dark. It is never recoloured with status colours.
+- **App icon and favicon:** the mark in white on a midnight-navy tile (`#0b1530`, the Light theme's `--text-primary`), so the icon belongs to the navy palette. The geometry is unchanged from the source.
+- **Clear space:** at least a quarter of the mark's width on every side. Minimum size 16 px.
+- **Motion:** none by default. Any future intro animation must have a reduced-motion path.
+- The comparison that led to the decision is kept in `docs/brand/` for the record.
 
 ## 9. Mobile and performance budgets
 
