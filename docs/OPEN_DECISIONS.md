@@ -1,6 +1,6 @@
 # Decision Register — Dear Draw V2 UI
 
-Frontend decisions `D0`–`D13`. Product decisions are recorded in the backend repository (`docs/product/OWNER_DECISIONS_2026-12-14.md`) and take precedence over this register. Milestone identifiers (`FE0`, `FE1`, …) follow the backend implementation plan §4.
+Frontend decisions `D0`–`D17`. Product decisions are recorded in the backend repository (`docs/product/OWNER_DECISIONS_2026-12-14.md`) and take precedence over this register. Milestone identifiers (`FE0`, `FE1`, …) follow the backend implementation plan §4.
 
 ## Register
 
@@ -20,6 +20,7 @@ Frontend decisions `D0`–`D13`. Product decisions are recorded in the backend r
 | D11 | **OPEN** | Branch protection for `main` and `develop`, merge method, hotfix path | `docs/BRANCHING_STRATEGY.md` §1 |
 | D12 | **SUPERSEDED** (OD15) | Was: where historical statistics are computed. Research Lab is removed from the customer app; customer analytics use verified data only and are specified with the Insights tab | `docs/ARCHITECTURE.md` §8 |
 | D13 | **CLOSED** 19 Dec 2026 (owner) | Official brand mark is **B, Split D** (sign-in prototype `ccr-73526e46-ds8xb1` commit `c8a4b3a`). Used for the app icon, favicon, headers and brand assets. A, Ring and D, is retired as an unselected alternative. The navy design system is unchanged | `docs/DESIGN_SYSTEM.md` §8, `docs/brand/` |
+| D17 | **CLOSED** 19 Dec 2026 (owner) | **The earlier prototype is restored exactly, with all its screens**, replacing the FE0 app on `develop`: home and countdown, result reveal, draw pages, provenance, history, insights, alerts, the Premium demo (map, shops, saved tickets, calls, seller screens, paid zones) and the push worker code. Copied unchanged from branch `ccr-cd041d01-3m2i62` at `1230020`; PR #2 itself is not merged. Everything stays synthetic and labelled as such. Superseded for now: the FE0 contract layer, fail-closed mapping, shells, design system (D5, D13 colour and app-icon rules, D14–D16) and Playwright suite, which remain in `develop` history. Kept: the gitleaks secret scan in CI. Details in `docs/RESTORED_PROTOTYPE.md` | `docs/RESTORED_PROTOTYPE.md` |
 
 ## FE0 approval record (19 December 2026)
 

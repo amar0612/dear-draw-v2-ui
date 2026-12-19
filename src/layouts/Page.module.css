@@ -1,6 +1,0 @@
-.page { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
-.title { font-size: var(--fs-2xl); line-height: 1.2; margin: 0; }
-.title:focus { outline: none; }
-.title:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
-.section { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
-.sectionTitle { font-size: var(--fs-xl); margin: 0; }

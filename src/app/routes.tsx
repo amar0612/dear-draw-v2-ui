@@ -1,31 +1,32 @@
+import { SavedPage } from "../pages/SavedPage";
 import type { RouteObject } from "react-router";
-import { CustomerShell } from "../layouts/CustomerShell";
-import { RetailerGate } from "../layouts/RetailerGate";
-import { AlertsPage } from "../pages/customer/AlertsPage";
-import { DiscoverPage } from "../pages/customer/DiscoverPage";
-import { InsightsPage } from "../pages/customer/InsightsPage";
-import { ProfilePage } from "../pages/customer/ProfilePage";
-import { TicketsPage } from "../pages/customer/TicketsPage";
+import { AppShell } from "../components/layout/AppShell";
+import { AboutPage } from "../pages/AboutPage";
+import { DashboardPage } from "../pages/DashboardPage";
+import { DefinitionPage } from "../pages/DefinitionPage";
+import { DrawPage } from "../pages/DrawPage";
+import { HistoryPage } from "../pages/HistoryPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { NumberPage } from "../pages/NumberPage";
+import { InsightsPage } from "../pages/InsightsPage";
 
-/**
- * One application, two experiences (docs/ARCHITECTURE.md §5). Customer routes
- * are at the root; Retailer routes live under /retailer and load lazily
- * behind the capability gate. Result deep links (/results/:definitionId,
- * /draws/:drawId) arrive with the results PR.
- */
 export const routes: RouteObject[] = [
   {
-    path: "/",
-    element: <CustomerShell />,
+    element: <AppShell />,
     children: [
-      { index: true, element: <DiscoverPage /> },
-      { path: "tickets", element: <TicketsPage /> },
+      { index: true, element: <DashboardPage /> },
+      { path: "results/:definitionId", element: <DefinitionPage /> },
+      { path: "draws/:drawId", element: <DrawPage /> },
+      { path: "history", element: <HistoryPage /> },
+      { path: "numbers/:entry", element: <NumberPage /> },
       { path: "insights", element: <InsightsPage /> },
-      { path: "alerts", element: <AlertsPage /> },
-      { path: "profile", element: <ProfilePage /> },
+      { path: "saved", element: <SavedPage /> },
+      { path: "about", element: <AboutPage /> },
+      // Premium demo: loaded only when opened, so the results app stays light.
+      { path: "premium", lazy: async () => ({ Component: (await import("../premium/pages/PremiumHome")).PremiumHome }) },
+      { path: "premium/explore", lazy: async () => ({ Component: (await import("../premium/pages/ExplorePage")).ExplorePage }) },
+      { path: "premium/seller", lazy: async () => ({ Component: (await import("../premium/pages/SellerPage")).SellerPage }) },
       { path: "*", element: <NotFoundPage /> }
     ]
-  },
-  { path: "/retailer/*", element: <RetailerGate /> }
+  }
 ];

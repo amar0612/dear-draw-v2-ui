@@ -1,14 +1,11 @@
-import { useTranslation } from "react-i18next";
-import { CircleHelp } from "lucide-react";
 import { Link } from "react-router";
-import { ScreenState } from "../components/states/ScreenState";
-import { Page } from "../layouts/Page";
 
-export function NotFoundPage({ homeTo = "/" }: { homeTo?: string }) {
-  const { t } = useTranslation();
+export function NotFoundPage({ title = "Page not found", text = "That page doesn't exist." }: { title?: string; text?: string }) {
   return (
-    <Page title={t("pages.notFound.title")}>
-      <ScreenState Icon={CircleHelp} title={t("pages.notFound.body")} action={<Link to={homeTo}>{t("pages.notFound.home")}</Link>} testId="state-not-found" />
-    </Page>
+    <div className="status-block">
+      <p className="status-block__title">{title}</p>
+      <p className="status-block__text">{text}</p>
+      <Link className="btn btn--primary" to="/">Go to dashboard</Link>
+    </div>
   );
 }

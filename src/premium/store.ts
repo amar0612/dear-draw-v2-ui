@@ -1,0 +1,177 @@
+import { useSyncExternalStore } from "react";
+import type { Pt } from "./geo";
+import type { StockBatch } from "./receipt";
+
+/**
+ * Premium demo state, kept in this browser only. There is no account, no
+ * server and no payment: "sign in", "unlock" and "pass" are simulated.
+ */
+
+export type Role = "seller" | "customer";
+
+export interface SellerProfile {
+  name: string;
+  phone: string;
+  loc: Pt | null;
+  /** Whether customers can see the shop and its stock. */
+  sharing: boolean;
+  /** The seller has marked the whole shop out of stock. */
+  outOfStock?: boolean;
+  batches: StockBatch[];
+  /** When the seller last changed their shop or stock (ms). */
+  updatedAt?: number;
+}
+
+/** A customer asked a shop to call them back through the app. No phone number is shared either way. */
+export interface CallRequest {
+  id: string;
+  shopId: string;
+  shopName: string;
+  at: number;
+}
+
+export interface PremiumState {
+  version: 1;
+  /** Which demo map the saved positions belong to; positions from another map are dropped. */
+  area?: string;
+  role: Role | null;
+  seller: SellerProfile;
+  customer: {
+    home: Pt | null;
+    /** zone id -> unlocked until (ms) */
+    unlocked: Record<string, number>;
+    passUntil: number | null;
+  };
+  calls?: CallRequest[];
+}
+
+/** Sellers' stock records are kept for three months, then deleted. */
+export const RETENTION_DAYS = 90;
+/** A zone unlock lasts a week; the state pass a month. */
+export const ZONE_UNLOCK_DAYS = 7;
+export const PASS_DAYS = 30;
+/** Prices shown in the demo. No payment is taken. */
+export const DEMO_ZONE_PRICE = 51;
+export const DEMO_PASS_PRICE = 199;
+
+const KEY = "dd.premium.v1";
+/** The demo map in use: the whole of Cooch Behar district. */
+export const DEMO_AREA = "cooch-behar-district";
+
+const EMPTY: PremiumState = {
+  version: 1,
+  role: null,
+  area: DEMO_AREA,
+  seller: { name: "", phone: "", loc: null, sharing: true, outOfStock: false, batches: [] },
+  customer: { home: null, unlocked: {}, passUntil: null },
+  calls: []
+};
+
+/** Saved positions from an earlier demo map would land in the wrong place: clear them. */
+function migrate(s: PremiumState): PremiumState {
+  if (s.area === DEMO_AREA) return s;
+  return { ...s, area: DEMO_AREA, seller: { ...s.seller, loc: null }, customer: { ...s.customer, home: null } };
+}
+
+function prune(s: PremiumState, now: number): PremiumState {
+  const cutoff = new Date(now - RETENTION_DAYS * 86400_000).toISOString().slice(0, 10);
+  const unlocked = Object.fromEntries(Object.entries(s.customer.unlocked).filter(([, until]) => until > now));
+  return {
+    ...s,
+    calls: (s.calls ?? []).filter((c) => c.at > now - 2 * 86400_000),
+    seller: { ...s.seller, batches: s.seller.batches.filter((b) => b.drawDate >= cutoff) },
+    customer: { ...s.customer, unlocked, passUntil: s.customer.passUntil && s.customer.passUntil > now ? s.customer.passUntil : null }
+  };
+}
+
+class PremiumStore {
+  private state: PremiumState;
+  private listeners = new Set<() => void>();
+
+  constructor(private storage: Storage | undefined) {
+    let loaded = EMPTY;
+    try {
+      const raw = storage?.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as PremiumState;
+        if (parsed.version === 1) loaded = migrate({ ...EMPTY, ...parsed, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } });
+      }
+    } catch {
+      loaded = EMPTY;
+    }
+    this.state = prune(loaded, Date.now());
+  }
+
+  get = () => this.state;
+
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  update(fn: (s: PremiumState) => PremiumState) {
+    const prev = this.state;
+    let next = fn(prev);
+    if (next.seller !== prev.seller) next = { ...next, seller: { ...next.seller, updatedAt: Date.now() } };
+    this.state = prune(next, Date.now());
+    try {
+      this.storage?.setItem(KEY, JSON.stringify(this.state));
+    } catch {
+      // Storage full or blocked: keep the state for this visit only.
+    }
+    for (const l of this.listeners) l();
+  }
+
+  /** Another tab changed the demo: take its state, so both sides stay live. */
+  reload() {
+    try {
+      const raw = this.storage?.getItem(KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as PremiumState;
+      if (parsed.version !== 1) return;
+      this.state = prune(migrate({ ...EMPTY, ...parsed, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } }), Date.now());
+      for (const l of this.listeners) l();
+    } catch {
+      // unreadable: keep what we have
+    }
+  }
+
+  reset() {
+    this.update(() => EMPTY);
+  }
+}
+
+let store: PremiumStore | null = null;
+
+export function premiumStore(): PremiumStore {
+  if (!store) {
+    const s = new PremiumStore(typeof localStorage === "undefined" ? undefined : localStorage);
+    store = s;
+    if (typeof window !== "undefined") {
+      window.addEventListener("storage", (e) => {
+        if (e.key === KEY && store === s) s.reload();
+      });
+    }
+  }
+  return store;
+}
+
+export function resetPremiumStore(storage?: Storage) {
+  store = new PremiumStore(storage);
+}
+
+export function usePremium(): PremiumState {
+  const s = premiumStore();
+  return useSyncExternalStore(s.subscribe, s.get, s.get);
+}
+
+export function requestCallBack(shopId: string, shopName: string) {
+  premiumStore().update((s) => ({
+    ...s,
+    calls: [...(s.calls ?? []).filter((c) => c.shopId !== shopId), { id: `c${Date.now().toString(36)}`, shopId, shopName, at: Date.now() }]
+  }));
+}
+
+export function clearCallRequest(id: string) {
+  premiumStore().update((s) => ({ ...s, calls: (s.calls ?? []).filter((c) => c.id !== id) }));
+}

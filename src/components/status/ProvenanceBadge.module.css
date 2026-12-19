@@ -1,2 +1,0 @@
-.wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.simulates { font-size: var(--fs-xs); color: var(--text-secondary); }
