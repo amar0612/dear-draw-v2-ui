@@ -272,3 +272,6 @@ a.lx-tile:hover { background: rgb(255 255 255 / 0.2); }
 .lx-vbar__up .lx-vbar__v { color: var(--lx-up); }
 .lx-vbar__up .lx-vbar__v--neg { bottom: 3px; color: var(--lx-down); }
 @media (min-width: 1000px) { .lx-grid--side { grid-template-columns: 320px minmax(0, 1fr); } }
+.lx-stack { display: grid; gap: 16px; min-width: 0; }
+.lx-panel__foot { margin: 0; font-size: 12px; color: #9ea2bf; }
+.lx details { display: grid; gap: 8px; }

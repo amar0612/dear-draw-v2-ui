@@ -68,6 +68,10 @@ export class LedgerStore {
   update(id: string, patch: Partial<Omit<LedgerEntry, "id" | "addedAt">>) {
     this.write(this.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)));
   }
+  /** Removes the entries that match and adds `next` (used for demo sample tickets). */
+  replaceWhere(match: (e: LedgerEntry) => boolean, next: LedgerEntry[]) {
+    this.write([...next, ...this.entries.filter((e) => !match(e))]);
+  }
   remove(id: string) {
     this.write(this.entries.filter((e) => e.id !== id));
   }
