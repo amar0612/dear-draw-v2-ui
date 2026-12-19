@@ -1,0 +1,10 @@
+# gitleaks configuration (docs/TESTING.md §2). Default rules plus a rule for
+# Supabase secret API keys. No allowlist entries: a finding is fixed, not hidden.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret API key"
+regex = '''sb_secret_[A-Za-z0-9_-]{10,}'''
+keywords = ["sb_secret_"]
