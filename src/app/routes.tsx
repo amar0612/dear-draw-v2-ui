@@ -1,4 +1,5 @@
 import { SavedPage } from "../pages/SavedPage";
+import { LedgerPage } from "../pages/LedgerPage";
 import type { RouteObject } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
 import { AboutPage } from "../pages/AboutPage";
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
       { path: "numbers/:entry", element: <NumberPage /> },
       { path: "insights", element: <InsightsPage /> },
       { path: "saved", element: <SavedPage /> },
+      { path: "ledger", element: <LedgerPage /> },
       { path: "about", element: <AboutPage /> },
       // Premium demo: loaded only when opened, so the results app stays light.
       { path: "premium", lazy: async () => ({ Component: (await import("../premium/pages/PremiumHome")).PremiumHome }) },
