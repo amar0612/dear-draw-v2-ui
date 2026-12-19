@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useApiRuntime } from "../api/context";
 import { useDefinitions } from "../api/queries";
@@ -34,7 +34,15 @@ function monthLabel(ym: string): string {
 
 /* ---------- QR scanner ---------- */
 
-function QrScanner({ onText, onClose }: { onText: (t: string) => void; onClose: () => void }) {
+/** Whether this page may open the live camera (an embedding frame can forbid it). */
+function liveCameraAllowed(): boolean {
+  if (!navigator.mediaDevices?.getUserMedia) return false;
+  const pp = (document as unknown as { permissionsPolicy?: { allowsFeature(f: string): boolean }; featurePolicy?: { allowsFeature(f: string): boolean } });
+  const policy = pp.permissionsPolicy ?? pp.featurePolicy;
+  return policy ? policy.allowsFeature("camera") : true;
+}
+
+function QrScanner({ onText, onClose, photoLabel }: { onText: (t: string) => void; onClose: () => void; photoLabel: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -55,7 +63,7 @@ function QrScanner({ onText, onClose }: { onText: (t: string) => void; onClose: 
         };
         void tick();
       } catch {
-        setErr("The camera is not available here. Use “Scan from photo” instead.");
+        setErr("The live camera is not available here. Take a photo of the ticket's QR code instead.");
       }
     })();
     return () => {
@@ -66,7 +74,7 @@ function QrScanner({ onText, onClose }: { onText: (t: string) => void; onClose: 
   }, [onText]);
   return (
     <div className="lx-scan" data-testid="ledger-scanner">
-      {err ? <p className="lx-msg lx-msg--bad" role="alert">{err}</p> : <video ref={video} muted playsInline aria-label="Camera view: point it at the QR code on the ticket" />}
+      {err ? <><p className="lx-msg lx-msg--bad" role="alert">{err}</p>{photoLabel}</> : <video ref={video} muted playsInline aria-label="Camera view: point it at the QR code on the ticket" />}
       <button type="button" className="lx-btn" onClick={onClose}><IconClose aria-hidden="true" /> Close camera</button>
     </div>
   );
@@ -89,7 +97,9 @@ function TicketForm({ defs, today, counters, editing, onDone, startScan }: {
   );
   const drawDef = v.drawDef || (defs[defs.length - 1]?.id ?? "");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [scanning, setScanning] = useState(startScan > 0);
+  const [scanning, setScanning] = useState(startScan > 0 && liveCameraAllowed());
+  const photo = useRef<HTMLInputElement>(null);
+  const takePhoto = () => photo.current?.click();
   const [qrText, setQrText] = useState<string | null>(null);
   const set = (k: keyof EntryInput) => (val: string) => setV((o) => ({ ...o, [k]: val }));
 
@@ -135,16 +145,25 @@ function TicketForm({ defs, today, counters, editing, onDone, startScan }: {
     <form className="lx-form" onSubmit={onSubmit} noValidate data-testid="ledger-form" id="ledger-form">
       {!editing ? (
         <div className="lx-scanbar">
-          <button type="button" className="lx-btn lx-btn--primary" onClick={() => setScanning((s) => !s)} aria-expanded={scanning}>
+          <button type="button" className="lx-btn lx-btn--primary" onClick={() => (liveCameraAllowed() ? setScanning((s) => !s) : takePhoto())} aria-expanded={scanning}>
             <IconCamera aria-hidden="true" /> Scan ticket QR
           </button>
           <label className="lx-btn">
-            Scan from photo
-            <input type="file" accept="image/*" capture="environment" className="visually-hidden" onChange={(e) => { void fromPhoto(e.target.files?.[0]); e.target.value = ""; }} data-testid="ledger-photo" />
+            From gallery
+            <input type="file" accept="image/*" className="visually-hidden" onChange={(e) => { void fromPhoto(e.target.files?.[0]); e.target.value = ""; }} data-testid="ledger-photo" />
           </label>
+          <input ref={photo} type="file" accept="image/*" capture="environment" className="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={(e) => { void fromPhoto(e.target.files?.[0]); e.target.value = ""; }} data-testid="ledger-camera-photo" />
         </div>
       ) : null}
-      {scanning ? <QrScanner onText={applyQr} onClose={() => setScanning(false)} /> : null}
+      {scanning ? (
+        <QrScanner
+          onText={applyQr} onClose={() => setScanning(false)}
+          photoLabel={<button type="button" className="lx-btn lx-btn--primary" onClick={() => { setScanning(false); takePhoto(); }}><IconCamera aria-hidden="true" /> Take a photo</button>}
+        />
+      ) : null}
+      {startScan > 0 && !editing && !scanning && !qrText && !liveCameraAllowed() ? (
+        <p className="lx-note">Tap <b>Scan ticket QR</b> to take a photo of the QR code on your ticket.</p>
+      ) : null}
       {qrText ? <p className="lx-qrraw ledger-qrraw">From the QR code: <code>{qrText.slice(0, 160)}</code></p> : null}
       <div className="lx-form__grid">
         <label className="lx-field"><span>Draw date</span>

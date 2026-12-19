@@ -21,13 +21,14 @@
   display: grid;
   gap: 14px;
   padding: 16px;
-  margin: 0 calc(var(--s-4) * -1);
+  margin: 0;
   border-radius: 26px;
   background: var(--lx-bg);
   color: var(--lx-ink);
   font-family: var(--font-ui);
 }
-@media (min-width: 720px) { .lx { margin: 0; padding: 22px; } }
+@media (max-width: 420px) { .lx { padding: 14px 12px; border-radius: 22px; } }
+@media (min-width: 720px) { .lx { padding: 22px; } }
 .lx * { box-sizing: border-box; }
 .lx :focus-visible { outline: 2px solid var(--lx-violet); outline-offset: 2px; }
 .lx h1, .lx h2, .lx h3 { color: var(--lx-ink); margin: 0; font-family: var(--font-display); }

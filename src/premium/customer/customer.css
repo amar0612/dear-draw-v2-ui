@@ -105,3 +105,8 @@
 .lx .cx-nav__link.active { color: #fff; }
 .lx-vbars { padding-top: 20px; }
 .cx .lx-grid--2 { align-items: start; }
+.lx { max-width: 100%; min-width: 0; }
+.cx-top { min-width: 0; }
+.cx-nav { min-width: 0; }
+.cx-nav__link { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 400px) { .cx-nav__link { padding: 0 8px; gap: 5px; font-size: 13px; } }
