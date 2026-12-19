@@ -21,7 +21,7 @@ All gates run on pull requests and on pushes to `develop` and `main`. Actions ar
 |---|---|---|---|
 | Type checking | `tsc -b` strict | — | — |
 | Lint | ESLint (typescript-eslint strict, react-hooks, jsx-a11y), zero warnings; layer import rules (`no-restricted-imports`) | Full layer rules with dependency-cruiser | — |
-| Unit and contract tests | Vitest | Contract tests become mandatory with the contracts PR | Coverage thresholds (≥ 90 % lines on `contracts/`, `src/adapters/`, `src/services/`) |
+| Unit and contract tests | Vitest | Contract tests run in `npm test` since the contracts PR; `npm run api:check` fails CI if the generated types are stale | Coverage thresholds (≥ 90 % lines on `contracts/`, `src/adapters/`, `src/services/`) |
 | Secret scanning | gitleaks on the repository history and the built `dist/`, plus a deny-list check (Supabase SDK, `service_role`, `sb_secret_`, JWT-shaped strings) | — | — |
 | End-to-end | Playwright, Chromium, 360 × 640 viewport, smoke journeys | Journeys for results and shells; axe accessibility scans | Tablet and desktop viewports, CPU and network throttling profiles, real-device runs |
 | Service-worker cache test | — (no service worker yet) | Required in the same PR that enables the PWA | — |

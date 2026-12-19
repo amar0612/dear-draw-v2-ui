@@ -16,9 +16,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "api:types": "openapi-typescript contracts/openapi-v1.json -o contracts/generated/schema.ts",
+    "api:check": "node scripts/check-api-types.mjs",
     "secrets:denylist": "node scripts/check-denylist.mjs",
     "bundle:report": "node scripts/report-bundle.mjs",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run secrets:denylist && npm run bundle:report"
+    "verify": "npm run api:check && npm run typecheck && npm run lint && npm test && npm run build && npm run secrets:denylist && npm run bundle:report"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "5.3.1",
@@ -29,7 +31,8 @@
     "lucide-react": "1.94.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-i18next": "18.0.3"
+    "react-i18next": "18.0.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
@@ -42,11 +45,13 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "ajv": "8.20.0",
     "eslint": "9.39.5",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "jsdom": "27.4.0",
+    "openapi-typescript": "7.13.0",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0",
     "vite": "8.4.4",

@@ -91,6 +91,7 @@ The backend carries provenance in three fields: `draw.state`, `result.verificati
 - **Downgrade only.** Frontend logic may lower a status, never raise one, and never assigns `OFFICIAL_VERIFIED`.
 - **Precedence (weakest wins)** for anything combining inputs: `UNKNOWN` → `QUARANTINED` → `MOCK_FIXTURE` → `SIMULATION_UNVALIDATED` → `PROVISIONAL` → `OFFICIAL_VERIFIED`. Frontend-derived content is capped at `PROVISIONAL` and labelled "Derived".
 - **Version > 1** means corroborated or corrected; it is shown as information, not as an error.
+- **Synthetic data is never current.** Mock fixtures are dated at a fixed synthetic "today" (14 December 2026). Data from `MockAdapter` is never labelled "Today", "Yesterday", "Latest", "Live" or "Updated …", and never gets a freshness stamp. Its date is always shown absolute, as "Mock fixture dated …". Only API data may be described relative to the real date in the draw's time zone (`src/domain/drawDay.ts`: `describeDrawDay`, `mayPresentAsCurrent`).
 - **Customer acceptance of provisional results (OD14)** is a later ticket feature. It will be stored in the customer's own records, labelled distinctly, and will never change the platform status shown here.
 
 ## 5. Experiences and navigation
