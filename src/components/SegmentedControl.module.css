@@ -1,0 +1,26 @@
+.group { border: 0; margin: 0; padding: 0; min-width: 0; }
+.legend { font-size: var(--fs-sm); font-weight: 600; margin-bottom: var(--space-2); padding: 0; }
+.options {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--surface-elevated);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+.option { flex: 1 1 0; position: relative; display: flex; }
+.option input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.option span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--touch-target) - 2 * var(--space-1));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.option input:checked + span { background: var(--surface-panel); color: var(--text-primary); box-shadow: var(--shadow-1); }
+.option input:focus-visible + span { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
