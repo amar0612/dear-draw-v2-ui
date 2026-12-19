@@ -1,115 +1,135 @@
 # Frontend Architecture — Dear Draw V2 UI
 
-## 1. Architectural Principles
+Reconciled with the owner decisions of 14 December 2026 and the FE0 approval of 19 December 2026. Where this document and the owner decisions disagree, the owner decisions win.
 
-Dear Draw V2 UI is designed as an independent, contract-driven client application built on **React**, **TypeScript (strict mode)**, and **Vite**, with Progressive Web App (PWA) support. Remaining tooling choices (router, data fetching, styling, PWA plugin, package manager, Node version) are **OPEN (D3)**.
+## 1. Principles
 
-- **Backend as Single Source of Truth:** The backend (`amar0612/dear-draw-v2`) owns business rules, lottery draw authority, authentication, authorization/RBAC, and cryptographic verification results.
-- **Fail-Safe Client Posture:** The frontend renders server-provided state and clearly labels simulated, provisional, unvalidated, or quarantined data.
-- **Phased Execution:** Implementation proceeds strictly by approved phases without skipping ahead or bundling unapproved modules.
+- **One shared application, two experiences.** A single React 19 + TypeScript (strict) + Vite application with one build, one design system, one data layer and one router. Customer and Retailer are two *experiences* inside it, each with its own shell, navigation and lazily loaded route modules. They are not two applications (FE0 approval, item 6). The Admin application is separate and not part of this repository's FE0 scope (product A, J).
+- **Mode is navigation, not permission.** Switching between Customer and Retailer changes navigation and working context only. It never changes data ownership or permissions; the server decides capabilities (acceptance criteria, product-wide).
+- **Backend is the single source of truth** for results, verification, schedules, capabilities, stock, rewards, subscriptions and retention. The UI renders server state and labels anything that is not authoritative.
+- **Fail-safe client.** Missing, malformed or unknown data is shown as unknown, never as verified. With no configured API host the app shows an error state; it never falls back silently to synthetic data.
+- **Mobile-first Android performance.** The baseline device is a 360 px wide budget Android phone on a slow network (FE0 approval, item 7). Larger layouts are progressive enhancements. Budgets: `docs/DESIGN_SYSTEM.md` §9.
+- **Phased delivery.** Features not approved for the current milestone are not implemented; their seams are documented (§7).
 
-## 2. Layered Architecture
+## 2. Tooling (D3, approved 19 December 2026)
 
-1. **Contracts & Runtime Schemas (`contracts/`):**
-   - Static TypeScript types generated from the backend OpenAPI specification (`openapi-typescript`) live in `contracts/generated/`. Files in this directory are generated output and are never edited by hand.
-   - Separate, hand-written runtime validation schemas built with **Zod** live in `contracts/schemas/` and validate data at adapter boundaries.
-2. **Mock Fixtures (`mocks/`):**
-   - `mocks/` is the single canonical location for mock fixtures. Every record in it carries `MOCK_FIXTURE` (§4). Fixtures are consumed only by `MockAdapter` and by tests; no other application code imports them directly.
-3. **Adapters (`src/adapters/`):**
-   - Implement uniform adapter interfaces for both mock data (`MockAdapter`) and future live HTTP communication (`HttpAdapter`).
-   - Normalize or reject malformed data safely without elevating unverified records.
-4. **Services (`src/services/`):**
-   - Provide domain-level service methods consumed by feature hooks, decoupling UI components from transport or fixture details.
-5. **Features (`src/features/`):**
-   - Own feature screens, feature-specific components, hooks, view models, and local feature state (see §3).
-   - Manage query lifecycle (`loading`, `empty`, `error`, `success`), URL/filter state, and local UI state within each feature.
-   - Never decide authentication or authorization client-side.
-6. **Pages, Layouts & Shared Components (`src/pages/`, `src/layouts/`, `src/components/`):**
-   - `src/pages/` composes routes, `src/layouts/` provides layout shells, and `src/components/` provides shared primitives (including provenance badges). Together they enforce responsive and accessible behavior and render data with explicit provenance indicators.
+| Concern | Choice |
+|---|---|
+| Runtime / package manager | Node 22 LTS, npm with committed `package-lock.json` |
+| Framework | React 19, TypeScript strict (`noUncheckedIndexedAccess`), Vite |
+| Routing | React Router (data router), lazy route modules per experience |
+| Server state | TanStack Query; interval and focus refetch as the refresh fallback (no realtime contract exists) |
+| Styling | CSS custom properties for design tokens + CSS Modules per component; no runtime CSS-in-JS, no utility framework |
+| Runtime validation | Zod in `contracts/schemas/` |
+| PWA | `vite-plugin-pwa` (Workbox), prompt-to-update, app-shell precache only; enabled only together with the service-worker cache test (`docs/TESTING.md`) |
+| Internationalisation | `react-i18next`; every UI string through it; English catalogue in FE0; Hindi and Bengali later |
+| Icons | `lucide-react` line icons |
 
-## 3. Route vs. Feature Ownership
+## 3. Layers and folders
 
-To prevent duplicate ownership and tangled dependencies:
+```text
+contracts/
+  openapi-v1.json        vendored public API contract (pinned commit and sha256 in contracts/README.md)
+  generated/             openapi-typescript output; never edited by hand
+  schemas/               Zod runtime schemas mirroring the contract
+mocks/                   synthetic fixtures and their generator; every record MOCK_FIXTURE
+src/
+  app/                   entry, providers, router, theme and i18n bootstrap
+  adapters/              ports and their implementations (MockAdapter, HttpAdapter, UnconfiguredAdapter)
+  services/              domain-level functions used by features
+  features/              one folder per feature (results, discover, tickets, insights, alerts, profile,
+                         retailer-home, retailer-shops, retailer-stock, retailer-accounts, retailer-profile)
+  layouts/               CustomerShell, RetailerShell, navigation, mode switch, branch selector
+  pages/                 route composition only
+  components/            design-system primitives, status badges, screen-state components
+  i18n/                  i18n setup, catalogues, formatters (INR, IST, dates)
+  styles/                tokens, base styles, fonts
+test/scenarios/          isolated non-mock status scenarios (never shipped)
+e2e/                     Playwright tests
+```
 
-- **`src/pages/` (Route Composition Only):**
-  - Maps routes to feature screens, reads route/query parameters, attaches layouts and error/async boundaries, and passes props/params into feature components or hooks.
-  - Must **not** contain raw data-fetching logic, complex domain calculations, or large multi-step domain state machines.
-- **`src/features/` (Feature Ownership):**
-  - Owns feature-specific components, hooks, view models, and local feature state for each module (`auth`, `cinematic-intro`, `dashboard`, `explorer`, `research-lab`, `ecosystem`, `operations`).
-  - **No cross-feature imports:** One feature must never import internal components, hooks, or state directly from another feature. Shared primitives live in `src/components/`; layout shells live in `src/layouts/`; shared contracts live in `contracts/`.
+Dependency direction: `pages → features → services → adapters → contracts`. `layouts` and `components` may be used by `pages` and `features`. Rules:
 
-## 4. Canonical Provenance Taxonomy
+- `src/pages/` maps routes to feature screens, reads params, attaches layouts and boundaries. No data fetching or domain logic.
+- `src/features/` owns screens, hooks, view models and local state. **No cross-feature imports**; shared pieces move to `components/`, `services/` or `layouts/`.
+- Only `src/adapters/` reads `mocks/` or performs network requests. Only `src/services/` imports adapters.
+- Production code never imports `test/scenarios/`.
 
-Every data record, feed, chart dataset, or result displayed in the UI must carry exactly one of six canonical provenance statuses. No additional statuses may be introduced without an approved documentation change.
+## 4. Canonical provenance taxonomy
+
+Every result or record the UI displays carries exactly one of six statuses. No status may be added without an approved documentation change.
 
 | Status | Meaning |
 | :--- | :--- |
-| `OFFICIAL_VERIFIED` | Backend-supplied official record or backend-computed result with backend-reported verification status. |
-| `PROVISIONAL` | Not final and not authoritative: subject to change and never presented as an official result. Covers exactly three cases: (a) backend-supplied preliminary or unfinalized data; (b) frontend-derived content whose admitted inputs are all `OFFICIAL_VERIFIED` or `PROVISIONAL`; (c) model outputs with backend-reported validation evidence, where no weaker status applies under the mapping rules below. |
-| `MOCK_FIXTURE` | Record from `mocks/` used for development and testing; visibly labelled as simulated and non-official. |
-| `SIMULATION_UNVALIDATED` | Output of a simulation, backtest, or model without backend-reported validation evidence. |
-| `QUARANTINED` | Record held back or flagged in ingestion/operations due to discrepancy, conflict, or validation hold. |
-| `UNKNOWN` | Missing, unrecognized, or unparseable provenance status. **Never treated as verified.** |
+| `OFFICIAL_VERIFIED` | Backend-reported verified result. |
+| `PROVISIONAL` | Backend-reported preliminary result, or frontend-derived content (capped here). Shown with the owner-mandated warning "Provisional · Unverified" (OD14). |
+| `MOCK_FIXTURE` | Synthetic fixture from `mocks/`; labelled "Mock fixture"; never presented as a real result. |
+| `SIMULATION_UNVALIDATED` | Model or simulation output without validation evidence. Reserved; no customer-facing feature produces it (OD15). |
+| `QUARANTINED` | Held back because of a discrepancy or validation hold. |
+| `UNKNOWN` | Missing, unrecognised or unparseable. **Never treated as verified.** |
 
-The backend field name and wire values that carry provenance, and the attribute that carries model validation evidence, are **OPEN (D1)**.
+### 4.1 Mapping from the public API v1 (D1, closed)
 
-### Status Assignment
+The backend carries provenance in three fields: `draw.state`, `result.verification` and `result.provenance` (version, level, sources). The adapter maps them once:
 
-| Status | Backend may supply | Frontend boundary logic (`src/adapters/`) | Frontend derivation logic (`src/services/`, `src/features/`) |
-| :--- | :--- | :--- | :--- |
-| `OFFICIAL_VERIFIED` | Yes | Passes through backend value only | **Never assigns** |
-| `PROVISIONAL` | Yes | Assigns for validated model outputs (case c), only where no weaker status applies | Assigns for derived content (case b) |
-| `MOCK_FIXTURE` | No; if received via `HttpAdapter`, mapped to `UNKNOWN` | `MockAdapter` passes through the value in `mocks/` records only | Never assigns |
-| `SIMULATION_UNVALIDATED` | Yes | Assigns for model/simulation outputs lacking validation evidence | Propagates only, via precedence |
-| `QUARANTINED` | Yes | Passes through backend value only | Propagates only, in audit views |
-| `UNKNOWN` | Treated as `UNKNOWN` if sent | Assigns for missing, unrecognized, or unparseable values | Propagates only, via precedence |
+| Backend | UI status | Shown |
+|---|---|---|
+| `state = published`, `verification = verified` | `OFFICIAL_VERIFIED` | Numbers, "Verified", provenance |
+| `state = published`, `verification = provisional` | `PROVISIONAL` | Numbers, "Provisional · Unverified", provenance |
+| `state = under_review` or `withheld` | `QUARANTINED` (draw-level) | **No numbers** (the API sends none); "Being checked". No numbers from any earlier response or cache |
+| `state = pending`, `missing`, `cancelled` | no result | State only |
+| any unrecognised or invalid value | `UNKNOWN` | Unknown-status indicator, no verified styling |
+| anything served by `MockAdapter` | `MOCK_FIXTURE` | "Mock fixture" badge; a secondary note "simulates: Verified / Provisional" so reviewers can see the state flows (FE0 approval, item 4) |
 
-- **Downgrade only:** Frontend logic may lower a status but never raise one, and never assigns `OFFICIAL_VERIFIED`.
-- **Mock isolation:** `MockAdapter` rejects any `mocks/` record whose status is not `MOCK_FIXTURE`. `HttpAdapter` never emits `MOCK_FIXTURE`.
+`HttpAdapter` never emits `MOCK_FIXTURE`; a `MOCK_FIXTURE` value arriving over HTTP maps to `UNKNOWN`. `MockAdapter` rejects fixtures that are not marked `MOCK_FIXTURE`.
 
-### Verification & Mock-Data Safety Rules
+### 4.2 Rules
 
-- **No Client-Side Official Verification:** The frontend must never independently calculate or declare official result verification. It only renders backend-supplied verification status and metadata.
-- **Explicit Mock Identification:** Every record in `mocks/` carries `MOCK_FIXTURE` and no other status, and the UI must never present mock or simulated results as official lottery results. Presentation of other statuses is tested only through isolated test scenarios (`docs/TESTING.md` §1.1).
-- **Fail-Closed Unknown Handling:** Any `UNKNOWN` or unrecognized status defaults to non-verified treatment and surfaces a clear status indicator.
+- **No client-side verification.** The frontend never computes, infers or declares results or verification. It uses `tiers` as given.
+- **Downgrade only.** Frontend logic may lower a status, never raise one, and never assigns `OFFICIAL_VERIFIED`.
+- **Precedence (weakest wins)** for anything combining inputs: `UNKNOWN` → `QUARANTINED` → `MOCK_FIXTURE` → `SIMULATION_UNVALIDATED` → `PROVISIONAL` → `OFFICIAL_VERIFIED`. Frontend-derived content is capped at `PROVISIONAL` and labelled "Derived".
+- **Version > 1** means corroborated or corrected; it is shown as information, not as an error.
+- **Customer acceptance of provisional results (OD14)** is a later ticket feature. It will be stored in the customer's own records, labelled distinctly, and will never change the platform status shown here.
 
-### Quarantine Handling
+## 5. Experiences and navigation
 
-- **Ordinary views** (Dashboard, Results Explorer, Research Lab) exclude `QUARANTINED` records by default: they are not presented as results, not shown in ordinary record lists, and not admitted into statistics or derived content. Each affected view visibly discloses that quarantined records are excluded.
-- **Audit views** are the views of the Operations interface and any view explicitly designated as an audit view by an approved documentation change. In audit views:
-  - Quarantined records are shown individually with the `QUARANTINED` status.
-  - Any aggregate that includes quarantined records carries `QUARANTINED` by precedence.
-  - The view is strictly read-only: no approval, promotion, retry, or conflict-resolution controls.
-  - The view is entered explicitly and is never a default view; access is governed by backend authorization, not decided by the frontend.
-  - Audit data is Operations data and is never cached (§5).
+| Experience | Tabs (approved, product B) | FE0 content |
+|---|---|---|
+| Customer (default) | Discover · My Tickets · Insights · Alerts · Profile | My Tickets contains the **Results** section (FE0 approval, item 3): latest results, draw pages, history. Profile contains theme, text size and "How results work". Everything else: "not available yet" |
+| Retailer | Home · My Shops · Stock · Accounts · Profile | Shell, branch selector (disabled), "not available yet" screens |
 
-### Provenance Mapping for Derived Content
+- Phones: bottom tab bar. Tablets: navigation rail. Desktop: sidebar. Same routes and permissions at every size.
+- Result deep links: `/results/:definitionId`, `/draws/:drawId` (inside the Customer experience).
+- Retailer routes live under `/retailer/*` and are lazy-loaded: customer-only users never download retailer code.
+- The mode switch (header and Profile) appears only when the session reports the retailer capability. FE0 has no sign-in: production builds use an anonymous session, so the Retailer experience shows "not available". A labelled development/test mock session grants the capability for review.
+- Search is inside Discover, not a tab. No ads in FE0 (OD16 comes with billing).
 
-These rules map derived content onto the six existing statuses; they do not add statuses.
+## 6. PWA caching boundaries
 
-- **Precedence (weakest wins):** Content combining admitted inputs with different statuses carries the first status present in this order: `UNKNOWN` → `QUARANTINED` → `MOCK_FIXTURE` → `SIMULATION_UNVALIDATED` → `PROVISIONAL` → `OFFICIAL_VERIFIED`.
-- **Frontend-derived content cap:** Content computed by the frontend takes the precedence result of its admitted inputs; if that result is `OFFICIAL_VERIFIED`, it is capped at `PROVISIONAL` and labelled "Derived". Frontend-derived content therefore never carries `OFFICIAL_VERIFIED`.
-- **Historical descriptive statistics:** A backend-computed statistic carries its backend-supplied status, which may be `OFFICIAL_VERIFIED`. A frontend-computed statistic follows the frontend-derived content cap. Where statistics are computed is **OPEN (D12)**.
-- **Exploratory hypotheses** follow the same rules as the data they display, are always labelled as exploratory, and never raise a status.
-- **Model and simulation outputs never carry `OFFICIAL_VERIFIED`.** A model output carries the weakest, by precedence, of: its backend-supplied status; the provenance of its inputs, where reported; and its validation ceiling (`PROVISIONAL` with backend-reported validation evidence, `SIMULATION_UNVALIDATED` without). Validation evidence can qualify an output for `PROVISIONAL` but never elevates input provenance; for example, a validated model run on `MOCK_FIXTURE` inputs carries `MOCK_FIXTURE`. Validation evidence is displayed separately from the provenance status and is never itself a status. Until **D1** is resolved, every model output carries `SIMULATION_UNVALIDATED` or a weaker applicable status.
+- Precache only static application-shell assets (HTML, JS, CSS, manifest, icons, fonts).
+- Never cache: API responses (results included: a draw moving to `under_review` or `withheld` must not show earlier numbers), authenticated responses, private user data, tokens, cookies, auth state.
+- The service worker is enabled only in the same PR as the automated service-worker cache test.
+- Authentication transport is **OPEN (D7)** and affects these rules once sign-in exists.
 
-## 5. PWA Caching Boundaries
+## 7. Extension seams (designed, not implemented in FE0)
 
-- **Initial Precache Scope:** Initial PWA caching is restricted strictly to **static application shell assets** (such as the app shell HTML, compiled JS/CSS bundles, manifest, and static icons/assets).
-- **Strict Non-Caching Rules:** The service worker must **never** cache:
-  - Authenticated API responses
-  - Private user data or profile/account details
-  - Session tokens, cookies, or auth state
-  - Operations data (`/operations` or pipeline/quarantine/conflict payloads)
-- The authentication transport (cookie or bearer token), which affects these rules and `HttpAdapter`, is **OPEN (D7)**.
+FE0 approval, item 8: later features must plug in without restructuring. Each future capability is a feature folder, a service and an adapter port, wired through the same layers.
 
-## 6. Research Lab Analytical Boundaries
+| Future capability | Seam prepared in FE0 | Not done in FE0 |
+|---|---|---|
+| Sign-in and sessions | `SessionPort` with `capabilities` (`customer`, `retailer`); FE0 implementations: anonymous, and a labelled mock for development and tests | Any sign-in screen, token, cookie, Supabase SDK, `openapi-app-v1.json` |
+| Ticket management | `features/tickets` placeholder in My Tickets; screen-state components for pending sync, validation failure, deleted/expired | Ticket entry, scanning, OCR, storage, matching, acceptance |
+| Discovery | `features/discover` placeholder; permission-explainer pattern for location | Maps, geolocation, search, retailer data |
+| Retailer operations | Retailer shell, branch context slot, `SyncStatusChip` and `FreshnessStamp` components | Boards, stock, accounts, enquiries, devices |
+| Notifications | Alerts tab placeholder | Push, preferences |
+| Subscriptions and ads | none (entitlements come from the server later) | Plans, prices, payments, ads |
 
-Research Lab views must explicitly separate four categories of analytical content (provenance mapping for each is defined in §4):
+Rules for later work: capabilities and entitlements come from the server; offline actions carry unique ids and explicit Pending Sync / Syncing / Synced / Failed / Conflict states; unsynced edits are never shown as published; providers (maps, push, OTP, payments, calls) stay behind interfaces (OD7).
 
-1. **Historical Descriptive Statistics:** Summarizing past observed draw data (e.g., historical counts, gaps, distributions) without claiming future certainty.
-2. **Exploratory Hypotheses:** Conceptual or pattern explorations (e.g., Jodi analysis, anchor and bridge theories, carrying and starving number analysis) framed as exploratory ideas to test, not proven laws.
-3. **Unvalidated Simulations:** Historical backtests or exploratory models lacking independent or prospective statistical validation; clearly tagged as `SIMULATION_UNVALIDATED`.
-4. **Independently Validated Models:** Models with backend-reported validation evidence; their outputs may qualify for `PROVISIONAL` but never rise above the weakest applicable input status, and the evidence is displayed separately from provenance (§4).
+## 8. Removed from earlier drafts
 
-**Epistemic Guardrail:** The UI must never imply guaranteed lottery prediction or a proven statistical advantage without prospective statistical evidence.
+The Phase 1 documents described a Research Lab, a Cinematic Introduction, a Global Ecosystem module and an Operations interface. Following the owner decisions:
+
+- **Research Lab:** removed from the customer application. Research stays internal (OD15); customer analytics use verified history only, and any customer-facing research needs a separate product decision.
+- **Operations interface:** moves to the separate Admin application (product A, J; implementation plan FE8).
+- **Cinematic Introduction and Global Ecosystem:** not in the approved product; not planned.
