@@ -71,7 +71,10 @@ Draw states without numbers: `pending` "Awaiting result" (`Hourglass`, `--info-l
 - **Primitives:** Button (primary, secondary, tertiary), IconButton, Card, Segmented control, Banner, Badge, Skeleton. List, responsive Table, Tabs, Sheet/Dialog with focus trap and Toast are built in the PR that first needs them, to the same rules.
 - **Domain badges:** ProvenanceBadge, DrawStateBadge, VerificationLevel, FreshnessStamp, SyncStatusChip (the last two are built for later features and are not shown with invented data).
 - **Screen-state components** for the application screen-state contract: loading, populated, empty, offline/cached, stale, pending sync, permission denied, validation failure, server failure with retry, restricted/read-only, deleted/expired.
-- **Layouts:** CustomerShell, RetailerShell, responsive navigation (bottom bar / rail / sidebar), mode switch, branch selector, mock banner, service status.
+- **Layouts (shells PR):** one `AppShell` frame for both experiences.
+  - **Navigation:** a bottom tab bar under 600 px, a 5.5 rem rail from 600 px, and a 15 rem sidebar from 1024 px. Items and routes are the same at every size. Tab targets are at least 48 px. The active tab is marked by weight and an indicator bar as well as colour, and by `aria-current`.
+  - **Also in the frame:** a skip link, mode switch, disabled branch selector, the Synthetic data banner, mock-session label and service-status notice.
+  - **Segmented controls** wrap instead of overflowing at very large text.
 - A development-only gallery route shows every component in both themes. It is excluded from production builds.
 
 ## 6. Motion
@@ -107,6 +110,7 @@ Baseline: 360 × 640 px viewport, budget Android phone, slow network (FE0 approv
 - No images on the critical path except the small brand mark and icons.
 - Slow networks: skeletons instead of spinners for content; requests time out and show a retry state; cached data is always labelled as cached.
 - Budgets become CI gates incrementally (`docs/TESTING.md` §2).
+- **Measured after the shells PR:** initial JS is 145 KB gzipped. The biggest parts are React DOM, React Router (data router), i18next, TanStack Query and Zod (`zod/mini`); the Retailer chunk is 1.4 KB. React Router's declarative mode would bring this to about 132 KB, but D3 chose the data router, so it is unchanged unless the owner decides otherwise.
 
 ## 10. Charts
 

@@ -1,39 +1,50 @@
-import { lazy, Suspense } from "react";
-import { I18nextProvider, useTranslation } from "react-i18next";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { lazy, Suspense, useState } from "react";
+import { I18nextProvider } from "react-i18next";
+import { createBrowserRouter, createMemoryRouter, RouterProvider } from "react-router";
 import { i18n } from "../i18n";
-import { BrandMark } from "../components/BrandMark";
+import { createServices, type Services } from "../services";
+import { ServicesProvider } from "../services/react";
+import { readAppConfig } from "./config";
 import { PreferencesProvider } from "./preferences";
-import styles from "./App.module.css";
+import { routes } from "./routes";
 
 // Development-only gallery. In production builds import.meta.env.DEV is false,
 // so this branch and the gallery chunk are removed entirely.
 const Gallery = import.meta.env.DEV ? lazy(() => import("../dev/Gallery")) : null;
 
-/**
- * FE0 entry. The data layer and the Customer and Retailer shells arrive in
- * later FE0 pull requests (docs/FE0_PLAN.md). The header shows the official
- * Split D mark (D13) beside the visible name.
- */
-function Placeholder() {
-  const { t } = useTranslation();
-  return (
-    <div className={styles.app}>
-      <header className={styles.header}>
-        <p className={styles.wordmark}>
-          <BrandMark size={28} className={styles.mark} />
-          <span>{t("app.name")}</span>
-        </p>
-      </header>
-      <main className={styles.main}>
-        <h1>{t("app.name")}</h1>
-        <p>This build is a development scaffold. No results or other data are shown yet.</p>
-      </main>
-    </div>
-  );
+function servicesFromEnvironment(): Services {
+  let storage: Storage | undefined;
+  try {
+    storage = window.sessionStorage;
+  } catch {
+    storage = undefined;
+  }
+  const config = readAppConfig(import.meta.env, window.location.search, storage);
+  return createServices(config.runtime, config.session);
 }
 
-export function App() {
-  const showGallery = Gallery !== null && typeof window !== "undefined" && window.location.pathname === "/_gallery";
+function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      // In memory only (docs/API_INTEGRATION.md §6). Interval and focus refetch are the refresh fallback.
+      queries: { retry: 1, staleTime: 60_000, refetchOnWindowFocus: true }
+    }
+  });
+}
+
+export interface AppProps {
+  /** Tests: inject services instead of reading the environment. */
+  readonly services?: Services;
+  /** Tests: render at this path with an in-memory router. */
+  readonly initialPath?: string;
+}
+
+export function App({ services: injected, initialPath }: AppProps = {}) {
+  const [services] = useState(() => injected ?? servicesFromEnvironment());
+  const [queryClient] = useState(createQueryClient);
+  const [router] = useState(() => (initialPath === undefined ? createBrowserRouter(routes) : createMemoryRouter(routes, { initialEntries: [initialPath] })));
+  const showGallery = Gallery !== null && initialPath === undefined && window.location.pathname === "/_gallery";
   return (
     <I18nextProvider i18n={i18n}>
       <PreferencesProvider>
@@ -42,7 +53,11 @@ export function App() {
             <Gallery />
           </Suspense>
         ) : (
-          <Placeholder />
+          <QueryClientProvider client={queryClient}>
+            <ServicesProvider services={services}>
+              <RouterProvider router={router} />
+            </ServicesProvider>
+          </QueryClientProvider>
         )}
       </PreferencesProvider>
     </I18nextProvider>

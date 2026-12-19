@@ -11,12 +11,12 @@ export default defineConfig({
     baseURL: "http://localhost:4173",
     trace: "off"
   },
-  webServer: {
-    command: "npm run preview",
-    url: "http://localhost:4173",
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000
-  },
+  // 4173: the production build. 4174: the review build (npm run build:review),
+  // which differs only in allowing the labelled mock retailer session.
+  webServer: [
+    { command: "npm run preview", url: "http://localhost:4173", reuseExistingServer: !process.env.CI, timeout: 60_000 },
+    { command: "npm run preview:review", url: "http://localhost:4174", reuseExistingServer: !process.env.CI, timeout: 60_000 }
+  ],
   projects: [
     {
       name: "phone-360",

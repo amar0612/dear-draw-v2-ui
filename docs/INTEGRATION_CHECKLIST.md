@@ -36,3 +36,10 @@ Use before merging each FE0 pull request, and before any later integration with 
 - [ ] The service worker, if enabled, precaches the app shell only and never caches API responses or private data.
 - [ ] No Supabase SDK, database access, service-role key or backend secret in the repository or the build.
 - [ ] All CI gates active for the current stage (`docs/TESTING.md` §2) pass.
+
+## 5. Deployment safeguards (before any deployment)
+
+No deployment exists in FE0. These must hold in the deployment pipeline before the first one (security review of PR #9, 19 December 2026):
+
+- [ ] **Production builds reject review settings.** The deployed artefact comes from `npm run build` (Vite mode `production`), never from `npm run build:review`, `--mode review` or `dist-review/`. The pipeline fails if the build environment sets `VITE_MOCK_SESSION=enabled`, or if the built settings (`import.meta.env`) contain `VITE_MOCK_SESSION` or a `MODE` other than `production`. Without this, `?session=mock-retailer` could grant the labelled mock retailer session in a deployed build.
+- [ ] **Production sets the data source explicitly.** The pipeline sets `VITE_DATA_MODE=api` and an approved `VITE_API_BASE_URL` (https, agreed with the backend owner together with its CORS origin; backend `PUBLIC_API.md` §8). It fails if either is missing. The default mode is `mock`, so a build without them would serve labelled synthetic fixtures; with `api` and no valid host, the app fails closed and shows no data.
