@@ -1,0 +1,14 @@
+.numeral {
+  display: inline-block;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  color: var(--highlight);
+  text-shadow: 0 0 28px var(--glow-numeral);
+  overflow-wrap: anywhere;
+}
+.lg { font-size: var(--fs-numeral); }
+.md { font-size: var(--fs-2xl); }

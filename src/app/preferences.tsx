@@ -14,7 +14,8 @@ export interface Preferences {
   motion: MotionPreference;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { theme: "system", textScale: "1", motion: "system" };
+/** Dark ("night") is the default look (D14); Light and System stay available in Profile. */
+export const DEFAULT_PREFERENCES: Preferences = { theme: "dark", textScale: "1", motion: "system" };
 export const PREFERENCES_KEY = "dd.preferences.v1";
 
 const THEMES: readonly ThemePreference[] = ["system", "light", "dark"];
@@ -47,6 +48,9 @@ export function applyPreferences(p: Preferences, root: HTMLElement = document.do
   if (p.motion === "system") delete root.dataset.motion;
   else root.dataset.motion = p.motion;
   root.style.setProperty("--text-scale", p.textScale);
+  // Keep the browser's status-bar colour in step with the canvas.
+  const canvas = getComputedStyle(root).getPropertyValue("--surface-canvas").trim();
+  root.ownerDocument.querySelector('meta[name="theme-color"]')?.setAttribute("content", canvas || "#070b14");
 }
 
 function safeStorage(): Storage | undefined {

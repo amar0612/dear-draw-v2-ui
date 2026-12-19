@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Banner } from "../components/Banner";
 import { Button, IconButton } from "../components/Button";
 import { Card } from "../components/Card";
+import { Numeral } from "../components/Numeral";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { DrawStateBadge } from "../components/status/DrawStateBadge";
 import { FreshnessStamp } from "../components/status/FreshnessStamp";
@@ -28,7 +29,7 @@ import styles from "./Gallery.module.css";
 
 const TOKENS = [
   "surface-canvas", "surface-panel", "surface-elevated", "border-subtle", "border-strong", "text-primary", "text-secondary", "text-muted",
-  "action-primary", "info-live", "status-verified", "status-warning", "status-quarantined", "status-error", "status-unknown", "focus-ring"
+  "action-primary", "info-live", "highlight", "status-verified", "status-warning", "status-quarantined", "status-error", "status-unknown", "focus-ring"
 ];
 
 /**
@@ -82,6 +83,21 @@ export default function Gallery() {
         <p className={styles.sample}>Dear Draw · डियर ड्र · ডিয়ার ড্র · ₹12,34,567</p>
         <p className={`${styles.sample} mono`}>0123456789 · ABCDEFGH</p>
         <p className={styles.note}>Script samples show font coverage only; they are not translations.</p>
+      </section>
+
+      <section className={styles.section} aria-labelledby="g-night">
+        <h2 id="g-night" className={styles.h2}>Night style: cards, labels, numerals</h2>
+        <Card variant="hud">
+          <p className="eyebrow">Section label</p>
+          <p className={styles.sample}>Featured card (hud variant)</p>
+          <Numeral value="00X 00000" />
+          <Numeral value="0000" size="md" />
+        </Card>
+        <Card>
+          <p className="eyebrow">Section label</p>
+          <p className={styles.sample}>Everyday card (panel variant)</p>
+        </Card>
+        <p className={styles.note}>Numerals here are placeholder digits, not draw results.</p>
       </section>
 
       <section className={styles.section} aria-labelledby="g-buttons">

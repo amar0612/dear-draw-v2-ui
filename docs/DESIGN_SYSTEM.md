@@ -1,12 +1,13 @@
 # Design System — Dear Draw V2 UI
 
-Reconciled with product requirement H ("Visual and interaction system", approved) and the FE0 decisions of 19 December 2026 (D4, D5, D6). The earlier "dark-first, gold accent" direction is superseded.
+Reconciled with product requirement H ("Visual and interaction system", approved) and the FE0 decisions of 19 December 2026 (D4, D5, D6), as amended the same day by D14 (night look, dark by default) and D15 (gold for winning numbers and highlights only).
 
 ## 1. Direction
 
 Adaptive hybrid visual direction: intelligent, trustworthy, precise, quietly premium (product H). Everyday screens stay clear and calm; richer motion is reserved for meaningful events such as a result being published.
 
-- **Themes (D6, closed):** System, Light and Dark, consistent across Customer and Retailer modes. System follows `prefers-color-scheme`. The choice is stored on the device only.
+- **Themes (D6, D14):** System, Light and Dark, consistent across Customer and Retailer modes. **Dark ("night") is the default** (D14): `index.html` paints dark before the app loads, and Profile offers Light and System. System follows `prefers-color-scheme`. The choice is stored on the device only, and the browser's `theme-color` follows the canvas.
+- **Night style (D14):** ported from the earlier prototype's look. Canvas with two soft glows (live cyan, faint gold) and a 24 px dot grid; top-lit cards; a `hud` card variant with live-colour corner brackets for featured content; mono spaced-capital section labels (`.eyebrow`); large mono winning numbers (`Numeral`). Static gradients only: no fixed backgrounds, blur or looping animation, for low-end phones.
 - **Colour roles (product H):** midnight navy anchor; teal/cyan for live information; amber for pending and attention; green for success; red for errors and discrepancies; neutral surfaces.
 - **Density:** comfortable by default on phones; tables and dense lists only where the data needs them, and they collapse to cards below 600 px.
 
@@ -30,17 +31,18 @@ Values below are the FE0 starting point. Every text/background pair is checked b
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--surface-canvas` | `#f5f7fb` | `#070d1f` | Page background (dark is the midnight navy anchor) |
-| `--surface-panel` | `#ffffff` | `#0e1730` | Cards, lists |
-| `--surface-elevated` | `#eef2f8` | `#16213f` | Sheets, dialogs, active rows |
-| `--border-subtle` | `#d5dce6` | `#26324f` | Hairlines |
-| `--text-primary` | `#0b1530` | `#e8edf7` | Main text |
-| `--text-secondary` | `#3b4762` | `#b0bacd` | Supporting text |
+| `--surface-canvas` | `#f5f7fb` | `#070b14` | Page background (dark is the midnight navy anchor) |
+| `--surface-panel` | `#ffffff` | `#0d1424` | Cards, lists |
+| `--surface-elevated` | `#eef2f8` | `#172238` | Sheets, dialogs, active rows, card top-light |
+| `--border-subtle` | `#d5dce6` | `#1f2b44` | Hairlines |
+| `--text-primary` | `#0b1530` | `#e9eef7` | Main text |
+| `--text-secondary` | `#3b4762` | `#a9b4c8` | Supporting text |
 | `--text-muted` | `#556079` | `#8f9ab0` | Captions, disabled |
-| `--action-primary` | `#0b1e4a` | `#e8edf7` | Primary button fill (navy; inverse in dark) |
+| `--action-primary` | `#0b1e4a` | `#e9eef7` | Primary button fill (navy; inverse in dark) |
 | `--action-on-primary` | `#ffffff` | `#0b1530` | Text on primary buttons |
-| `--info-live` | `#006b78` | `#4fd1db` | Live information (always with a live icon and label) |
-| `--status-verified` | `#17663f` | `#4cd894` | Verified, success, healthy |
+| `--info-live` | `#006b78` | `#62d3e6` | Live information (always with a live icon and label); section labels; hud brackets |
+| `--highlight` | `#7a5710` | `#e3c27a` | Gold: winning numbers and highlights only (D15) |
+| `--status-verified` | `#17663f` | `#5fd7a5` | Verified, success, healthy |
 | `--status-warning` | `#8a4b00` | `#f5b34a` | Provisional, mock fixture, pending, attention |
 | `--status-quarantined` | `#a0153e` | `#f47a96` | Quarantined, being checked, conflict |
 | `--status-error` | `#b3261e` | `#ff8a7a` | System and request errors |
@@ -48,7 +50,8 @@ Values below are the FE0 starting point. Every text/background pair is checked b
 
 Rules:
 
-- **Gold** is not used. It is not an interface colour, so it can never be confused with amber (`--status-warning`), and the chosen brand mark (§8) is single-colour.
+- **Gold (`--highlight`, D15)** marks winning numbers and highlights only. It never marks a button, link or status, and it is a different hue from amber (`--status-warning`), so a highlight never reads as a warning; the provenance badge beside a number always carries its status. The brand mark (§8) stays single-colour. A test checks that no other token shares the gold value.
+- **Non-colour theme values** (`--glow-*`, `--grid-dot`, `--shadow-1`) are decorative and are defined per theme; no text sits on them alone.
 - **Status colours never mark actions.** Primary actions use `--action-primary`; secondary and tertiary actions are outlined and text buttons.
 - **Meaning never relies on colour alone:** every status has its own icon and text label.
 - `--status-unknown` is reserved for `UNKNOWN`. `--status-quarantined` and `--status-error` are separate tokens with different hues.
@@ -68,7 +71,7 @@ Draw states without numbers: `pending` "Awaiting result" (`Hourglass`, `--info-l
 
 ## 5. Components (FE0)
 
-- **Primitives:** Button (primary, secondary, tertiary), IconButton, Card, Segmented control, Banner, Badge, Skeleton. List, responsive Table, Tabs, Sheet/Dialog with focus trap and Toast are built in the PR that first needs them, to the same rules.
+- **Primitives:** Button (primary, secondary, tertiary), IconButton, Card (`panel` default and `hud` variants), Numeral (winning numbers, shown exactly as supplied), the `.eyebrow` section label, Segmented control, Banner, Badge, Skeleton. List, responsive Table, Tabs, Sheet/Dialog with focus trap and Toast are built in the PR that first needs them, to the same rules.
 - **Domain badges:** ProvenanceBadge, DrawStateBadge, VerificationLevel, FreshnessStamp, SyncStatusChip (the last two are built for later features and are not shown with invented data).
 - **Screen-state components** for the application screen-state contract: loading, populated, empty, offline/cached, stale, pending sync, permission denied, validation failure, server failure with retry, restricted/read-only, deleted/expired.
 - **Layouts (shells PR):** one `AppShell` frame for both experiences.

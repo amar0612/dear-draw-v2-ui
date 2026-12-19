@@ -1,21 +1,32 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
 
-test("follows the device's dark preference in the System theme", async ({ browser }) => {
-  const context = await browser.newContext({ colorScheme: "dark", viewport: { width: 360, height: 640 } });
+const DARK = "rgb(7, 11, 20)";
+const LIGHT = "rgb(245, 247, 251)";
+
+async function canvasColour(browser: Browser, device: "light" | "dark", stored?: string): Promise<{ bg: string; meta: string | null }> {
+  const context = await browser.newContext({ colorScheme: device, viewport: { width: 360, height: 640 } });
+  if (stored) await context.addInitScript((v) => { localStorage.setItem("dd.preferences.v1", v); }, stored);
   const page = await context.newPage();
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(7, 13, 31)");
+  const meta = await page.locator('meta[name="theme-color"]').getAttribute("content");
   await context.close();
+  return { bg, meta };
+}
+
+test("defaults to the dark (night) theme even when the device prefers light", async ({ browser }) => {
+  expect(await canvasColour(browser, "light")).toEqual({ bg: DARK, meta: "#070b14" });
 });
 
-test("uses the light theme when the device prefers light", async ({ browser }) => {
-  const context = await browser.newContext({ colorScheme: "light", viewport: { width: 360, height: 640 } });
-  const page = await context.newPage();
-  await page.goto("/");
-  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(245, 247, 251)");
-  await context.close();
+test("the Light theme stays available", async ({ browser }) => {
+  expect(await canvasColour(browser, "dark", JSON.stringify({ theme: "light" }))).toEqual({ bg: LIGHT, meta: "#f5f7fb" });
+});
+
+test("the System theme follows the device", async ({ browser }) => {
+  const system = JSON.stringify({ theme: "system" });
+  expect((await canvasColour(browser, "dark", system)).bg).toBe(DARK);
+  expect((await canvasColour(browser, "light", system)).bg).toBe(LIGHT);
 });
 
 test("an English page downloads no Devanagari or Bengali font", async ({ page }) => {

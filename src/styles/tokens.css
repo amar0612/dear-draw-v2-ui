@@ -1,7 +1,8 @@
 /*
- * Design tokens (docs/DESIGN_SYSTEM.md §3, D5 approved 19 December 2026).
- * Light is the default; dark applies with data-theme="dark", or with the
- * System theme when the device prefers dark. Every text/background pair is
+ * Design tokens (docs/DESIGN_SYSTEM.md §3; D5 approved 19 December 2026,
+ * amended by D14 and D15). Dark ("night") is the default theme: index.html
+ * and the preferences set data-theme="dark" unless the person chooses Light
+ * or System. The :root block is the Light theme; System follows the device. Every text/background pair is
  * checked for WCAG 2.1 AA contrast by src/styles/tokens.test.ts, which reads
  * the blocks between the THEME markers below.
  */
@@ -18,58 +19,76 @@
   --action-primary: #0b1e4a;
   --action-on-primary: #ffffff;
   --info-live: #006b78;
+  --highlight: #7a5710;
   --status-verified: #17663f;
   --status-warning: #8a4b00;
   --status-quarantined: #a0153e;
   --status-error: #b3261e;
   --status-unknown: #4f5a70;
   --focus-ring: #0b5fd6;
+  --glow-live: rgb(0 107 120 / 0.05);
+  --glow-highlight: rgb(122 87 16 / 0.03);
+  --glow-numeral: transparent;
+  --grid-dot: rgb(11 21 48 / 0.05);
+  --shadow-1: 0 1px 2px rgb(11 21 48 / 0.08), 0 2px 8px rgb(11 21 48 / 0.06);
   /* THEME:light:end */
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --surface-canvas: #070d1f;
-    --surface-panel: #0e1730;
-    --surface-elevated: #16213f;
-    --border-subtle: #26324f;
+    --surface-canvas: #070b14;
+    --surface-panel: #0d1424;
+    --surface-elevated: #172238;
+    --border-subtle: #1f2b44;
     --border-strong: #6b7896;
-    --text-primary: #e8edf7;
-    --text-secondary: #b0bacd;
+    --text-primary: #e9eef7;
+    --text-secondary: #a9b4c8;
     --text-muted: #8f9ab0;
-    --action-primary: #e8edf7;
+    --action-primary: #e9eef7;
     --action-on-primary: #0b1530;
-    --info-live: #4fd1db;
-    --status-verified: #4cd894;
+    --info-live: #62d3e6;
+    --highlight: #e3c27a;
+    --status-verified: #5fd7a5;
     --status-warning: #f5b34a;
     --status-quarantined: #f47a96;
     --status-error: #ff8a7a;
     --status-unknown: #a7b1c4;
     --focus-ring: #7cb4ff;
+    --glow-live: rgb(98 211 230 / 0.08);
+    --glow-highlight: rgb(227 194 122 / 0.05);
+    --glow-numeral: rgb(227 194 122 / 0.28);
+    --grid-dot: rgb(148 170 210 / 0.07);
+    --shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 18px 40px -24px rgb(0 0 0 / 0.7);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
   /* THEME:dark:start */
-  --surface-canvas: #070d1f;
-  --surface-panel: #0e1730;
-  --surface-elevated: #16213f;
-  --border-subtle: #26324f;
+  --surface-canvas: #070b14;
+  --surface-panel: #0d1424;
+  --surface-elevated: #172238;
+  --border-subtle: #1f2b44;
   --border-strong: #6b7896;
-  --text-primary: #e8edf7;
-  --text-secondary: #b0bacd;
+  --text-primary: #e9eef7;
+  --text-secondary: #a9b4c8;
   --text-muted: #8f9ab0;
-  --action-primary: #e8edf7;
+  --action-primary: #e9eef7;
   --action-on-primary: #0b1530;
-  --info-live: #4fd1db;
-  --status-verified: #4cd894;
+  --info-live: #62d3e6;
+  --highlight: #e3c27a;
+  --status-verified: #5fd7a5;
   --status-warning: #f5b34a;
   --status-quarantined: #f47a96;
   --status-error: #ff8a7a;
   --status-unknown: #a7b1c4;
   --focus-ring: #7cb4ff;
+  --glow-live: rgb(98 211 230 / 0.08);
+  --glow-highlight: rgb(227 194 122 / 0.05);
+  --glow-numeral: rgb(227 194 122 / 0.28);
+  --grid-dot: rgb(148 170 210 / 0.07);
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 18px 40px -24px rgb(0 0 0 / 0.7);
   /* THEME:dark:end */
   color-scheme: dark;
 }
@@ -84,6 +103,8 @@
   --fs-lg: 1.125rem;
   --fs-xl: 1.375rem;
   --fs-2xl: 1.75rem;
+  /* Winning numbers: grows with the screen and with the text-size setting. */
+  --fs-numeral: clamp(2rem, 1.5rem + 3vw, 3.5rem);
   --lh-tight: 1.25;
   --lh-body: 1.5;
 
@@ -98,7 +119,6 @@
   --radius-md: 0.75rem;
   --radius-lg: 1rem;
   --radius-pill: 999px;
-  --shadow-1: 0 1px 2px rgb(11 21 48 / 0.08), 0 2px 8px rgb(11 21 48 / 0.06);
   --touch-target: 44px;
 
   /* Motion (functional by default; docs/DESIGN_SYSTEM.md §6) */

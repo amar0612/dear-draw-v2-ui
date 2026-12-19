@@ -35,7 +35,7 @@ const themes = {
   dark: block(between("THEME:dark:start", "THEME:dark:end"))
 };
 
-const TEXT = ["text-primary", "text-secondary", "text-muted", "info-live", "status-verified", "status-warning", "status-quarantined", "status-error", "status-unknown"];
+const TEXT = ["text-primary", "text-secondary", "text-muted", "info-live", "highlight", "status-verified", "status-warning", "status-quarantined", "status-error", "status-unknown"];
 const SURFACES = ["surface-canvas", "surface-panel", "surface-elevated"];
 const STATUS = ["info-live", "status-verified", "status-warning", "status-quarantined", "status-error", "status-unknown"];
 
@@ -80,6 +80,13 @@ it("light and dark define the same tokens", () => {
   expect(Object.keys(themes.dark).sort()).toEqual(Object.keys(themes.light).sort());
 });
 
-it("defines no gold interface colour (gold is reserved for the brand mark, D5)", () => {
-  expect(tokensCss.toLowerCase()).not.toMatch(/gold|#d6b46c|#d4b26a/);
+it("uses gold only for the highlight token, never for actions or statuses (D15)", () => {
+  for (const t of Object.values(themes)) {
+    const gold = t.highlight;
+    if (!gold) throw new Error("token --highlight missing");
+    const others = Object.entries(t).filter(([k]) => k !== "highlight").map(([, v]) => v);
+    expect(others).not.toContain(gold);
+    // Distinct from the amber warning colour, so a highlight never reads as a status.
+    expect(gold).not.toBe(t["status-warning"]);
+  }
 });

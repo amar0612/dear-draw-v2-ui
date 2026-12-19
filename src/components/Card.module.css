@@ -1,7 +1,20 @@
+/* A soft top-lit panel (D14). Text sits on panel or elevated, both contrast-tested. */
 .card {
-  background: var(--surface-panel);
+  position: relative;
+  background: linear-gradient(180deg, var(--surface-elevated), var(--surface-panel) 70%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
   box-shadow: var(--shadow-1);
+}
+
+/* Corner brackets in the live colour; decorative only, so drawn with gradients. */
+.hud {
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(var(--info-live), var(--info-live)) top left / 14px 1px no-repeat,
+    linear-gradient(var(--info-live), var(--info-live)) top left / 1px 14px no-repeat,
+    linear-gradient(var(--info-live), var(--info-live)) bottom right / 14px 1px no-repeat,
+    linear-gradient(var(--info-live), var(--info-live)) bottom right / 1px 14px no-repeat,
+    linear-gradient(180deg, var(--surface-elevated), var(--surface-panel) 70%);
 }
