@@ -39,9 +39,11 @@ src/
                          precedence, draw-state copy keys); no I/O, no React
   adapters/              ports and their implementations (MockAdapter, HttpAdapter, UnconfiguredAdapter)
   services/              domain-level functions used by features
-  features/              one folder per feature (results, discover, tickets, insights, alerts, profile,
-                         retailer-home, retailer-shops, retailer-stock, retailer-accounts, retailer-profile)
-  layouts/               CustomerShell, RetailerShell, navigation, mode switch, branch selector
+  features/              one folder per feature. Shells PR: experience (mode switch, branch selector,
+                         capability check, data source), preferences, how-results-work, service-status,
+                         synthetic-data. Later: results, tickets, discover, insights, alerts, retailer-*
+  layouts/               AppShell (shared frame and responsive navigation), CustomerShell, RetailerApp
+                         (lazy Retailer shell and routes), RetailerGate (capability check), Page
   pages/                 route composition only
   components/            design-system primitives, status badges, screen-state components
   i18n/                  i18n setup, catalogues, formatters (INR, IST, dates)
@@ -102,9 +104,10 @@ The backend carries provenance in three fields: `draw.state`, `result.verificati
 | Retailer | Home · My Shops · Stock · Accounts · Profile | Shell, branch selector (disabled), "not available yet" screens |
 
 - Phones: bottom tab bar. Tablets: navigation rail. Desktop: sidebar. Same routes and permissions at every size.
-- Result deep links: `/results/:definitionId`, `/draws/:drawId` (inside the Customer experience).
-- Retailer routes live under `/retailer/*` and are lazy-loaded: customer-only users never download retailer code.
-- The mode switch (header and Profile) appears only when the session reports the retailer capability. FE0 has no sign-in: production builds use an anonymous session, so the Retailer experience shows "not available". A labelled development/test mock session grants the capability for review.
+- `/` opens **Discover**, the customer spec's primary screen. Customer tabs: `/`, `/tickets`, `/insights`, `/alerts`, `/profile`.
+- Result deep links: `/results/:definitionId`, `/draws/:drawId` (inside the Customer experience; added by the results PR).
+- Retailer routes live under `/retailer/*` and are lazy-loaded: customer-only users never download retailer code. `RetailerGate` checks the session's `retailer` capability **before** importing the Retailer chunk; without it, the customer frame shows "Retailer tools are not available".
+- The mode switch (header and Profile) appears only when the session reports the retailer capability. FE0 has no sign-in: production builds use an anonymous session, so the Retailer experience shows "not available". A labelled development/test mock session (`?session=mock-retailer`) grants the capability for review. It works only in development builds and in **review builds** (`npm run build:review`, which sets `VITE_MOCK_SESSION=enabled` via `.env.review`). A production build ignores the parameter, and review builds are never deployed.
 - Search is inside Discover, not a tab. No ads in FE0 (OD16 comes with billing).
 
 ## 6. PWA caching boundaries

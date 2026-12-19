@@ -20,7 +20,7 @@ const notServices = { group: ["**/services", "**/services/**"], message: "Pages 
 const restrict = (...patterns) => ["error", { patterns: [...forbiddenEverywhere, ...patterns] }];
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "playwright-report", "test-results", "contracts/generated", "node_modules"] },
+  { ignores: ["dist", "dist-review", "coverage", "playwright-report", "test-results", "contracts/generated", "node_modules"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.strictTypeChecked],

@@ -39,3 +39,10 @@ Cross-feature imports and the full dependency graph are checked by dependency-cr
 - Data mode comes from `VITE_DATA_MODE` and `VITE_API_BASE_URL` (`.env.example`). The default is mock. `api` without a valid https host fails closed: there is no data at all, never mock data.
 - Mock scenarios: `default`, `empty`, `unavailable`, `error`, `slow`. They are read from `?mock=` once the shells use the services.
 - Fixtures are synthetic and anchored at a fixed mock "today" (14 December 2026). Never edit them to look more complete than the backend registry: the 6 PM draw stays paused with no schedule.
+
+## Shells, review builds and the mock session
+
+- `npm run dev` serves both experiences. Add `?session=mock-retailer` to get the labelled mock retailer session, which the tab remembers. Add `?mock=empty|unavailable|error|slow` for data scenarios.
+- `npm run build` is the production build: it ignores `?session=`.
+- `npm run build:review` writes `dist-review/` with `VITE_MOCK_SESSION=enabled` (`.env.review`), so reviewers and end-to-end tests can open the Retailer shell. **Never deploy a review build.** `npm run preview:review` serves it on port 4174.
+- `npm run e2e` needs both builds. It tests the production build on 4173 and the review build on 4174.

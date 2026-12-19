@@ -23,7 +23,7 @@ All gates run on pull requests and on pushes to `develop` and `main`. Actions ar
 | Lint | ESLint (typescript-eslint strict, react-hooks, jsx-a11y), zero warnings; layer import rules (`no-restricted-imports`) | Full layer rules with dependency-cruiser | — |
 | Unit and contract tests | Vitest | Contract tests run in `npm test` since the contracts PR; `npm run api:check` fails CI if the generated types are stale | Coverage thresholds (≥ 90 % lines on `contracts/`, `src/adapters/`, `src/services/`) |
 | Secret scanning | gitleaks on the repository history and the built `dist/`, plus a deny-list check (Supabase SDK, `service_role`, `sb_secret_`, JWT-shaped strings) | — | — |
-| End-to-end | Playwright, Chromium, 360 × 640 viewport, smoke journeys | Journeys for results and shells; axe accessibility scans | Tablet and desktop viewports, CPU and network throttling profiles, real-device runs |
+| End-to-end | Playwright, Chromium, 360 × 640 viewport, smoke journeys. From the shells PR: every route of both shells (banner, landmarks, no overflow, 200 % text), plus spot checks of the rail at 768 px and the sidebar at 1280 px. It runs against the production build and the review build (`docs/DEVELOPMENT.md`) | Journeys for results and shells; axe accessibility scans | Tablet and desktop viewports, CPU and network throttling profiles, real-device runs |
 | Service-worker cache test | — (no service worker yet) | Required in the same PR that enables the PWA | — |
 | Bundle budget | Reported only | Enforced (`docs/DESIGN_SYSTEM.md` §9) | Per-route budgets |
 

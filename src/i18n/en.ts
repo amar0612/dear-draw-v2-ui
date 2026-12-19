@@ -5,7 +5,47 @@
  */
 export const en = {
   app: {
-    name: "Dear Draw"
+    name: "Dear Draw",
+    retailerName: "Dear Draw Retailer"
+  },
+  shell: {
+    skipToContent: "Skip to content",
+    customerNav: "Customer navigation",
+    retailerNav: "Retailer navigation",
+    switchToRetailer: "Retailer",
+    switchToRetailerLabel: "Switch to the Retailer experience",
+    switchToCustomer: "Customer",
+    switchToCustomerLabel: "Switch to the Customer experience",
+    branch: { label: "Branch", none: "No branch", unavailable: "Branches are not available yet." },
+    mockSession: "Mock session for development and review only. Retailer access is simulated; nobody is signed in."
+  },
+  service: {
+    unavailable: "The results service is unavailable right now. No results can be shown.",
+    unreachable: "The results service cannot be reached. Check your connection.",
+    unconfigured: "The results service is not set up for this build. No results can be shown."
+  },
+  nav: {
+    customer: { discover: "Discover", tickets: "My Tickets", insights: "Insights", alerts: "Alerts", profile: "Profile" },
+    retailer: { home: "Home", shops: "My Shops", stock: "Stock", accounts: "Accounts", profile: "Profile" }
+  },
+  pages: {
+    notFound: { title: "Page not found", body: "This page does not exist.", home: "Go to Discover" },
+    tickets: { results: "Results", tickets: "Your tickets" },
+    retailerNotAvailable: { title: "Retailer tools are not available", body: "The Retailer experience needs a retailer account. Sign-in is not available yet." }
+  },
+  profile: {
+    display: "Display",
+    howResults: "How results work",
+    experience: "Experience",
+    dataSource: "Data source",
+    dataMock: "Mock fixtures (synthetic). Not real draw results.",
+    dataApi: "Dear Draw results service.",
+    dataNone: "Not set up. No results can be shown."
+  },
+  howResults: {
+    intro: "Every result shows how far it has been checked. Results come only from the Dear Draw results service; this app never calculates or changes them.",
+    statuses: "Result labels",
+    drawStates: "When a draw has no numbers"
   },
   provenance: {
     OFFICIAL_VERIFIED: { label: "Verified", detail: "Verified by the Dear Draw results service: at least two approved sources agree, or an operator or official document confirmed it." },
