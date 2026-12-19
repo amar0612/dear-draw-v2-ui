@@ -13,6 +13,8 @@ import {
 } from "../ledger/domain";
 import { ledgerStore, useLedgerEntries, usePrizeTable } from "../ledger/store";
 import { useLedgerResults } from "../ledger/useLedgerResults";
+import { DashboardTabs } from "../premium/components/DashboardTabs";
+import { DemoNotice } from "../premium/components/DemoNotice";
 import { useNow } from "../hooks/useNow";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -330,9 +332,11 @@ export function LedgerPage() {
   const byDraw = defs.map((d) => ({ def: d, rows: inRange.filter((r) => r.entry.drawDef === d.id) })).filter((g) => g.rows.length);
 
   return (
-    <>
+    <div className="premium-page">
+      <DemoNotice />
+      <DashboardTabs side="customer" />
       <PageHead
-        eyebrow="On this phone"
+        eyebrow="Premium · Customer"
         title="My ledger"
         lede={`Tickets you bought, by date and draw: what you spent, which tickets won and your profit or loss. Kept on this phone only; each day is deleted ${KEEP_DAYS} days after its draw.`}
       />
@@ -382,6 +386,6 @@ export function LedgerPage() {
       {error ? <ErrorBlock error={error} /> : null}
       <AddTickets defs={defs} today={today} counters={counters} />
       <PrizeTableCard results={tierSource} prizes={prizes} />
-    </>
+    </div>
   );
 }

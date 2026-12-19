@@ -5280,3 +5280,10 @@ a.chip {
   .print-ledger .ledger-report * { color: #000 !important; }
 }
 .ledger-field input { width: 100%; min-width: 0; }
+
+/* Dashboard tabs: the sections of the customer and seller dashboards. */
+.dash-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; margin-bottom: var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-1); }
+.dash-tabs__link { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 var(--s-2); border-radius: calc(var(--radius) - 4px); color: var(--text-2); font-weight: 600; text-decoration: none; text-align: center; }
+.dash-tabs__link svg { width: 18px; height: 18px; flex: none; }
+.dash-tabs__link:hover { color: var(--text); }
+.dash-tabs__link.active { background: var(--gold); color: var(--gold-ink); }

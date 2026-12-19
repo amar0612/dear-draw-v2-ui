@@ -5,6 +5,7 @@ import { useNow } from "../../hooks/useNow";
 import { canSee, parseNumberQuery, searchNumber, stockSummary, type Access, type Match } from "../availability";
 import type { MapShop } from "../components/DemoMap";
 import { AreaMap } from "../components/AreaMap";
+import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { Sheet } from "../components/Sheet";
 import { ShopSheet } from "../components/ShopSheet";
@@ -79,6 +80,7 @@ export function ExplorePage() {
   return (
     <div className="premium-page">
       <DemoNotice />
+      <DashboardTabs side="customer" />
       <PageHead eyebrow="Premium · Customer" title="Find tickets near you" lede={`Shops within ${FREE_RADIUS_KM} km of you are free to see. Unlock a zone, or take a state pass, to see shops further away.`} />
 
       {!home ? (

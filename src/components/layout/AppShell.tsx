@@ -16,17 +16,17 @@ const NAV = [
   { to: "/history", label: "History", short: "History", Icon: IconHistory, end: false },
   { to: "/insights", label: "Number insights", short: "Insights", Icon: IconPulse, end: false },
   { to: "/saved", label: "Saved numbers", short: "Saved", Icon: IconBookmark, end: false },
-  { to: "/ledger", label: "My ledger", short: "Ledger", Icon: IconLedger, end: false },
   { to: "/about", label: "How results work", short: "About", Icon: IconInfo, end: false }
 ];
 /** Dashboard plus one link per draw. */
 const RESULTS_LINKS = 1 + RELEASE_1_DRAWS.length;
 const PREMIUM_NAV = [
   { to: "/premium/explore", label: "Find tickets", Icon: IconMap },
+  { to: "/premium/ledger", label: "My ledger", Icon: IconLedger },
   { to: "/premium/seller", label: "Seller desk", Icon: IconStore }
 ];
 /** The bottom bar has room for five; "How results work" stays reachable from pages that explain states. */
-const BOTTOM_NAV = NAV.filter((n) => n.to !== "/about" && n.to !== "/saved" && n.to !== "/ledger");
+const BOTTOM_NAV = NAV.filter((n) => n.to !== "/about" && n.to !== "/saved");
 
 /** Saved numbers in the top bar on phones, with how many are being watched. */
 function SavedLink() {
@@ -114,9 +114,6 @@ export function AppShell() {
           <HealthIndicator />
           <NavLink to="/premium" className="saved-link" aria-label="Premium: find tickets near you (demo)">
             <IconMap />
-          </NavLink>
-          <NavLink to="/ledger" className="saved-link" aria-label="My ledger">
-            <IconLedger />
           </NavLink>
           <SavedLink />
           <AlertsControl variant="top" />
