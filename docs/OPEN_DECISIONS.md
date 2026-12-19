@@ -1,21 +1,39 @@
-# Open Decisions Register — Dear Draw V2 UI
+# Decision Register — Dear Draw V2 UI
 
-This register lists decisions that are unresolved as of Phase 1. Every entry is **OPEN** until approved by the repository owner; when resolved, record the decision, date, and approver here and update the referenced documents.
+Frontend decisions `D0`–`D13`. Product decisions are recorded in the backend repository (`docs/product/OWNER_DECISIONS_2026-12-14.md`) and take precedence over this register. Milestone identifiers (`FE0`, `FE1`, …) follow the backend implementation plan §4.
 
-Identifiers `D0`–`D12` are decision identifiers. Milestone identifiers (`M1`, `M2`, …) are reserved for implementation milestones; `M1` is the first implementation milestone, whose scope is defined by decision `D0`.
+## Register
 
-| ID | Status | Decision needed | Referenced in | Blocks |
-| :--- | :--- | :--- | :--- | :--- |
-| D0 | **OPEN** | Define the milestone plan, including the scope and acceptance criteria of the first implementation milestone (M1). | `README.md` (introduction) | Phase 2 start |
-| D1 | **OPEN** | Provenance wire format: the backend field name and values that carry provenance status, and the backend attribute that carries model validation evidence. | `docs/ARCHITECTURE.md` §4 | `HttpAdapter`, Zod schemas |
-| D2 | **OPEN** | Source of truth for types before an official OpenAPI specification exists (proposed: interim types derived from Zod schemas in `contracts/schemas/`). | `docs/API_INTEGRATION.md` §3 | Contracts, mock fixtures |
-| D3 | **OPEN** | Core tooling: router, data-fetching library, styling approach, PWA plugin, package manager, and Node version. | `docs/ARCHITECTURE.md` §1 | Project scaffold |
-| D4 | **OPEN** | Typography: primary sans (`Inter` or `Plus Jakarta Sans`), monospace font, and font hosting (self-hosted or third-party). | `docs/DESIGN_SYSTEM.md` §2 | Design tokens, PWA precache |
-| D5 | **OPEN** | Concrete token values, verified WCAG 2.1 AA contrast, gold vs. orange distinguishability, quarantined vs. error hues, and the final icon set for provenance statuses and UI states. | `docs/DESIGN_SYSTEM.md` §3–§4 | Component styling |
-| D6 | **OPEN** | Whether a light mode is in scope, and if so in which phase. | `docs/DESIGN_SYSTEM.md` §1 | Token structure |
-| D7 | **OPEN** | Authentication transport (cookie or bearer token), as determined by the backend. | `docs/ARCHITECTURE.md` §5, `docs/API_INTEGRATION.md` §4 | `HttpAdapter`, service-worker rules |
-| D8 | **OPEN** | Internationalization and locale formatting (language, currency, number, and date formats) for the Global Ecosystem. | `README.md` §1 | Formatting utilities |
-| D9 | **OPEN** | CI tooling: linter, secret scanner, API boundary enforcement tool, service-worker cache test approach, and coverage thresholds. | `docs/TESTING.md` §2 | CI configuration |
-| D10 | **OPEN** | Charting library (Apache ECharts or Visx), plus the evaluation owner and target milestone. | `docs/DESIGN_SYSTEM.md` §6 | Dashboard, Research Lab charts |
-| D11 | **OPEN** | Branch protection settings for `main` and `develop`, PR merge method, and hotfix path. | `docs/BRANCHING_STRATEGY.md` §1, `README.md` §4 | Integration workflow |
-| D12 | **OPEN** | Whether historical descriptive statistics are computed by the backend or client-side. | `docs/ARCHITECTURE.md` §4 | Research Lab, Dashboard |
+| ID | Status | Decision | Recorded in |
+|---|---|---|---|
+| D0 | **CLOSED** 19 Dec 2026 (owner) | First implementation milestone is **FE0**: rebuild results browsing on `develop` from reviewed PR #2 parts, design system, Customer and Retailer shells, mock integration with the public results contract. Scope and exclusions in `docs/FE0_PLAN.md` | `docs/FE0_PLAN.md` |
+| D1 | **CLOSED** 19 Dec 2026 (owner) | Provenance wire format is the public API v1's `draw.state`, `result.verification` and `result.provenance`; mapping to the six UI statuses in `docs/ARCHITECTURE.md` §4.1 | `docs/ARCHITECTURE.md` §4.1 |
+| D2 | **CLOSED** 19 Dec 2026 (owner) | Types are generated from the vendored OpenAPI contract; Zod schemas mirror them and are tested against them | `docs/API_INTEGRATION.md` §3 |
+| D3 | **CLOSED** 19 Dec 2026 (owner) | Node 22 + npm; React 19, TypeScript strict, Vite; React Router; TanStack Query; CSS custom properties + CSS Modules; Zod; `vite-plugin-pwa`; `react-i18next`; `lucide-react` | `docs/ARCHITECTURE.md` §2 |
+| D4 | **CLOSED** 19 Dec 2026 (owner) | Noto Sans, Noto Sans Devanagari, Noto Sans Bengali; JetBrains Mono for identifiers; self-hosted; tabular numerals | `docs/DESIGN_SYSTEM.md` §2 |
+| D5 | **CLOSED** 19 Dec 2026 (owner) | Product-H palette in light and dark; gold only in the brand mark; navy primary actions; distinct icon and label per status; contrast verified by test; Lucide icons | `docs/DESIGN_SYSTEM.md` §3–4 |
+| D6 | **CLOSED** 19 Dec 2026 (owner; product H) | System, Light and Dark themes are all in scope from FE0 | `docs/DESIGN_SYSTEM.md` §1 |
+| D7 | **OPEN** | Authentication transport (cookie or bearer token), as determined by the backend | `docs/ARCHITECTURE.md` §6 |
+| D8 | **CLOSED** 19 Dec 2026 (product I; D3) | English, Hindi, Bengali initially (English catalogue in FE0); `react-i18next`; `en-IN` number and currency formats; explicit time-zone labels; official names and ticket identifiers never altered | `docs/DESIGN_SYSTEM.md` §7 |
+| D9 | **CLOSED** 19 Dec 2026 (owner) | CI tools as in `docs/TESTING.md` §2, **introduced incrementally** (stage 1: typecheck, lint, unit and contract tests, secret scanning, basic Playwright) | `docs/TESTING.md` §2 |
+| D10 | **OPEN** | Charting library (Apache ECharts or Visx); decided when the customer Insights tab is built | `docs/DESIGN_SYSTEM.md` §10 |
+| D11 | **OPEN** | Branch protection for `main` and `develop`, merge method, hotfix path | `docs/BRANCHING_STRATEGY.md` §1 |
+| D12 | **SUPERSEDED** (OD15) | Was: where historical statistics are computed. Research Lab is removed from the customer app; customer analytics use verified data only and are specified with the Insights tab | `docs/ARCHITECTURE.md` §8 |
+| D13 | **CLOSED** 19 Dec 2026 (owner) | Official brand mark is **B, Split D** (sign-in prototype `ccr-73526e46-ds8xb1` commit `c8a4b3a`). Used for the app icon, favicon, headers and brand assets. A, Ring and D, is retired as an unselected alternative. The navy design system is unchanged | `docs/DESIGN_SYSTEM.md` §8, `docs/brand/` |
+
+## FE0 approval record (19 December 2026)
+
+Approved by the owner, with modifications, on review of the FE0 plan:
+
+1. D3, D4 and D5 as proposed.
+2. D9, implemented incrementally.
+3. Results live inside the **My Tickets** tab of the Customer experience.
+4. Mock data is labelled "Mock fixture" (`MOCK_FIXTURE`), with a secondary "simulates: …" note.
+5. Outdated `develop` documentation is reconciled with the owner decisions (this change).
+6. One shared frontend architecture with separate Customer and Retailer experiences, not two applications.
+7. Mobile-first Android performance: 360 px screens, low-end devices, slow networks.
+8. Discovery, ticket management, retailer operations and authentication stay extensible but are not implemented in FE0.
+9. No logo is chosen yet (D13).
+10. Work proceeds on `feature/fe0-*` branches targeting `develop`.
+
+Implementation rules: no changes to the backend repository; PR #2 is not merged; no authentication, ticket persistence, discovery, retailer backend or payments; no invented schedules, shops, prices or results; owner decisions are the highest authority.

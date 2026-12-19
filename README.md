@@ -1,51 +1,40 @@
-# Dear Draw V2 UI — Phase 1 Documentation Package
+# Dear Draw V2 UI
 
-This documentation package covers **Phase 1 (Documentation & Architecture Baseline)** for the independent frontend repository **`amar0612/dear-draw-v2-ui`** (owner: Amarjyoti Sarkar). **This package is for Phase 1 documentation review only and does not constitute authorization to start Phase 2 implementation, modify the backend repository (`amar0612/dear-draw-v2`), alter infrastructure, or deploy to production.** The milestone plan, including the scope of the first implementation milestone, is **OPEN (D0)**.
+Frontend for Dear Draw V2 (owner: Amarjyoti Sarkar). One shared React/TypeScript application with two experiences, **Customer** and **Retailer**, built mobile-first for Android phones. The Admin application is a separate application and is not in this milestone.
 
-## 1. Project Overview
+**Authority.** The product owner's decisions are the highest authority. They are recorded in the backend repository (`amar0612/dear-draw-v2`) under `docs/product/OWNER_DECISIONS_2026-12-14.md` and the product package in `docs/product/`, and take precedence over anything in this repository that disagrees. The frontend implementation plan is §6.4 of `docs/audits/2026-12-14-implementation-plan.md` in the same repository. This repository only reads those documents; it never changes the backend repository.
 
-Dear Draw V2 UI is an independent frontend application designed with a dark-first fintech and data-intelligence aesthetic. It provides structured interfaces for:
+## 1. Current milestone: FE0
 
-- **Authentication & Onboarding** (including a standalone Cinematic Introduction experience)
-- **Main Dashboard** (global overview, recent draws, statistics, notifications, quick navigation)
-- **Results Explorer** (historical draws, filtering, prize-tier views, search, provenance indicators)
-- **Research Lab** (frequency/number behaviour, Jodi analysis, anchor and bridge theories, carrying and starving dynamics, backtesting, model performance, and validation status)
-- **Global Ecosystem** (country/state navigation, lottery directories, user profiles, subscription UI, future commercial modules; internationalization and locale formatting are **OPEN (D8)**)
-- **Operations Interface** (strictly read-only prototype for source reliability, draw coverage, quarantine status, and conflict visibility)
+FE0 rebuilds the results-browsing app on `develop` from reviewed parts of prototype PR #2, adds the design system and the Customer and Retailer application shells, and runs against the existing public results contract (`/v1`) with clearly labelled mock data. Scope, sequence and exit criteria: [`docs/FE0_PLAN.md`](docs/FE0_PLAN.md). The PR #2 salvage list: [`docs/PR2_SALVAGE.md`](docs/PR2_SALVAGE.md).
 
-## 2. Repository Boundaries & Isolation Rules
+FE0 does **not** implement sign-in, sessions, ticket entry or storage, discovery, maps or location, retailer operations, notifications, advertising or payments. Their places in the navigation exist as clearly marked "not available yet" screens, and the architecture leaves seams for them (`docs/ARCHITECTURE.md` §7).
 
-This repository is strictly decoupled from the backend codebase and infrastructure:
+## 2. Repository boundaries and isolation rules
 
-1. **Frontend-Only Scope:** Work in this repository is limited to frontend architecture, UI/UX, responsive layout, accessibility, component engineering, documentation, and frontend testing.
-2. **Backend Protection:** Never modify, commit to, or create branches in `amar0612/dear-draw-v2`. Read-only consumption of the backend team's published OpenAPI specification is permitted solely for contract alignment.
-3. **Infrastructure & Database Isolation:** Never alter Supabase, Cloudflare, database schemas, backend authentication configuration, or production infrastructure from this frontend project.
-4. **No Direct Backend Data Access:** The frontend never uses the Supabase SDK or direct database connections, and never contains service-role keys, secrets, or backend credentials.
-5. **No Unauthorized Automation or Deploys:** No production deployments and no scheduled GitHub Actions workflows without explicit approval.
+1. **Frontend-only scope:** frontend architecture, UI/UX, responsive layout, accessibility, component engineering, documentation and frontend testing.
+2. **Backend protection:** never modify, commit to, or create branches in `amar0612/dear-draw-v2`. Read-only use of its published OpenAPI documents is permitted for contract alignment.
+3. **Infrastructure and database isolation:** never alter Supabase, Cloudflare, database schemas, backend authentication configuration or production infrastructure from this project.
+4. **No direct backend data access:** no Supabase SDK, no direct database connections, no service-role keys, secrets or backend credentials.
+5. **No unauthorised automation or deploys:** no production deployments and no scheduled GitHub Actions workflows without explicit approval.
+6. **No invented data:** no invented draw schedules, results, shops, stock, prices, plans or reward rates. Mock data is synthetic, labelled, and mirrors the backend registry's actual state.
 
-## 3. Provisional API Status
+## 3. Data access
 
-- **No API endpoints are confirmed or proposed in this package.** No endpoint is confirmed until the Dear Draw V2 backend team publishes its official OpenAPI specification.
-- During initial development, application data access uses clearly labelled mock fixtures stored in `mocks/` (the single canonical mock fixture location), served to the application only through `MockAdapter` in `src/adapters/` and services in `src/services/`, and validated against `contracts/`. Tests may also read fixtures directly; no other application code imports them.
-- The frontend never invents an API and claims it exists, never computes authoritative lottery results or payouts, and never independently declares official result verification.
+The only backend contract this UI consumes in FE0 is the public, read-only results API v1 (`contracts/openapi-v1.json`, vendored from the backend's `docs/api/openapi-v1.json`). The API has no public host yet, so the app runs on synthetic fixtures served through `MockAdapter`; an `HttpAdapter` exists for when a host is approved and fails closed when none is configured. See `docs/API_INTEGRATION.md`.
 
-## 4. Branching Strategy Summary
+## 4. Branching
 
-- `main`: Approved-release branch for reviewed and verified release commits only (no direct pushes; not an active production deployment branch).
-- `develop`: Integration branch for approved feature work.
-- `feature/*`: Short-lived branches for individual features, documentation, or fixes.
-- `release/*`: Release candidate branches prepared from `develop` prior to merging into `main`.
+`main` (approved releases only), `develop` (integration), `feature/*` (one reviewable change each), `release/*`. FE0 work is on `feature/fe0-*` branches, each a pull request into `develop`. Prototype PR #2 is not merged. See `docs/BRANCHING_STRATEGY.md`.
 
-**Branch protection:** `main` and `develop` are intended to be protected. Protection has not yet been verified as configured on GitHub; until it is, these rules are enforced by process only. Branch protection settings are **OPEN (D11)**.
+## 5. Documentation index
 
-See `docs/BRANCHING_STRATEGY.md` for complete Git and pull-request rules.
-
-## 5. Phase 1 Documentation Index
-
-- `docs/ARCHITECTURE.md` — Frontend architecture, ownership boundaries, canonical provenance taxonomy and mapping rules, PWA rules, and Research Lab boundaries
-- `docs/DESIGN_SYSTEM.md` — Dark-first design direction, typography, tokens, semantic status colors, accessibility, and chart library evaluation
-- `docs/API_INTEGRATION.md` — Adapter design, provisional API status, `openapi-typescript` static types, separate Zod runtime validation, and mock-to-live transition
-- `docs/TESTING.md` — Test layers and CI gates (including service-worker cache tests, secret scanning, and API boundary tests)
-- `docs/INTEGRATION_CHECKLIST.md` — Readiness checklist prior to backend integration and Phase 2+ work
-- `docs/BRANCHING_STRATEGY.md` — Git workflow, branch protection, PR standards, and repository isolation rules
-- `docs/OPEN_DECISIONS.md` — Register of unresolved decisions (D0–D12), each marked **OPEN** until approved
+- `docs/FE0_PLAN.md`: FE0 scope, PR sequence, exit criteria
+- `docs/PR2_SALVAGE.md`: keep / refactor / discard list for prototype PR #2
+- `docs/ARCHITECTURE.md`: one shared app, two experiences; layers; provenance mapping; PWA rules; extension seams
+- `docs/DESIGN_SYSTEM.md`: tokens, themes, typography, icons, components, accessibility, performance budgets
+- `docs/API_INTEGRATION.md`: contract pinning, adapters, Zod validation, mock-to-live transition
+- `docs/TESTING.md`: test layers and incremental CI gates
+- `docs/INTEGRATION_CHECKLIST.md`: readiness checklist
+- `docs/BRANCHING_STRATEGY.md`: Git workflow and isolation rules
+- `docs/OPEN_DECISIONS.md`: decision register (D0–D13)
