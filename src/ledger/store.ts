@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { isExpired, type LedgerEntry, type PrizeTable } from "./domain";
+import { isExpired, type Dispute, type LedgerEntry } from "./domain";
 
-/** Ledger entries and the prize table live only in this browser's storage. Nothing is sent to a server. */
-const ENTRIES_KEY = "dd.ledger.v1";
-const PRIZES_KEY = "dd.ledger.prizes.v1";
+/** Ledger entries live only in this browser's storage. Nothing is sent to a server. */
+const ENTRIES_KEY = "dd.ledger.v2";
+const OLD_KEYS = ["dd.ledger.v1", "dd.ledger.prizes.v1"];
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -18,25 +18,32 @@ function openStorage(): Storage {
   }
 }
 
+function isDispute(x: unknown): x is Dispute {
+  if (!x || typeof x !== "object") return false;
+  const o = x as Record<string, unknown>;
+  return typeof o.reason === "string" && typeof o.note === "string" && typeof o.at === "string";
+}
+
 function isEntry(x: unknown): x is LedgerEntry {
   if (!x || typeof x !== "object") return false;
   const o = x as Record<string, unknown>;
   return (
     typeof o.id === "string" && typeof o.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.date) && typeof o.drawDef === "string" &&
-    typeof o.series === "string" && typeof o.from === "string" && /^\d{4,6}$/.test(o.from) && typeof o.count === "number" &&
-    typeof o.price === "number" && typeof o.counter === "string" && typeof o.addedAt === "string"
+    typeof o.series === "string" && typeof o.number === "string" && /^\d{5}$/.test(o.number) &&
+    typeof o.count === "number" && Number.isInteger(o.count) && o.count >= 1 &&
+    typeof o.price === "number" && o.price >= 0 && typeof o.counter === "string" && typeof o.addedAt === "string" &&
+    (o.dispute === undefined || isDispute(o.dispute))
   );
 }
 
 export class LedgerStore {
   private entries: LedgerEntry[];
-  private prizes: PrizeTable;
   private listeners = new Set<() => void>();
   constructor(private storage: Storage = openStorage()) {
-    this.entries = this.readEntries();
-    this.prizes = this.readPrizes();
+    OLD_KEYS.forEach((k) => storage.removeItem(k));
+    this.entries = this.read();
   }
-  private readEntries(): LedgerEntry[] {
+  private read(): LedgerEntry[] {
     try {
       const raw = JSON.parse(this.storage.getItem(ENTRIES_KEY) ?? "[]") as unknown;
       return Array.isArray(raw) ? raw.filter(isEntry) : [];
@@ -44,47 +51,32 @@ export class LedgerStore {
       return [];
     }
   }
-  private readPrizes(): PrizeTable {
-    try {
-      const raw = JSON.parse(this.storage.getItem(PRIZES_KEY) ?? "{}") as unknown;
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-      return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === "number" && Number.isFinite(v) && v >= 0)) as PrizeTable;
-    } catch {
-      return {};
-    }
-  }
-  private emit() {
-    this.listeners.forEach((l) => l());
-  }
-  private writeEntries(next: LedgerEntry[]) {
+  private write(next: LedgerEntry[]) {
     this.entries = next;
     if (next.length) this.storage.setItem(ENTRIES_KEY, JSON.stringify(next));
     else this.storage.removeItem(ENTRIES_KEY);
-    this.emit();
+    this.listeners.forEach((l) => l());
   }
   subscribe = (l: () => void) => {
     this.listeners.add(l);
     return () => void this.listeners.delete(l);
   };
   getEntries = () => this.entries;
-  getPrizes = () => this.prizes;
   add(e: LedgerEntry) {
-    this.writeEntries([e, ...this.entries]);
+    this.write([e, ...this.entries]);
+  }
+  update(id: string, patch: Partial<Omit<LedgerEntry, "id" | "addedAt">>) {
+    this.write(this.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)));
   }
   remove(id: string) {
-    this.writeEntries(this.entries.filter((e) => e.id !== id));
+    this.write(this.entries.filter((e) => e.id !== id));
   }
   /** Deletes entries whose draw was 45 or more days before `today`. Returns how many went. */
   purge(today: string): number {
     const keep = this.entries.filter((e) => !isExpired(e, today));
     const gone = this.entries.length - keep.length;
-    if (gone) this.writeEntries(keep);
+    if (gone) this.write(keep);
     return gone;
-  }
-  setPrizes(next: PrizeTable) {
-    this.prizes = next;
-    this.storage.setItem(PRIZES_KEY, JSON.stringify(next));
-    this.emit();
   }
 }
 
@@ -97,9 +89,4 @@ export function ledgerStore(): LedgerStore {
 export function useLedgerEntries(): LedgerEntry[] {
   const s = ledgerStore();
   return useSyncExternalStore(s.subscribe, s.getEntries, s.getEntries);
-}
-
-export function usePrizeTable(): PrizeTable {
-  const s = ledgerStore();
-  return useSyncExternalStore(s.subscribe, s.getPrizes, s.getPrizes);
 }

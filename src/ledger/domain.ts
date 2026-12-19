@@ -1,19 +1,55 @@
-import type { Result } from "../api/types";
+import type { DrawDefinition, Result } from "../api/types";
 import { makeDrawId } from "../domain/drawId";
-import { searchSheet } from "../domain/sheetSearch";
-import { addDays, dayOfWeek } from "../domain/time";
+import { addDays, dayOfWeek, zonedToUtcIso } from "../domain/time";
 
 /**
- * Customer ledger: tickets a person bought, kept on this device only and
- * deleted 45 days after their draw. Wins are found by comparing each ticket
- * with the published result (the same digit comparison as the result
- * search). Prize amounts come only from the person's own prize table: the
- * results service publishes no amounts, so none are assumed.
+ * Customer ledger: ticket sets a person bought, kept on this device only.
+ *
+ * An entry is one ticket number bought as a set of `count` tickets (the same
+ * number in different series). It is checked against the published result:
+ * - 1st prize: series and 5-digit number match. One ticket of the set takes
+ *   the 1st prize and every other ticket of the set the consolation prize.
+ * - Consolation: the 1st-prize number in another series, for every ticket.
+ * - 2nd prize: the full 5-digit number; 3rd to 5th: the last 4 digits; each
+ *   paid once per ticket of the set.
+ * A set wins at its highest tier only. Cost is count × price per ticket.
+ *
+ * Entries can be changed for 48 hours after their draw, then they are
+ * locked (export only), and they are deleted 45 days after the draw.
  */
 
 export const KEEP_DAYS = 45;
-export const MAX_TICKETS_PER_ENTRY = 200;
+export const LOCK_HOURS = 48;
+export const MAX_SET = 1000;
 export const COUNTER_NAME_MAX = 40;
+export const DEFAULT_PRICE = 7;
+
+/** Fixed prize schedule, Nagaland Dear (owner's prize table, 19 Dec 2026), in rupees. */
+export const PRIZES = [
+  { id: "first", label: "1st prize", amount: 10_000_000, rule: "Series and full 5-digit number" },
+  { id: "consolation", label: "Consolation", amount: 1_000, rule: "1st-prize number in any other series" },
+  { id: "second", label: "2nd prize", amount: 10_000, rule: "Full 5-digit number" },
+  { id: "third", label: "3rd prize", amount: 500, rule: "Last 4 digits" },
+  { id: "fourth", label: "4th prize", amount: 250, rule: "Last 4 digits" },
+  { id: "fifth", label: "5th prize", amount: 120, rule: "Last 4 digits" }
+] as const;
+export type TierId = (typeof PRIZES)[number]["id"];
+const prize = (id: TierId) => PRIZES.find((p) => p.id === id) as (typeof PRIZES)[number];
+
+export type DisputeReason = "not-counted" | "wrong-amount" | "wrong-ticket" | "other";
+export const DISPUTE_REASONS: { id: DisputeReason; label: string }[] = [
+  { id: "not-counted", label: "I won but the ledger does not show it" },
+  { id: "wrong-amount", label: "The prize amount is wrong" },
+  { id: "wrong-ticket", label: "The ticket details are wrong" },
+  { id: "other", label: "Something else" }
+];
+
+export interface Dispute {
+  reason: DisputeReason;
+  note: string;
+  /** ISO instant. */
+  at: string;
+}
 
 export interface LedgerEntry {
   id: string;
@@ -21,53 +57,47 @@ export interface LedgerEntry {
   date: string;
   /** Draw definition id, e.g. "nl-dear-8pm". */
   drawDef: string;
-  /** Series prefix such as "67Z", or "" when the ticket has none. */
+  /** Series prefix such as "67Z". */
   series: string;
-  /** First ticket number, digits as printed (leading zeros kept). */
-  from: string;
-  /** Consecutive tickets starting at `from`. */
+  /** 5-digit ticket number as printed. */
+  number: string;
+  /** Tickets in the set (same number). */
   count: number;
   /** Price paid per ticket, in rupees. */
   price: number;
-  /** Ticket counter (shop) the tickets were bought from. */
+  /** Ticket counter (shop). */
   counter: string;
-  /** ISO instant the entry was added. */
   addedAt: string;
+  editedAt?: string;
+  /** "scan" when it came from a ticket QR. */
+  source?: "scan" | "manual";
+  dispute?: Dispute;
 }
-
-/** Prize amount in rupees per result tier id ("first", "second", ...). */
-export type PrizeTable = Record<string, number>;
 
 export const deleteOn = (e: Pick<LedgerEntry, "date">): string => addDays(e.date, KEEP_DAYS);
 export const isExpired = (e: Pick<LedgerEntry, "date">, today: string): boolean => deleteOn(e) <= today;
+export const drawIdOf = (e: Pick<LedgerEntry, "drawDef" | "date">): string => makeDrawId(e.drawDef, e.date);
+export const ticketLabel = (e: Pick<LedgerEntry, "series" | "number">) => (e.series ? `${e.series} ${e.number}` : e.number);
 
-export function drawIdOf(e: LedgerEntry): string {
-  return makeDrawId(e.drawDef, e.date);
+/** When the draw takes place: its scheduled time, or the end of the draw day if none is known. */
+export function drawInstant(e: Pick<LedgerEntry, "date" | "drawDef">, defs: DrawDefinition[]): number {
+  const def = defs.find((d) => d.id === e.drawDef);
+  return Date.parse(zonedToUtcIso(e.date, def?.schedule?.local_time ?? "23:59", def?.time_zone ?? "Asia/Kolkata"));
 }
 
-/** Every ticket number of the entry, same width as `from`; stops at the width's end. */
-export function ticketNumbers(e: Pick<LedgerEntry, "from" | "count">): string[] {
-  const width = e.from.length;
-  const start = Number(e.from);
-  const max = 10 ** width - 1;
-  const out: string[] = [];
-  for (let i = 0; i < e.count && start + i <= max; i++) out.push(String(start + i).padStart(width, "0"));
-  return out;
+export function lockAt(e: Pick<LedgerEntry, "date" | "drawDef">, defs: DrawDefinition[]): number {
+  return drawInstant(e, defs) + LOCK_HOURS * 3600e3;
 }
 
-export function lastNumber(e: Pick<LedgerEntry, "from" | "count">): string {
-  const all = ticketNumbers(e);
-  return all[all.length - 1] ?? e.from;
-}
-
-export const ticketLabel = (series: string, n: string) => (series ? `${series} ${n}` : n);
+export const isLocked = (e: Pick<LedgerEntry, "date" | "drawDef">, defs: DrawDefinition[], now: number): boolean => now >= lockAt(e, defs);
 
 export interface TicketWin {
-  ticket: string;
-  tierId: string;
+  tierId: TierId;
   tierLabel: string;
-  /** null when the prize table has no amount for this tier. */
-  amount: number | null;
+  /** Tickets of the set paid at this tier. */
+  tickets: number;
+  each: number;
+  amount: number;
 }
 
 export type EntryStatus = "waiting" | "won" | "lost";
@@ -77,43 +107,43 @@ export interface EntryOutcome {
   cost: number;
   status: EntryStatus;
   wins: TicketWin[];
-  /** Sum of known prize amounts. */
   won: number;
-  /** Wins whose tier has no amount set. */
-  unpriced: number;
+  net: number;
   provisional: boolean;
 }
 
-/**
- * Checks each ticket against the result. A ticket wins once, at its highest
- * tier (the first in the result's order), so overlapping tiers never count
- * twice. Series must match where both the ticket and the entry carry one.
- */
-export function outcome(e: LedgerEntry, result: Result | undefined, prizes: PrizeTable): EntryOutcome {
-  const tickets = ticketNumbers(e);
-  const cost = round2(tickets.length * e.price);
-  if (!result) return { entry: e, cost, status: "waiting", wins: [], won: 0, unpriced: 0, provisional: false };
-  const wins: TicketWin[] = [];
-  for (const n of tickets) {
-    const label = ticketLabel(e.series, n);
-    const found = searchSheet(result, label);
-    const best = found?.hits.slice().sort((a, b) => a.tierIndex - b.tierIndex)[0];
-    if (!best) continue;
-    const tier = result.tiers[best.tierIndex];
-    const id = tier?.id ?? String(best.tierIndex);
-    const amount = typeof prizes[id] === "number" && Number.isFinite(prizes[id]) ? (prizes[id] as number) : null;
-    wins.push({ ticket: label, tierId: id, tierLabel: best.tierLabel, amount });
+function split(entry: string): { series: string | null; number: string } | null {
+  const m = /^(?:(\S+) )?(\d+)$/.exec(entry.trim());
+  return m && m[2] ? { series: m[1] ?? null, number: m[2] } : null;
+}
+
+const tierEntries = (result: Result, id: string) => result.tiers.find((t) => t.id === id)?.entries ?? [];
+const win = (id: TierId, tickets: number): TicketWin => ({ tierId: id, tierLabel: prize(id).label, tickets, each: prize(id).amount, amount: prize(id).amount * tickets });
+
+/** The prizes a set wins on a result, highest tier first. */
+export function prizesFor(e: Pick<LedgerEntry, "series" | "number" | "count">, result: Result): TicketWin[] {
+  const firsts = tierEntries(result, "first").map(split).filter((x): x is { series: string | null; number: string } => !!x);
+  const top = firsts.find((f) => f.number === e.number);
+  if (top) {
+    const exact = !!top.series && top.series === e.series;
+    return exact
+      ? [win("first", 1), ...(e.count > 1 ? [win("consolation", e.count - 1)] : [])]
+      : [win("consolation", e.count)];
   }
-  const won = round2(wins.reduce((s, w) => s + (w.amount ?? 0), 0));
-  return {
-    entry: e,
-    cost,
-    status: wins.length ? "won" : "lost",
-    wins,
-    won,
-    unpriced: wins.filter((w) => w.amount === null).length,
-    provisional: result.verification !== "verified"
-  };
+  if (tierEntries(result, "second").some((x) => split(x)?.number === e.number)) return [win("second", e.count)];
+  const last4 = e.number.slice(-4);
+  for (const id of ["third", "fourth", "fifth"] as const) {
+    if (tierEntries(result, id).some((x) => (split(x)?.number ?? "").slice(-4) === last4)) return [win(id, e.count)];
+  }
+  return [];
+}
+
+export function outcome(e: LedgerEntry, result: Result | undefined): EntryOutcome {
+  const cost = round2(e.count * e.price);
+  if (!result) return { entry: e, cost, status: "waiting", wins: [], won: 0, net: -cost, provisional: false };
+  const wins = prizesFor(e, result);
+  const won = wins.reduce((s, w) => s + w.amount, 0);
+  return { entry: e, cost, status: wins.length ? "won" : "lost", wins, won, net: round2(won - cost), provisional: result.verification !== "verified" };
 }
 
 export interface Totals {
@@ -123,18 +153,16 @@ export interface Totals {
   net: number;
   winningTickets: number;
   waiting: number;
-  unpriced: number;
   provisional: boolean;
 }
 
 export function totals(rows: EntryOutcome[]): Totals {
-  const t: Totals = { tickets: 0, spent: 0, won: 0, net: 0, winningTickets: 0, waiting: 0, unpriced: 0, provisional: false };
+  const t: Totals = { tickets: 0, spent: 0, won: 0, net: 0, winningTickets: 0, waiting: 0, provisional: false };
   for (const r of rows) {
-    t.tickets += ticketNumbers(r.entry).length;
+    t.tickets += r.entry.count;
     t.spent += r.cost;
     t.won += r.won;
-    t.winningTickets += r.wins.length;
-    t.unpriced += r.unpriced;
+    t.winningTickets += r.wins.reduce((s, w) => s + w.tickets, 0);
     if (r.status === "waiting") t.waiting += 1;
     if (r.provisional && r.wins.length) t.provisional = true;
   }
@@ -144,19 +172,23 @@ export function totals(rows: EntryOutcome[]): Totals {
   return t;
 }
 
+/** Calendar marker: profit, loss, or none for a day with nothing logged. */
+export function dayMarker(rows: EntryOutcome[]): "profit" | "loss" | null {
+  if (!rows.length) return null;
+  return totals(rows).net > 0 ? "profit" : "loss";
+}
+
 export type Period = "day" | "week" | "month";
 
 /** Inclusive [first, last] dates of the period containing `date`. Weeks run Monday to Sunday. */
 export function periodRange(period: Period, date: string): [string, string] {
   if (period === "day") return [date, date];
   if (period === "week") {
-    const back = (dayOfWeek(date) + 6) % 7;
-    const first = addDays(date, -back);
+    const first = addDays(date, -((dayOfWeek(date) + 6) % 7));
     return [first, addDays(first, 6)];
   }
   const first = `${date.slice(0, 7)}-01`;
-  const next = addDays(first, 32).slice(0, 7);
-  return [first, addDays(`${next}-01`, -1)];
+  return [first, addDays(`${addDays(first, 32).slice(0, 7)}-01`, -1)];
 }
 
 export function datesIn(first: string, last: string): string[] {
@@ -165,15 +197,24 @@ export function datesIn(first: string, last: string): string[] {
   return out;
 }
 
-/** Per counter: tickets, spent and won, largest spend first. */
-export function byCounter(rows: EntryOutcome[]): { counter: string; tickets: number; spent: number; won: number }[] {
-  const m = new Map<string, { counter: string; tickets: number; spent: number; won: number }>();
+export interface CounterTotals {
+  counter: string;
+  tickets: number;
+  spent: number;
+  won: number;
+  net: number;
+}
+
+/** Per ticket counter, largest spend first. */
+export function byCounter(rows: EntryOutcome[]): CounterTotals[] {
+  const m = new Map<string, CounterTotals>();
   for (const r of rows) {
     const k = r.entry.counter || "Not recorded";
-    const v = m.get(k) ?? { counter: k, tickets: 0, spent: 0, won: 0 };
-    v.tickets += ticketNumbers(r.entry).length;
+    const v = m.get(k) ?? { counter: k, tickets: 0, spent: 0, won: 0, net: 0 };
+    v.tickets += r.entry.count;
     v.spent = round2(v.spent + r.cost);
     v.won = round2(v.won + r.won);
+    v.net = round2(v.won - v.spent);
     m.set(k, v);
   }
   return [...m.values()].sort((a, b) => b.spent - a.spent || a.counter.localeCompare(b.counter));
@@ -181,30 +222,30 @@ export function byCounter(rows: EntryOutcome[]): { counter: string; tickets: num
 
 function csvCell(v: string | number): string {
   const s = String(v);
-  // Quote when needed, and keep spreadsheet apps from running a cell as a formula.
-  const safe = /^[=+\-@\t\r]/.test(s) && typeof v === "string" ? `'${s}` : s;
+  // Keep spreadsheet apps from running a text cell as a formula, then quote if needed.
+  const safe = typeof v === "string" && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 export function toCsv(rows: EntryOutcome[], drawName: (id: string) => string): string {
-  const head = ["Date", "Draw", "Series", "From", "To", "Tickets", "Price per ticket", "Cost", "Ticket counter", "Status", "Winning tickets", "Prize won", "Net"];
+  const head = ["Date", "Draw", "Series", "Number", "Tickets", "Price per ticket", "Cost", "Ticket counter", "Status", "Prizes", "Prize won", "Profit/loss", "Dispute"];
   const lines = rows.map((r) => [
     r.entry.date,
     drawName(r.entry.drawDef),
     r.entry.series,
-    r.entry.from,
-    lastNumber(r.entry),
-    ticketNumbers(r.entry).length,
+    r.entry.number,
+    r.entry.count,
     r.entry.price,
     r.cost,
     r.entry.counter,
     r.status === "waiting" ? "Waiting for result" : r.status === "won" ? (r.provisional ? "Won (provisional result)" : "Won") : "No win",
-    r.wins.map((w) => `${w.ticket} ${w.tierLabel}${w.amount === null ? " (amount not set)" : ""}`).join("; "),
+    r.wins.map((w) => `${w.tierLabel} × ${w.tickets}`).join("; "),
     r.won,
-    round2(r.won - r.cost)
+    r.net,
+    r.entry.dispute ? `${DISPUTE_REASONS.find((d) => d.id === r.entry.dispute?.reason)?.label ?? ""}${r.entry.dispute.note ? `: ${r.entry.dispute.note}` : ""}` : ""
   ]);
   const t = totals(rows);
-  lines.push(["Total", "", "", "", "", t.tickets, "", t.spent, "", "", String(t.winningTickets), t.won, t.net]);
+  lines.push(["Total", "", "", "", t.tickets, "", t.spent, "", "", `${t.winningTickets} winning tickets`, t.won, t.net, ""]);
   return [head, ...lines].map((l) => l.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
@@ -213,32 +254,61 @@ export function round2(n: number): number {
 }
 
 export function formatRupees(n: number): string {
-  const sign = n < 0 ? "−" : "";
-  return `${sign}₹${Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  return `${n < 0 ? "−" : ""}₹${Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }
 
 export interface EntryInput {
   date: string;
   drawDef: string;
   series: string;
-  from: string;
+  number: string;
   count: string;
   price: string;
   counter: string;
 }
 
-/** Validates the add-tickets form; returns the entry fields or an error message. */
-export function parseEntry(i: EntryInput): Omit<LedgerEntry, "id" | "addedAt"> | string {
+/** Validates the ticket form; returns the entry fields or an error message. */
+export function parseEntry(i: EntryInput): Pick<LedgerEntry, "date" | "drawDef" | "series" | "number" | "count" | "price" | "counter"> | string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date)) return "Choose the draw date.";
-  if (!i.drawDef) return "Choose the draw.";
+  if (!i.drawDef) return "Choose the draw time.";
   const series = i.series.toUpperCase().replace(/\s+/g, "");
-  if (series && !/^\d{1,3}[A-Z]$/.test(series)) return "Series looks like 67Z: digits then one letter. Leave it empty if the ticket has none.";
-  if (!/^\d{4,6}$/.test(i.from)) return "Enter the first ticket number: 4 to 6 digits.";
+  if (!/^\d{2}[A-Z]$/.test(series)) return "Series is two digits and a letter, like 67Z.";
+  if (!/^\d{5}$/.test(i.number)) return "Ticket number is 5 digits.";
   const count = Number(i.count || "1");
-  if (!Number.isInteger(count) || count < 1 || count > MAX_TICKETS_PER_ENTRY) return `Number of tickets: 1 to ${MAX_TICKETS_PER_ENTRY}.`;
-  if (Number(i.from) + count - 1 > 10 ** i.from.length - 1) return "That many tickets would run past the last number.";
+  if (!Number.isInteger(count) || count < 1 || count > MAX_SET) return `Number of tickets: 1 to ${MAX_SET}.`;
   const price = Number(i.price);
-  if (i.price.trim() === "" || !Number.isFinite(price) || price < 0 || price > 100000) return "Enter the price you paid per ticket, in rupees.";
-  const counter = i.counter.trim().replace(/\s+/g, " ").slice(0, COUNTER_NAME_MAX);
-  return { date: i.date, drawDef: i.drawDef, series, from: i.from, count, price: round2(price), counter };
+  if (i.price.trim() === "" || !Number.isFinite(price) || price < 0 || price > 10_000) return "Enter the price per ticket, in rupees.";
+  return { date: i.date, drawDef: i.drawDef, series, number: i.number, count, price: round2(price), counter: i.counter.trim().replace(/\s+/g, " ").slice(0, COUNTER_NAME_MAX) };
+}
+
+/**
+ * Reads what it can from a ticket's QR text: series and number, draw date
+ * and draw time. The exact layout of the ticket QR is not documented here,
+ * so this looks for the usual shapes and leaves the rest for the person to
+ * fill in; the form is always shown for checking before anything is saved.
+ */
+export function readTicketQr(text: string, defs: Pick<DrawDefinition, "id" | "schedule">[]): Partial<EntryInput> {
+  const t = text.toUpperCase();
+  const out: Partial<EntryInput> = {};
+  const tk = /(?:^|[^0-9A-Z])(\d{2})\s*-?\s*([A-Z])\s*[-/ ]?\s*(\d{5})(?![0-9])/.exec(t);
+  if (tk && tk[1] && tk[2] && tk[3]) {
+    out.series = `${tk[1]}${tk[2]}`;
+    out.number = tk[3];
+  } else {
+    const n = /(?:^|[^0-9])(\d{5})(?![0-9])/.exec(t);
+    if (n?.[1]) out.number = n[1];
+    const s = /(?:^|[^0-9A-Z])(\d{2})-?([A-Z])(?![0-9A-Z])/.exec(t.replace(/\d{2}[./-]\d{2}[./-]\d{2,4}|20\d{2}-\d{2}-\d{2}/g, " "));
+    if (s?.[1] && s[2]) out.series = `${s[1]}${s[2]}`;
+  }
+  const iso = /(20\d{2})-(\d{2})-(\d{2})/.exec(t);
+  const dmy = /(?:^|[^0-9])(\d{2})[./-](\d{2})[./-](20\d{2}|\d{2})(?![0-9])/.exec(t);
+  if (iso) out.date = `${iso[1]}-${iso[2]}-${iso[3]}`;
+  else if (dmy && dmy[1] && dmy[2] && dmy[3]) out.date = `${dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  const time = /(?:^|[^0-9])(1|6|8|13|18|20)\s*(?::00)?\s*(PM|HRS|H)?(?![0-9])/.exec(t.replace(/\d{2}[./-]\d{2}[./-]\d{2,4}|20\d{2}-\d{2}-\d{2}/g, " "));
+  if (time?.[1] && (time[2] || ["13", "18", "20"].includes(time[1]))) {
+    const hh = { "1": "13", "6": "18", "8": "20", "13": "13", "18": "18", "20": "20" }[time[1]];
+    const def = defs.find((d) => d.schedule?.local_time.startsWith(`${hh}:`));
+    if (def) out.drawDef = def.id;
+  }
+  return out;
 }

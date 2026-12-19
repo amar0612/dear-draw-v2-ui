@@ -7,7 +7,7 @@ import type { LedgerEntry } from "./domain";
 /**
  * Published results for every draw in the ledger, from GET /v1/results,
  * starting at the oldest entry's date (at most 45 days back). Re-checked
- * every minute so a new result marks wins as soon as it is published.
+ * every 30 seconds so a new result marks wins as soon as it is published.
  */
 export function useLedgerResults(entries: LedgerEntry[]): { results: Map<string, Result>; loading: boolean; error: unknown } {
   const { api, mode } = useApiRuntime();
@@ -26,7 +26,7 @@ export function useLedgerResults(entries: LedgerEntry[]): { results: Map<string,
       }
       return out;
     },
-    refetchInterval: 60_000
+    refetchInterval: 30_000
   });
   const results = useMemo(() => new Map((q.data ?? []).map((r) => [r.draw_id, r])), [q.data]);
   return { results, loading: q.isPending && q.fetchStatus !== "idle", error: q.error };
