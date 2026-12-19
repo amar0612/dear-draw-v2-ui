@@ -290,6 +290,18 @@ export function parseEntry(i: EntryInput): Pick<LedgerEntry, "date" | "drawDef" 
 export function readTicketQr(text: string, defs: Pick<DrawDefinition, "id" | "schedule">[]): Partial<EntryInput> {
   const t = text.toUpperCase();
   const out: Partial<EntryInput> = {};
+  // Nagaland Dear ticket QR, e.g. "NL DR SPARK 1PM 58 091226 TKT NO: 97A 76294":
+  // state, game, weekly name, draw time, draw number, draw date DDMMYY, series and number.
+  const nl = /\b(\d{1,2})\s*PM\s+\d+\s+(\d{2})(\d{2})(\d{2})\s+TKT\s*NO\s*:?\s*(\d{2}[A-Z])\s*(\d{5})\b/.exec(t);
+  if (nl && nl[1] && nl[2] && nl[3] && nl[4] && nl[5] && nl[6]) {
+    out.series = nl[5];
+    out.number = nl[6];
+    out.date = `20${nl[4]}-${nl[3]}-${nl[2]}`;
+    const hh = String(Number(nl[1]) + (Number(nl[1]) < 12 ? 12 : 0));
+    const def = defs.find((d) => d.schedule?.local_time.startsWith(`${hh}:`));
+    if (def) out.drawDef = def.id;
+    return out;
+  }
   const tk = /(?:^|[^0-9A-Z])(\d{2})\s*-?\s*([A-Z])\s*[-/ ]?\s*(\d{5})(?![0-9])/.exec(t);
   if (tk && tk[1] && tk[2] && tk[3]) {
     out.series = `${tk[1]}${tk[2]}`;

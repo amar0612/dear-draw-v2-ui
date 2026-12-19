@@ -107,6 +107,10 @@ describe("form and QR", () => {
     expect(readTicketQr("series=58-B;no=04512;date=2026-12-19;time=13:00", defs)).toMatchObject({ series: "58B", number: "04512", date: "2026-12-19", drawDef: "nl-dear-1pm" });
     expect(readTicketQr("https://example.com/x", defs)).toEqual({});
   });
+  it("reads the Nagaland Dear ticket QR", () => {
+    expect(readTicketQr("NL DR SPARK 1PM 58 091226 TKT NO: 97A 76294", defs)).toEqual({ series: "97A", number: "76294", date: "2026-12-09", drawDef: "nl-dear-1pm" });
+    expect(readTicketQr("NL DR SPARK 8PM 12 311226 TKT NO: 05K 00123", defs)).toEqual({ series: "05K", number: "00123", date: "2026-12-31", drawDef: "nl-dear-8pm" });
+  });
   it("CSV neutralises formulas and adds a total row", () => {
     const csv = toCsv([outcome(entry({ counter: "=HYPERLINK(1)" }), result)], (id) => id);
     const lines = csv.trim().split("\r\n");
