@@ -1,8 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/manrope";
-import "@fontsource-variable/sora";
-import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/noto-sans";
+import "@fontsource-variable/noto-sans-devanagari";
+import "@fontsource-variable/noto-sans-bengali";
+import "@fontsource-variable/jetbrains-mono";
 import "./styles/global.css";
 import { App } from "./app/App";
 import { UpdatePrompt } from "./app/UpdatePrompt";

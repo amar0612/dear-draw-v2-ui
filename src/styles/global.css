@@ -89,7 +89,7 @@ button {
 .shell {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .sidebar {
@@ -118,6 +118,11 @@ button {
   font-weight: 700;
   font-size: var(--fs-lg);
   letter-spacing: -0.045em;
+  min-width: 0;
+}
+.brand > span:not(.brand__mark) {
+  min-width: 0;
+  overflow: hidden;
 }
 .brand__mark {
   width: 28px;
@@ -162,6 +167,9 @@ button {
 }
 .brand__sub {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-ui);
   font-size: var(--fs-xs);
   font-weight: 500;
