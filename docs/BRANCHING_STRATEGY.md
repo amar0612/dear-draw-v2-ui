@@ -4,7 +4,7 @@
 
 - **`main`**: Approved-release branch containing only reviewed and verified release commits. **Direct pushes to `main` are prohibited, and `main` is not an active production deployment branch—production deployment remains unauthorized.**
 - **`develop`**: Main integration branch for completed and reviewed frontend work awaiting release staging.
-- **`feature/*`**: Task- or feature-specific branches cut from `develop` (e.g., `feature/phase1-docs`, `feature/results-explorer-filters`).
+- **`feature/*`**: Task- or feature-specific branches cut from `develop` (e.g., `feature/phase1-docs`, `feature/fe0-scaffold`).
 - **`release/*`**: Release-candidate branches cut from `develop` (e.g., `release/v0.1.0`) for final verification before merging into `main` (and back-merging any release fixes into `develop`).
 
 **Branch protection:** `main` and `develop` are intended to be protected. Protection has not yet been verified as configured on GitHub; until it is, these rules are enforced by process only. The branch protection settings, PR merge method, and hotfix path are **OPEN (D11)**.
@@ -13,7 +13,8 @@
 
 - All changes to `develop` and `main` must go through a Pull Request (PR).
 - PRs should be focused, scoped to a single phase or feature, and include relevant documentation and test updates.
-- All five required CI gates defined in `docs/TESTING.md` §2 (type-checking and linting; unit, component, and E2E tests; service-worker cache tests; secret scanning; API boundary tests) must pass before merging, once CI is configured.
+- All CI gates active for the current stage (`docs/TESTING.md` §2; introduced incrementally under D9) must pass before merging.
+- Prototype branches (for example PR #2) are never merged wholesale; reviewed parts are carried over through `feature/*` pull requests (see `docs/PR2_SALVAGE.md`).
 
 ## 3. Strict Isolation & Operational Guardrails
 
