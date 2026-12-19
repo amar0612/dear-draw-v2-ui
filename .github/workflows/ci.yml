@@ -29,6 +29,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Generated API types are up to date
+        run: npm run api:check
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

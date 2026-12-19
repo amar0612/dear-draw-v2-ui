@@ -30,7 +30,8 @@ src/pages → src/features → src/services → src/adapters ──► MockAdapt
 ## 3. Types and runtime validation (D2, closed)
 
 - `contracts/generated/schema.ts` is generated from `contracts/openapi-v1.json` with `openapi-typescript` (`npm run api:types`). It is never edited by hand. CI fails if it is out of date (`npm run api:check`).
-- `contracts/schemas/` holds hand-written Zod schemas for the same shapes. Tests check that every mock response validates against both the OpenAPI component schemas (Ajv) and the Zod schemas, and that the Zod-inferred types are assignable to the generated types, so the two cannot drift apart.
+- `contracts/schemas/` holds hand-written Zod schemas for the same shapes, written with `zod/mini` (the same package; its functional API tree-shakes, so the whole data layer costs about 12 KB gzipped instead of about 30 KB). Tests check that every mock response validates against both the OpenAPI component schemas (Ajv, strict) and the Zod schemas, that both reject the same contract violations, and that each Zod-inferred type **equals** its generated type, so the two cannot drift apart.
+- Adapters also cross-check `verification` against `provenance.verification_level`, as the backend does (`verified` needs `multi_source`, `manual_verified` or `official_document`; `provisional` needs `single_source` or `multi_source`). An inconsistent pair is `UNKNOWN` and its numbers are not shown. So is a published draw whose result is missing or belongs to another draw.
 
 ## 4. Data modes
 
@@ -48,6 +49,12 @@ No API host is approved yet (backend `PUBLIC_API.md` §7). CORS origins for a st
 - **Mirror the backend registry's real state, never improve on it.** `nl-dear-1pm` and `nl-dear-8pm` follow their registered schedules; `nl-dear-6pm` is `paused` with `schedule: null`, as the backend seed has it. No schedule, result or source is invented to make a screen look complete.
 - Cover every contract state: all six draw states, both verification values, corrected results (version > 1), pagination, empty lists, and each documented error.
 - Scenarios (`?mock=empty|unavailable|error|slow`) exist for development and tests only.
+- **How the fixtures are built** (`mocks/`):
+  - The dataset is anchored at a fixed mock "today", **14 December 2026**, so it never depends on the clock. It holds every 1 PM and 8 PM draw from 13 November 2026 (the registry's `effective_from`) to that date.
+  - Fixed special cases cover each contract state: pending, under review, withheld, missing and cancelled draws; an operator correction (version 2); official-document and multi-source verification; and a `multi_source` result downgraded to `provisional` because a source lost approval.
+  - Numbers follow the registry's `nl-dear-standard` format and come from a seeded generator.
+- **Where the backend docs are silent**, the mock is conservative: a well-formed but unknown definition is `404`, and any draw that does not exist (including every 6 PM draw) is `404`.
+- `MockAdapter` sends every request through the same path builder, Zod validation and mapping as `HttpAdapter`, so a fixture cannot reach the UI unless the real API could have sent it.
 
 ## 6. Caching
 

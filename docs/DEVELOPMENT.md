@@ -32,3 +32,10 @@ Cross-feature imports and the full dependency graph are checked by dependency-cr
 ## Design system gallery
 
 `npm run dev`, then open `/_gallery`: every token, badge, button and screen state in the current theme, with the theme, text-size and motion preferences. The gallery exists only in development builds (`import.meta.env.DEV`); an end-to-end test checks it is absent from production.
+
+## API contract and mock data
+
+- `npm run api:types` regenerates `contracts/generated/schema.ts` after the contract is re-vendored (`contracts/README.md`). `npm run api:check` (part of `npm run verify`) fails if it is stale.
+- Data mode comes from `VITE_DATA_MODE` and `VITE_API_BASE_URL` (`.env.example`). The default is mock. `api` without a valid https host fails closed: there is no data at all, never mock data.
+- Mock scenarios: `default`, `empty`, `unavailable`, `error`, `slow`. They are read from `?mock=` once the shells use the services.
+- Fixtures are synthetic and anchored at a fixed mock "today" (14 December 2026). Never edit them to look more complete than the backend registry: the 6 PM draw stays paused with no schedule.

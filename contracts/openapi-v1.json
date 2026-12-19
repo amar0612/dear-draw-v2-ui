@@ -1,0 +1,803 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Dear Draw public API",
+    "version": "1.0.0",
+    "description": "Read-only access to published, traceable lottery results. Only draws whose current canonical result passes the publication rules carry numbers: it must rest on at least one currently approved source, or on a recorded operator decision. Draws pending, under review, withheld, missing or cancelled report a state and never numbers. Every response is validated against this document before it is sent."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Relative; no public host is configured yet."
+    }
+  ],
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Service health",
+        "responses": {
+          "200": {
+            "description": "Healthy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/draw-definitions": {
+      "get": {
+        "operationId": "listDrawDefinitions",
+        "summary": "Draw definitions (not retired)",
+        "responses": {
+          "200": {
+            "description": "All active and paused draw definitions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawDefinitionList"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/results/latest": {
+      "get": {
+        "operationId": "getLatestResults",
+        "summary": "Latest published result per draw definition",
+        "parameters": [
+          {
+            "name": "definition",
+            "in": "query",
+            "required": false,
+            "description": "Restrict to one draw definition.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{2,60}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first; at most one per definition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/results": {
+      "get": {
+        "operationId": "listResults",
+        "summary": "Published results, newest first, paginated",
+        "parameters": [
+          {
+            "name": "definition",
+            "in": "query",
+            "required": false,
+            "description": "Restrict to one draw definition.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{2,60}$"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Earliest draw date (inclusive).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Latest draw date (inclusive).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1–100 (default 20).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Opaque cursor from page.next_cursor.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,512}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ordered by draw date, then draw id, both descending. Stable across pages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/draws/{drawId}": {
+      "get": {
+        "operationId": "getDraw",
+        "summary": "One draw: its public state and, if published, its result with provenance",
+        "parameters": [
+          {
+            "name": "drawId",
+            "in": "path",
+            "required": true,
+            "description": "<definition>:<YYYY-MM-DD>",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{2,60}:[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draw is known.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_parameter",
+                  "not_found",
+                  "method_not_allowed",
+                  "service_unavailable",
+                  "internal_error"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "maxLength": 200
+              }
+            }
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "api_version",
+          "database"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          },
+          "api_version": {
+            "type": "string",
+            "const": "1.0.0"
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ]
+          }
+        },
+        "description": "Liveness of the public API. Contains no environment, configuration or operational detail."
+      },
+      "State": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Schedule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "local_time",
+          "days_of_week",
+          "effective_from"
+        ],
+        "properties": {
+          "local_time": {
+            "type": "string",
+            "pattern": "^[0-9]{2}:[0-9]{2}$",
+            "description": "Draw time in the definition's time zone."
+          },
+          "days_of_week": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "description": "0 = Sunday."
+          },
+          "effective_from": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      },
+      "DrawDefinition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "state",
+          "lottery",
+          "name",
+          "time_zone",
+          "status",
+          "schedule"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{2,60}$"
+          },
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "lottery": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ]
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Schedule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The schedule in force today; null if none is established."
+          }
+        }
+      },
+      "DrawDefinitionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrawDefinition"
+            }
+          }
+        }
+      },
+      "Tier": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "ordered",
+          "entries"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,30}$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "ordered": {
+            "type": "boolean",
+            "description": "True if positions carry meaning; otherwise entries are sorted."
+          },
+          "entries": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9A-Z ]{1,20}$"
+            }
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "authority",
+          "medium"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string",
+            "enum": [
+              "official",
+              "secondary",
+              "internal"
+            ]
+          },
+          "medium": {
+            "type": "string",
+            "enum": [
+              "api",
+              "html",
+              "pdf",
+              "manual",
+              "legacy_archive"
+            ]
+          }
+        },
+        "description": "A currently approved source whose observation is part of the basis of this version. Sources that are not approved are never listed."
+      },
+      "Provenance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "payload_hash",
+          "verification_level",
+          "established_at",
+          "established_by",
+          "basis_observation_count",
+          "sources"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Canonical version number; corrections create new versions, never edits."
+          },
+          "payload_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "verification_level": {
+            "type": "string",
+            "enum": [
+              "single_source",
+              "multi_source",
+              "manual_verified",
+              "official_document"
+            ]
+          },
+          "established_at": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+          },
+          "established_by": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "operator"
+            ],
+            "description": "rules: automatic decision from source observations; operator: a recorded operator decision (promotion, conflict resolution or correction)."
+          },
+          "basis_observation_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          }
+        }
+      },
+      "Result": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "draw_id",
+          "definition_id",
+          "state",
+          "lottery",
+          "draw_name",
+          "time_zone",
+          "draw_date",
+          "scheduled_at",
+          "verification",
+          "format",
+          "tiers",
+          "provenance"
+        ],
+        "properties": {
+          "draw_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{2,60}:[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "definition_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{2,60}$"
+          },
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "lottery": {
+            "type": "string"
+          },
+          "draw_name": {
+            "type": "string"
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "draw_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "scheduled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+          },
+          "verification": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "provisional"
+            ],
+            "description": "verified: corroborated by at least two currently approved independent sources, or verified by a recorded operator decision or an official document. provisional: anything less, including a stored multi-source result whose approved corroborating sources no longer number two."
+          },
+          "format": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "version"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "tiers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/Tier"
+            }
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        }
+      },
+      "ResultList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Result"
+            }
+          }
+        }
+      },
+      "ResultPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "page"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Result"
+            }
+          },
+          "page": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "limit",
+              "next_cursor"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[A-Za-z0-9_-]{1,512}$",
+                "description": "Pass as `cursor` for the next page; null on the last page."
+              }
+            }
+          }
+        }
+      },
+      "Draw": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "draw_id",
+          "definition_id",
+          "draw_date",
+          "scheduled_at",
+          "state"
+        ],
+        "properties": {
+          "draw_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{2,60}:[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "definition_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{2,60}$"
+          },
+          "draw_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "scheduled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "pending",
+              "under_review",
+              "withheld",
+              "missing",
+              "cancelled"
+            ],
+            "description": "published: result below. pending: no result yet. under_review: sources disagree; no result is shown until an operator resolves it. withheld: a result exists but cannot be shown under the publication rules (for example its sources are no longer approved). missing: no result was found in time. cancelled: the draw did not take place."
+          }
+        }
+      },
+      "DrawDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "draw",
+          "result"
+        ],
+        "properties": {
+          "draw": {
+            "$ref": "#/components/schemas/Draw"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Result"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present only when draw.state is published."
+          }
+        }
+      }
+    }
+  }
+}
