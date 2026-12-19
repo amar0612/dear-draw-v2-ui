@@ -19,6 +19,8 @@
   .wordmark small { display: block; font-weight: 500; font-size: .75rem; opacity: .75; }
   .sizes span { font-size: .7rem; opacity: .7; display: block; text-align: center; margin-top: 4px; }
   .sizes div { display: inline-flex; flex-direction: column; align-items: center; }
+  .cell { position: relative; }
+  .tag { position: absolute; top: 6px; right: 10px; font-size: .7rem; font-weight: 700; opacity: .6; }
   .note { margin-top: 20px; font-size: .85rem; color: #3b4762; max-width: 80ch; }
   .note code { font-size: .8rem; }
   @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .label { padding-bottom: 0; } }
@@ -57,22 +59,22 @@
   <div class="head">B. Split D (sign-in prototype; PR #2 after 14 Dec)</div>
 
   <div class="label">Header, Light theme</div>
-  <div class="cell light"><span class="wordmark"><svg width="32" height="32"><use href="#a-tile"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
-  <div class="cell light"><span class="wordmark"><svg width="32" height="32"><use href="#b-mark"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
+  <div class="cell light"><span class="tag">A</span><span class="wordmark"><svg width="32" height="32"><use href="#a-tile"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
+  <div class="cell light"><span class="tag">B</span><span class="wordmark"><svg width="32" height="32"><use href="#b-mark"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
 
   <div class="label">Header, Dark theme</div>
-  <div class="cell dark"><span class="wordmark"><svg width="32" height="32"><use href="#a-tile"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
-  <div class="cell dark"><span class="wordmark"><svg width="32" height="32"><use href="#b-mark"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
+  <div class="cell dark"><span class="tag">A</span><span class="wordmark"><svg width="32" height="32"><use href="#a-tile"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
+  <div class="cell dark"><span class="tag">B</span><span class="wordmark"><svg width="32" height="32"><use href="#b-mark"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
 
   <div class="label">Sizes, Light (16, 24, 32, 48, 96 px)</div>
-  <div class="cell light sizes">
+  <div class="cell light sizes"><span class="tag">A</span>
     <div><svg width="16" height="16"><use href="#a-tile"/></svg><span>16</span></div>
     <div><svg width="24" height="24"><use href="#a-tile"/></svg><span>24</span></div>
     <div><svg width="32" height="32"><use href="#a-tile"/></svg><span>32</span></div>
     <div><svg width="48" height="48"><use href="#a-tile"/></svg><span>48</span></div>
     <div><svg width="96" height="96"><use href="#a-tile"/></svg><span>96</span></div>
   </div>
-  <div class="cell light sizes">
+  <div class="cell light sizes"><span class="tag">B</span>
     <div><svg width="16" height="16"><use href="#b-mark"/></svg><span>16</span></div>
     <div><svg width="24" height="24"><use href="#b-mark"/></svg><span>24</span></div>
     <div><svg width="32" height="32"><use href="#b-mark"/></svg><span>32</span></div>
@@ -81,14 +83,14 @@
   </div>
 
   <div class="label">Sizes, Dark (16, 24, 32, 48, 96 px)</div>
-  <div class="cell dark sizes">
+  <div class="cell dark sizes"><span class="tag">A</span>
     <div><svg width="16" height="16"><use href="#a-tile"/></svg><span>16</span></div>
     <div><svg width="24" height="24"><use href="#a-tile"/></svg><span>24</span></div>
     <div><svg width="32" height="32"><use href="#a-tile"/></svg><span>32</span></div>
     <div><svg width="48" height="48"><use href="#a-tile"/></svg><span>48</span></div>
     <div><svg width="96" height="96"><use href="#a-tile"/></svg><span>96</span></div>
   </div>
-  <div class="cell dark sizes">
+  <div class="cell dark sizes"><span class="tag">B</span>
     <div><svg width="16" height="16"><use href="#b-mark"/></svg><span>16</span></div>
     <div><svg width="24" height="24"><use href="#b-mark"/></svg><span>24</span></div>
     <div><svg width="32" height="32"><use href="#b-mark"/></svg><span>32</span></div>
@@ -97,8 +99,8 @@
   </div>
 
   <div class="label">App icon / favicon tile, on Light and Dark</div>
-  <div class="cell light"><svg width="64" height="64"><use href="#a-tile"/></svg><span style="display:inline-block;width:1px"></span><div class="cell dark" style="padding:8px;min-height:0"><svg width="64" height="64"><use href="#a-tile"/></svg></div></div>
-  <div class="cell light"><svg width="64" height="64"><use href="#b-tile"/></svg><span style="display:inline-block;width:1px"></span><div class="cell dark" style="padding:8px;min-height:0"><svg width="64" height="64"><use href="#b-tile"/></svg></div></div>
+  <div class="cell light"><span class="tag">A</span><svg width="64" height="64"><use href="#a-tile"/></svg><span style="display:inline-block;width:1px"></span><div class="cell dark" style="padding:8px;min-height:0"><svg width="64" height="64"><use href="#a-tile"/></svg></div></div>
+  <div class="cell light"><span class="tag">B</span><svg width="64" height="64"><use href="#b-tile"/></svg><span style="display:inline-block;width:1px"></span><div class="cell dark" style="padding:8px;min-height:0"><svg width="64" height="64"><use href="#b-tile"/></svg></div></div>
 </div>
 
 <p class="note"><strong>Facts for the decision, not a recommendation.</strong>
