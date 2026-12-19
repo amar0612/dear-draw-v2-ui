@@ -16,6 +16,13 @@ export const en = {
     UNKNOWN: { label: "Unknown status", detail: "The status of this information could not be read. Do not rely on it." }
   },
   simulates: "simulates: {{label}}",
+  mock: {
+    fixtureDate: "Mock fixture dated {{date}} · not a real or current result",
+    banner: {
+      title: "Synthetic data",
+      body: "Everything shown is a mock fixture for development. These are not real draw results and not today's results."
+    }
+  },
   drawState: {
     published: { label: "Published", detail: "The result is published." },
     pending: { label: "Awaiting result", detail: "No result has been published for this draw yet." },

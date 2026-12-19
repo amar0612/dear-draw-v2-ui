@@ -27,11 +27,20 @@ function isMarked(response: unknown): response is MockResponse {
   );
 }
 
-function wait(ms: number, signal?: AbortSignal): Promise<boolean> {
-  if (ms <= 0) return Promise.resolve(!signal?.aborted);
+/** Resolves true after `ms`, or false as soon as `signal` aborts. Always removes its listener and timer. */
+export function wait(ms: number, signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) return Promise.resolve(false);
+  if (ms <= 0) return Promise.resolve(true);
   return new Promise((resolve) => {
-    const timer = setTimeout(() => { resolve(true); }, ms);
-    signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(false); }, { once: true });
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve(true);
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
 

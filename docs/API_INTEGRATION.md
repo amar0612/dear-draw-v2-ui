@@ -37,9 +37,21 @@ src/pages → src/features → src/services → src/adapters ──► MockAdapt
 
 | `VITE_DATA_MODE` | Behaviour |
 |---|---|
-| unset or `mock` (default) | `MockAdapter`. A "Synthetic data" banner is shown on every page and every result carries `MOCK_FIXTURE` |
+| unset or `mock` (default) | `MockAdapter`. Every result carries `MOCK_FIXTURE`, and the "Synthetic data" banner is shown on every page (§4.1) |
 | `api` with `VITE_API_BASE_URL` | `HttpAdapter` against that host |
 | `api` without a valid host | `UnconfiguredAdapter`: every call fails and the UI shows the service-unavailable state. **Never** falls back to mock data |
+
+### 4.1 Synthetic data banner (required from the shells PR on)
+
+Whenever the services' `origin` is `mock`, the app must show a banner. The shells PR (FE0 step 6) implements it and adds an end-to-end test for each rule.
+
+- **Where:** in both the Customer and Retailer shells, on every route, rendered by the shell itself so no page can leave it out.
+- **Wording:** the title "Synthetic data" and the text `mock.banner.body` ("…not real draw results and not today's results"). It uses the warning tone with its own icon, so it is never conveyed by colour alone.
+- **Behaviour:**
+  - It can't be dismissed, and stays visible at 360 px and at 200 % text size.
+  - It is announced once to screen readers as a landmark-level note, not as a live alert on every navigation.
+- **Never shown** in `api` mode. The unconfigured state shows the service-unavailable state instead, never the banner and never mock data.
+- **Dates:** in mock mode, result dates are rendered with `describeDrawDay`. A fixture date appears as "Mock fixture dated …" and never as "Today" or "Latest" (`docs/ARCHITECTURE.md` §4.2).
 
 No API host is approved yet (backend `PUBLIC_API.md` §7). CORS origins for a staging UI must be agreed with the backend owner before `api` mode is used anywhere but a developer machine.
 

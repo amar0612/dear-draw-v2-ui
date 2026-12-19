@@ -1,5 +1,6 @@
 import { handleMockRequest } from "../../mocks";
-import { MockAdapter } from "./mock";
+import { describeDrawDay, mayPresentAsCurrent } from "../domain/drawDay";
+import { MockAdapter, wait } from "./mock";
 
 describe("MockAdapter", () => {
   it("labels every result MOCK_FIXTURE and records the status it simulates", async () => {
@@ -82,5 +83,65 @@ describe("MockAdapter", () => {
     const m = new MockAdapter({ handler: (path) => { called = true; return handleMockRequest(path); } });
     expect((await m.getDraw("../x")).ok).toBe(false);
     expect(called).toBe(false);
+  });
+
+  it("latest mock results can never be presented as today's or current results", async () => {
+    const res = await new MockAdapter().getLatestResults();
+    if (!res.ok) throw new Error("expected data");
+    // Even with the clock set to the fixture date itself.
+    const clock = new Date("2026-12-14T06:00:00Z");
+    for (const r of res.value) {
+      expect(describeDrawDay(r, clock).kind).toBe("fixture");
+      expect(mayPresentAsCurrent(r)).toBe(false);
+    }
+  });
+});
+
+describe("wait()", () => {
+  function trackedSignal() {
+    const controller = new AbortController();
+    const add = vi.spyOn(controller.signal, "addEventListener");
+    const remove = vi.spyOn(controller.signal, "removeEventListener");
+    return { controller, add, remove };
+  }
+
+  it("removes its abort listener when the delay completes", async () => {
+    vi.useFakeTimers();
+    try {
+      const { controller, add, remove } = trackedSignal();
+      const p = wait(100, controller.signal);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(await p).toBe(true);
+      expect(add).toHaveBeenCalledTimes(1);
+      expect(remove).toHaveBeenCalledWith("abort", add.mock.calls[0]?.[1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("clears its timer when aborted", async () => {
+    vi.useFakeTimers();
+    try {
+      const { controller } = trackedSignal();
+      const p = wait(100, controller.signal);
+      controller.abort();
+      expect(await p).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("returns false at once for an already-aborted signal, without listening or waiting", async () => {
+    const { controller, add } = trackedSignal();
+    controller.abort();
+    expect(await wait(10_000, controller.signal)).toBe(false);
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it("many completed calls leave no listeners behind", async () => {
+    const { controller, add, remove } = trackedSignal();
+    for (let i = 0; i < 5; i++) await wait(1, controller.signal);
+    expect(remove).toHaveBeenCalledTimes(add.mock.calls.length);
   });
 });

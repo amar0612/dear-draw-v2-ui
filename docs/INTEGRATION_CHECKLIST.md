@@ -22,7 +22,8 @@ Use before merging each FE0 pull request, and before any later integration with 
 - [ ] The frontend never computes, infers or declares results or verification.
 - [ ] Provisional results show "Provisional · Unverified".
 - [ ] No numbers are shown for `under_review` or `withheld` draws, from any source or cache.
-- [ ] Every mock record carries `MOCK_FIXTURE`; the synthetic-data banner is visible in mock mode; mock data mirrors the registry's real state (6 PM paused, no schedule).
+- [ ] Every mock record carries `MOCK_FIXTURE`; the Synthetic data banner meets `docs/API_INTEGRATION.md` §4.1 on every route of both shells; mock data mirrors the registry's real state (6 PM paused, no schedule).
+- [ ] Mock fixture dates are never shown as "Today", "Latest" or "Updated …" and never get a freshness stamp (`docs/ARCHITECTURE.md` §4.2).
 - [ ] No invented schedules, results, shops, stock, prices, plans or reward rates anywhere, including placeholders.
 
 ## 4. Experience and quality
