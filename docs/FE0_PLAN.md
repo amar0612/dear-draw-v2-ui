@@ -20,13 +20,13 @@ Sign-in, registration, sessions or tokens; ticket entry, scanning, OCR, storage,
 
 ## 3. Pull requests (each from its own `feature/fe0-*` branch into `develop`)
 
-| # | Branch | Content | Depends on |
+| Step | Branch | Content | Depends on |
 |---|---|---|---|
 | 1 | `feature/fe0-docs` | Reconcile `develop` documentation with the owner decisions; record D0–D13; this plan; the PR #2 salvage list | — |
 | 2 | `feature/fe0-logo-comparison` | Side-by-side comparison of both brand-mark candidates on light and dark backgrounds, for owner decision (D13). No choice is made | — |
 | 3 | `feature/fe0-scaffold` | Tooling (D3), strict TypeScript, ESLint with layer rules, Vitest, Playwright smoke test at 360 px, secret scanning, CI stage 1, minimal app entry | — |
 | 4 | `feature/fe0-design-system` | Tokens (light/dark), fonts, theme and text-size settings, primitives, status badges, screen-state components, contrast test, development gallery | 3 |
-| 5 | `feature/fe0-contracts` | Vendored contract, generated types, Zod schemas, mock fixtures, adapters, services, provenance mapping, contract tests | 3 |
+| 5 | `feature/fe0-contracts` | Vendored contract, generated types, Zod schemas, mock fixtures, adapters, services, provenance mapping, contract tests | 3 (uses the provenance rules from 4) |
 | 6 | `feature/fe0-shells` | Customer and Retailer shells, responsive navigation, session port (anonymous + labelled mock), mode switch, branch selector placeholder, placeholder tabs, i18n | 4 |
 | 7 | `feature/fe0-results` | Results section in My Tickets: latest results, draw page, definition page, history; salvaged components and tests | 4, 5, 6 |
 | 8 | `feature/fe0-pwa-hardening` | PWA (app shell only) with the service-worker cache test; accessibility scans; bundle budget enforcement; known-limitations document | 7 |

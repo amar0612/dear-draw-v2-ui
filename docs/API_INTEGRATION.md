@@ -22,7 +22,7 @@ src/pages → src/features → src/services → src/adapters ──► MockAdapt
                                           contracts/generated (types) + contracts/schemas (Zod)
 ```
 
-- **Ports** (`src/adapters/ports.ts`) describe what services need: in FE0 a `ResultsPort` (one method per v1 operation) and a `SessionPort`.
+- **Ports** (`src/adapters/ports.ts`) describe what services need: a `ResultsPort` with one method per v1 operation (contracts PR), and later a `SessionPort` (shells PR).
 - **Adapters** validate every payload with Zod at the boundary, then map provenance as defined in `docs/ARCHITECTURE.md` §4.1. A payload that fails validation is an error, not a partial success.
 - **Services** expose domain functions (latest results, history pages, draw detail, definitions, health) and are the only callers of adapters.
 - **Features** use services through TanStack Query hooks.

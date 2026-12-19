@@ -68,7 +68,7 @@ Draw states without numbers: `pending` "Awaiting result" (`Hourglass`, `--info-l
 
 ## 5. Components (FE0)
 
-- **Primitives:** Button (primary, secondary, tertiary), IconButton, Card, List, responsive Table, Tabs, Segmented control, Sheet/Dialog with focus trap, Banner, Badge, Skeleton, Toast.
+- **Primitives:** Button (primary, secondary, tertiary), IconButton, Card, Segmented control, Banner, Badge, Skeleton. List, responsive Table, Tabs, Sheet/Dialog with focus trap and Toast are built in the PR that first needs them, to the same rules.
 - **Domain badges:** ProvenanceBadge, DrawStateBadge, VerificationLevel, FreshnessStamp, SyncStatusChip (the last two are built for later features and are not shown with invented data).
 - **Screen-state components** for the application screen-state contract: loading, populated, empty, offline/cached, stale, pending sync, permission denied, validation failure, server failure with retry, restricted/read-only, deleted/expired.
 - **Layouts:** CustomerShell, RetailerShell, responsive navigation (bottom bar / rail / sidebar), mode switch, branch selector, mock banner, service status.
