@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dear Draw brand mark: candidates for owner decision (D13)</title>
+<style>
+  :root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0b1530; background: #f5f7fb; }
+  body { margin: 0; padding: 24px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  p.lead { margin: 0 0 20px; color: #3b4762; max-width: 70ch; font-size: .95rem; }
+  .grid { display: grid; grid-template-columns: 160px 1fr 1fr; gap: 12px; align-items: stretch; }
+  .head { font-weight: 600; font-size: .9rem; padding: 8px 0; }
+  .label { font-size: .85rem; color: #3b4762; padding: 12px 0; }
+  .cell { border-radius: 14px; padding: 16px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; min-height: 72px; }
+  .light { background: #ffffff; color: #0b1530; border: 1px solid #d5dce6; }
+  .dark { background: #070d1f; color: #e8edf7; border: 1px solid #26324f; }
+  .wordmark { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+  .wordmark small { display: block; font-weight: 500; font-size: .75rem; opacity: .75; }
+  .sizes span { font-size: .7rem; opacity: .7; display: block; text-align: center; margin-top: 4px; }
+  .sizes div { display: inline-flex; flex-direction: column; align-items: center; }
+  .cell { position: relative; }
+  .tag { position: absolute; top: 6px; right: 10px; font-size: .7rem; font-weight: 700; opacity: .6; }
+  .note { margin-top: 20px; font-size: .85rem; color: #3b4762; max-width: 80ch; }
+  .note code { font-size: .8rem; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .label { padding-bottom: 0; } }
+</style>
+</head>
+<body>
+<h1>Brand mark candidates (D13: B, Split D, selected 19 December 2026)</h1>
+<p class="lead">Record of the comparison the owner reviewed. <strong>B, Split D, was selected</strong>; A is retired. Both are shown unaltered: each exactly as its source draws it, on the Light and Dark canvas and panel colours of the approved design tokens (D5).</p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Variant A: ring and D. Source: PR #2 (ccr-cd041d01-3m2i62) at dbf285f, src/components/icons.tsx BrandMark; replaced in PR #2 by b97c92d. -->
+    <symbol id="a-tile" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill="#0e1729"/>
+      <circle cx="32" cy="32" r="19" fill="none" stroke="#d6b46c" stroke-width="3"/>
+      <path d="M23 21h9a11 11 0 0 1 0 22h-9z" fill="none" stroke="#62d3e6" stroke-width="3.5" stroke-linejoin="round"/>
+    </symbol>
+    <!-- Variant B: Split D. Source: sign-in prototype (ccr-73526e46-ds8xb1) c8a4b3a src/components/BrandMark.tsx; same geometry adopted by PR #2 in b97c92d. Inherits currentColor. -->
+    <symbol id="b-mark" viewBox="0 0 100 100">
+      <path d="M12 16H40A32 32 0 0 1 72 48H12Z" fill="currentColor"/>
+      <path d="M28 54H88A32 32 0 0 1 56 86H28Z" fill="currentColor"/>
+    </symbol>
+    <!-- Variant B favicon / app tile: same source, public/favicon.svg -->
+    <symbol id="b-tile" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" fill="#000"/>
+      <g transform="translate(8 8) scale(.48)" fill="#fff">
+        <path d="M12 16H40A32 32 0 0 1 72 48H12Z"/><path d="M28 54H88A32 32 0 0 1 56 86H28Z"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid">
+  <div></div>
+  <div class="head">A. Ring and D (PR #2, original)</div>
+  <div class="head">B. Split D (sign-in prototype; PR #2 after 14 Dec)</div>
+
+  <div class="label">Header, Light theme</div>
+  <div class="cell light"><span class="tag">A</span><span class="wordmark"><svg width="32" height="32"><use href="#a-tile"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
+  <div class="cell light"><span class="tag">B</span><span class="wordmark"><svg width="32" height="32"><use href="#b-mark"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
+
+  <div class="label">Header, Dark theme</div>
+  <div class="cell dark"><span class="tag">A</span><span class="wordmark"><svg width="32" height="32"><use href="#a-tile"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
+  <div class="cell dark"><span class="tag">B</span><span class="wordmark"><svg width="32" height="32"><use href="#b-mark"/></svg><span>Dear Draw<small>Nagaland results</small></span></span></div>
+
+  <div class="label">Sizes, Light (16, 24, 32, 48, 96 px)</div>
+  <div class="cell light sizes"><span class="tag">A</span>
+    <div><svg width="16" height="16"><use href="#a-tile"/></svg><span>16</span></div>
+    <div><svg width="24" height="24"><use href="#a-tile"/></svg><span>24</span></div>
+    <div><svg width="32" height="32"><use href="#a-tile"/></svg><span>32</span></div>
+    <div><svg width="48" height="48"><use href="#a-tile"/></svg><span>48</span></div>
+    <div><svg width="96" height="96"><use href="#a-tile"/></svg><span>96</span></div>
+  </div>
+  <div class="cell light sizes"><span class="tag">B</span>
+    <div><svg width="16" height="16"><use href="#b-mark"/></svg><span>16</span></div>
+    <div><svg width="24" height="24"><use href="#b-mark"/></svg><span>24</span></div>
+    <div><svg width="32" height="32"><use href="#b-mark"/></svg><span>32</span></div>
+    <div><svg width="48" height="48"><use href="#b-mark"/></svg><span>48</span></div>
+    <div><svg width="96" height="96"><use href="#b-mark"/></svg><span>96</span></div>
+  </div>
+
+  <div class="label">Sizes, Dark (16, 24, 32, 48, 96 px)</div>
+  <div class="cell dark sizes"><span class="tag">A</span>
+    <div><svg width="16" height="16"><use href="#a-tile"/></svg><span>16</span></div>
+    <div><svg width="24" height="24"><use href="#a-tile"/></svg><span>24</span></div>
+    <div><svg width="32" height="32"><use href="#a-tile"/></svg><span>32</span></div>
+    <div><svg width="48" height="48"><use href="#a-tile"/></svg><span>48</span></div>
+    <div><svg width="96" height="96"><use href="#a-tile"/></svg><span>96</span></div>
+  </div>
+  <div class="cell dark sizes"><span class="tag">B</span>
+    <div><svg width="16" height="16"><use href="#b-mark"/></svg><span>16</span></div>
+    <div><svg width="24" height="24"><use href="#b-mark"/></svg><span>24</span></div>
+    <div><svg width="32" height="32"><use href="#b-mark"/></svg><span>32</span></div>
+    <div><svg width="48" height="48"><use href="#b-mark"/></svg><span>48</span></div>
+    <div><svg width="96" height="96"><use href="#b-mark"/></svg><span>96</span></div>
+  </div>
+
+  <div class="label">App icon / favicon tile, on Light and Dark</div>
+  <div class="cell light"><span class="tag">A</span><svg width="64" height="64"><use href="#a-tile"/></svg><span style="display:inline-block;width:1px"></span><div class="cell dark" style="padding:8px;min-height:0"><svg width="64" height="64"><use href="#a-tile"/></svg></div></div>
+  <div class="cell light"><span class="tag">B</span><svg width="64" height="64"><use href="#b-tile"/></svg><span style="display:inline-block;width:1px"></span><div class="cell dark" style="padding:8px;min-height:0"><svg width="64" height="64"><use href="#b-tile"/></svg></div></div>
+</div>
+
+<p class="note"><strong>Facts for the decision, not a recommendation.</strong>
+A is a fixed-colour tile (gold ring, cyan D on navy); it looks the same on both themes and its gold and cyan are brand colours (D5 keeps gold for the brand mark only; cyan is otherwise the "live information" colour).
+B is a single-colour mark that takes the theme's text colour; its app icon is a black tile. Each source also has motion (A: none; B: halves slide in and part, with a reduced-motion path), not shown here.
+Sources: A from PR #2 commit <code>dbf285f</code>; B from <code>ccr-73526e46-ds8xb1</code> commit <code>c8a4b3a</code>, adopted by PR #2 in <code>b97c92d</code>.</p>
+</body>
+</html>
