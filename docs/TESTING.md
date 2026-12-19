@@ -1,38 +1,34 @@
-# Testing Strategy & CI Gates — Dear Draw V2 UI
+# Testing Strategy and CI Gates — Dear Draw V2 UI
 
-## 1. Testing Layers
+D9 approved 19 December 2026, with the owner's instruction to **introduce CI gates incrementally**: start with the essential gates, add stricter coverage and device testing as the project matures.
 
-1. **Unit Tests (Vitest):**
-   - Test adapters in `src/adapters/`, services in `src/services/`, Zod schema boundary validation in `contracts/schemas/`, provenance normalization (including fail-closed `UNKNOWN` handling, the frontend-derived content cap (never `OFFICIAL_VERIFIED`), the model-output rule that validation evidence never elevates input provenance, default exclusion of `QUARANTINED` records from ordinary views, and the derived-content precedence rules in `docs/ARCHITECTURE.md` §4), and utility functions.
-2. **Component & Accessibility Tests (Vitest + React Testing Library):**
-   - Verify `loading`, `empty`, `error`, and populated states across `src/features/`, `src/pages/`, `src/components/`, and `src/layouts/`.
-   - Verify provenance badges (color token, distinct icon, and label per `docs/DESIGN_SYSTEM.md` §4) using isolated test scenarios (§1.1), visible disclosure of excluded quarantined records, read-only Operations interface constraints, Research Lab epistemic labels, and keyboard/ARIA accessibility.
-3. **End-to-End & Visual/Responsive Tests (Playwright):**
-   - Test core user journeys, navigation, filtering, responsive layouts, and reduced-motion/accessibility behavior.
+## 1. Test layers
 
-### 1.1 Provenance Presentation Test Scenarios
+1. **Unit tests (Vitest):** adapters, services, Zod boundary validation, provenance mapping (fail-closed `UNKNOWN`, downgrade-only, `MOCK_FIXTURE` from HTTP → `UNKNOWN`, `MockAdapter` rejecting non-mock fixtures, derived content never `OFFICIAL_VERIFIED`), formatters (INR, IST), utilities.
+2. **Contract tests:** the vendored contract's hash; every mock response valid against the OpenAPI component schemas (Ajv) and the Zod schemas; generated types up to date.
+3. **Component tests (Vitest + React Testing Library):** every screen state, status badges (icon, label, colour token), shells and navigation, keyboard use.
+4. **End-to-end tests (Playwright):** core journeys at a 360 × 640 phone viewport first, then tablet and desktop.
 
-- Records in `mocks/` always carry `MOCK_FIXTURE`. Presentation of the other five statuses is tested with isolated test scenarios: status values and payloads constructed within the test suite.
-- Isolated test scenarios may exercise actual presentation components and adapters during tests (for example, rendering a real provenance badge, or passing a test-supplied payload through `HttpAdapter` boundary validation).
-- Test scenarios are never stored in `mocks/`, never described as having `MOCK_FIXTURE` provenance, never imported by production application code, and never included in production bundles.
+### 1.1 Status presentation scenarios
 
-## 2. Required CI Quality & Security Gates
+Fixtures in `mocks/` always carry `MOCK_FIXTURE`. The other statuses are tested with isolated scenarios in `test/scenarios/`: payloads built inside the test suite and passed through the real adapters and components. Scenarios are never stored in `mocks/`, never imported by production code and never shipped.
 
-Pull requests to `develop` and `main` must pass automated checks covering the following five gates. This is the canonical list referenced by `docs/BRANCHING_STRATEGY.md`. The specific tools for linting, secret scanning, API boundary enforcement, service-worker cache tests, and coverage thresholds are **OPEN (D9)**.
+## 2. CI gates, introduced in stages
 
-1. **Type-Checking & Linting:** Strict TypeScript type-checking (`tsc --noEmit`) and code linting.
-2. **Unit, Component & E2E Test Suites:** Automated execution of Vitest and Playwright checks.
-3. **Service-Worker Cache Tests:** Automated verification that initial PWA caching covers only static application shell assets and does not cache authenticated API responses, private user data, session information, or Operations data.
-4. **Secret Scanning:** Automated scans across source code, tests, and build outputs to detect Supabase keys, service-role keys, tokens, or backend secrets. Scanning reduces, but does not eliminate, the risk of committed secrets.
-5. **API Boundary Tests:** Automated checks verifying that:
-   - Application network and mock data access occurs only through `src/services/` and `src/adapters/`.
-   - Malformed or unknown statuses map safely to `UNKNOWN` and never to `OFFICIAL_VERIFIED`.
-   - `HttpAdapter` maps a received `MOCK_FIXTURE` to `UNKNOWN`, and `MockAdapter` rejects `mocks/` records with any other status.
-   - Frontend-derived content never carries `OFFICIAL_VERIFIED`.
-   - Test scenario data is never imported by production application code or included in production bundles.
-   - No direct Supabase SDK usage or backend secret references appear in frontend code.
+All gates run on pull requests and on pushes to `develop` and `main`. Actions are pinned by commit SHA; the workflow has `contents: read` only and does not persist checkout credentials. No scheduled workflows. No deployments.
 
-## 3. Workflow Constraints
+| Gate | Stage 1 (scaffold, now) | Stage 2 (when the relevant code lands) | Stage 3 (maturity) |
+|---|---|---|---|
+| Type checking | `tsc -b` strict | — | — |
+| Lint | ESLint (typescript-eslint strict, react-hooks, jsx-a11y), zero warnings; layer import rules (`no-restricted-imports`) | Full layer rules with dependency-cruiser | — |
+| Unit and contract tests | Vitest | Contract tests become mandatory with the contracts PR | Coverage thresholds (≥ 90 % lines on `contracts/`, `src/adapters/`, `src/services/`) |
+| Secret scanning | gitleaks on the repository history and the built `dist/`, plus a deny-list check (Supabase SDK, `service_role`, `sb_secret_`, JWT-shaped strings) | — | — |
+| End-to-end | Playwright, Chromium, 360 × 640 viewport, smoke journeys | Journeys for results and shells; axe accessibility scans | Tablet and desktop viewports, CPU and network throttling profiles, real-device runs |
+| Service-worker cache test | — (no service worker yet) | Required in the same PR that enables the PWA | — |
+| Bundle budget | Reported only | Enforced (`docs/DESIGN_SYSTEM.md` §9) | Per-route budgets |
 
-- Automated CI runs on pull requests and pushes as configured, without creating **scheduled GitHub Actions workflows** unless explicitly approved.
-- No CI workflow exists yet; these gates are requirements for future phases, not current guarantees.
+## 3. Workflow constraints
+
+- A gate is added to CI in the same PR that introduces what it checks.
+- A failing gate is fixed, never skipped or quarantined to get green.
+- Test data never contains real lottery results, real ticket numbers, personal data or secrets.

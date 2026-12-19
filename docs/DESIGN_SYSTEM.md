@@ -1,81 +1,107 @@
 # Design System — Dear Draw V2 UI
 
-## 1. Design Direction
+Reconciled with product requirement H ("Visual and interaction system", approved) and the FE0 decisions of 19 December 2026 (D4, D5, D6). The earlier "dark-first, gold accent" direction is superseded.
 
-Dear Draw V2 UI adopts a **dark-first global fintech and data-intelligence aesthetic**—calm, high-precision, legible under low or bright ambient light, and free of generic admin-template clutter.
+## 1. Direction
 
-- **Primary Mode:** Dark interface by default (`--surface-canvas` / `--surface-panel`), designed for extended analytical sessions and high-density numerical tables/charts. Whether a light mode is in scope is **OPEN (D6)**.
-- **Layout Hierarchy:** Clear visual separation between navigation shell (`src/layouts/`), filter/context bars, primary analytical surfaces (`src/features/`), and provenance/status badges (`src/components/`).
-- **Restrained Motion:** Purposeful micro-transitions (`150ms–250ms`), with full respect for `prefers-reduced-motion`.
+Adaptive hybrid visual direction: intelligent, trustworthy, precise, quietly premium (product H). Everyday screens stay clear and calm; richer motion is reserved for meaningful events such as a result being published.
 
-## 2. Typography
+- **Themes (D6, closed):** System, Light and Dark, consistent across Customer and Retailer modes. System follows `prefers-color-scheme`. The choice is stored on the device only.
+- **Colour roles (product H):** midnight navy anchor; teal/cyan for live information; amber for pending and attention; green for success; red for errors and discrepancies; neutral surfaces.
+- **Density:** comfortable by default on phones; tables and dense lists only where the data needs them, and they collapse to cards below 600 px.
 
-Font selection and hosting (self-hosted or third-party) are **OPEN (D4)**. Candidates:
+## 2. Typography (D4, approved)
 
-- **Primary UI Sans:** A clean geometric/humanist sans-serif (candidates: `Inter`, `Plus Jakarta Sans`) for headings, navigation, labels, and body copy.
-- **Monospace / Tabular Numerals:** A monospace font (candidate: `JetBrains Mono`) with `font-variant-numeric: tabular-nums` enforced across draw numbers, prize amounts, counts, percentages, and timestamps so columns and digits align cleanly without layout shift.
+| Role | Font | Notes |
+|---|---|---|
+| UI text, Latin | Noto Sans | Variable weight |
+| Hindi | Noto Sans Devanagari | Same family metrics; loaded only when Devanagari text appears (`unicode-range`) |
+| Bengali | Noto Sans Bengali | Same, for Bengali |
+| Ticket identifiers, draw numbers | JetBrains Mono | Never reformatted or translated |
 
-## 3. Design Tokens (Conceptual)
+- Fonts are self-hosted from `@fontsource` packages; no third-party font CDN.
+- Only Latin, Devanagari and Bengali subsets ship. `font-display: swap`.
+- `font-variant-numeric: tabular-nums` on every number: results, amounts, counts, times.
+- The type scale is rem-based so the text-size setting (100 / 115 / 130 %) scales the whole interface.
 
-Token names below are the agreed semantic tiers. Concrete values and their verified contrast ratios are **OPEN (D5)**.
+## 3. Colour tokens (D5, approved)
 
-- **Surface Tokens:**
-  - `--surface-canvas`: Deep obsidian background for main viewport
-  - `--surface-panel`: Elevated dark slate surface for cards, tables, and chart containers
-  - `--surface-elevated`: Higher-contrast surface for modals, popovers, and active rows
-  - `--border-subtle`: Low-glare structural hairlines separating panels and cells
-- **Text Tokens:**
-  - `--text-primary`: High-contrast light neutral for primary content
-  - `--text-secondary`: Muted neutral for supporting metadata and labels
-  - `--text-muted`: Low-emphasis text for captions and disabled states
-- **Accent Tokens:**
-  - `--accent-primary`: Gold, reserved for primary actions, brand accent, and active navigation focus. Never used to signal a warning or any provenance status.
-  - `--accent-secondary`: Precision cyan/blue accent for analytical series and interactive highlights
-- **Status Tokens:**
-  - `--status-verified`: Emerald green
-  - `--status-warning`: Orange, reserved exclusively for warnings
-  - `--status-quarantined`: Crimson
-  - `--status-error`: Red, for system and request errors
-  - `--status-unknown`: Neutral slate
+Values below are the FE0 starting point. Every text/background pair is checked by an automated contrast test in both themes (WCAG 2.1 AA: 4.5:1 for text, 3:1 for large text and UI boundaries); the test is the authority if a value changes.
 
-## 4. Semantic & Provenance Status Colors
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--surface-canvas` | `#f5f7fb` | `#070d1f` | Page background (dark is the midnight navy anchor) |
+| `--surface-panel` | `#ffffff` | `#0e1730` | Cards, lists |
+| `--surface-elevated` | `#eef2f8` | `#16213f` | Sheets, dialogs, active rows |
+| `--border-subtle` | `#d5dce6` | `#26324f` | Hairlines |
+| `--text-primary` | `#0b1530` | `#e8edf7` | Main text |
+| `--text-secondary` | `#3b4762` | `#b0bacd` | Supporting text |
+| `--text-muted` | `#556079` | `#8f9ab0` | Captions, disabled |
+| `--action-primary` | `#0b1e4a` | `#e8edf7` | Primary button fill (navy; inverse in dark) |
+| `--action-on-primary` | `#ffffff` | `#0b1530` | Text on primary buttons |
+| `--info-live` | `#006b78` | `#4fd1db` | Live information (always with a live icon and label) |
+| `--status-verified` | `#17663f` | `#4cd894` | Verified, success, healthy |
+| `--status-warning` | `#8a4b00` | `#f5b34a` | Provisional, mock fixture, pending, attention |
+| `--status-quarantined` | `#a0153e` | `#f47a96` | Quarantined, being checked, conflict |
+| `--status-error` | `#b3261e` | `#ff8a7a` | System and request errors |
+| `--status-unknown` | `#4f5a70` | `#a7b1c4` | Unknown status only |
 
-Every canonical provenance status has its own icon and its own label, paired with a color token, so meaning never relies on color alone:
+Rules:
 
-| Provenance status | Color token | Icon | Label |
-| :--- | :--- | :--- | :--- |
-| `OFFICIAL_VERIFIED` | `--status-verified` | Verified icon | "Official · Verified" |
-| `PROVISIONAL` | `--status-warning` | Provisional icon | "Provisional" (qualified as "Provisional · Derived" or "Provisional · Validated model" where applicable) |
-| `MOCK_FIXTURE` | `--status-warning` | Mock icon | "Mock fixture" |
-| `SIMULATION_UNVALIDATED` | `--status-warning` | Simulation icon | "Unvalidated simulation" |
-| `QUARANTINED` | `--status-quarantined` | Quarantine icon | "Quarantined" |
-| `UNKNOWN` | `--status-unknown` | Unknown icon | "Unknown status" |
+- **Gold** appears only in the brand mark. It is not an interface colour, so it can never be confused with amber (`--status-warning`). The logo itself is not yet chosen (§8).
+- **Status colours never mark actions.** Primary actions use `--action-primary`; secondary and tertiary actions are outlined and text buttons.
+- **Meaning never relies on colour alone:** every status has its own icon and text label.
+- `--status-unknown` is reserved for `UNKNOWN`. `--status-quarantined` and `--status-error` are separate tokens with different hues.
 
-| Non-provenance UI state | Color token | Icon | Label |
-| :--- | :--- | :--- | :--- |
-| Healthy | `--status-verified` | Healthy icon | "Healthy" |
-| Conflict | `--status-quarantined` | Conflict icon | "Conflict" |
-| Error | `--status-error` | Error icon | "Error" |
+## 4. Status presentation
 
-- **Distinct icons and labels:** No two provenance statuses share an icon or a label. Non-provenance states use icons distinct from every provenance icon. The final icon set is **OPEN (D5)**.
-- **Validation evidence:** Model validation evidence is displayed separately from the provenance badge and never replaces or restyles it (`docs/ARCHITECTURE.md` §4).
-- **Gold vs. orange:** Gold (`--accent-primary`) and orange (`--status-warning`) must remain visually distinguishable from each other; the verified distinction is part of **OPEN (D5)**.
-- `PROVISIONAL`, `MOCK_FIXTURE`, and `SIMULATION_UNVALIDATED` share the warning color and are distinguished by their distinct icons and labels.
-- `--status-unknown` is reserved for `UNKNOWN` and is not reused for other neutral UI.
-- `--status-quarantined` and `--status-error` are separate tokens; whether their final hues differ beyond their icons is part of **OPEN (D5)**.
+| Status | Colour | Icon (`lucide-react`) | Label |
+|---|---|---|---|
+| `OFFICIAL_VERIFIED` | `--status-verified` | `ShieldCheck` | "Verified" |
+| `PROVISIONAL` | `--status-warning` | `TriangleAlert` | "Provisional · Unverified" |
+| `MOCK_FIXTURE` | `--status-warning` | `FlaskConical` | "Mock fixture" |
+| `SIMULATION_UNVALIDATED` | `--status-warning` | `Sigma` | "Unvalidated simulation" |
+| `QUARANTINED` | `--status-quarantined` | `SearchCheck` | "Being checked" |
+| `UNKNOWN` | `--status-unknown` | `CircleHelp` | "Unknown status" |
 
-## 5. Accessibility Requirements
+Draw states without numbers: `pending` "Awaiting result" (`Hourglass`, `--info-live`), `missing` "Missing" (`FileQuestion`, `--status-error`), `cancelled` "Cancelled" (`Ban`, `--text-muted`). Non-provenance states (healthy, conflict, error, offline, stale, pending sync, synced, failed) use icons distinct from all of the above. No two statuses share an icon or a label.
 
-- **Contrast:** Maintain WCAG 2.1 AA contrast ratios (at least `4.5:1` for normal text, `3:1` for large text and UI boundaries).
-- **Keyboard & Focus:** Full keyboard navigation, visible focus rings, logical tab order, and accessible modal/drawer focus traps.
-- **Semantic Markup & ARIA:** Proper landmarks (`<main>`, `<nav>`, `<header>`), table headers, button/link semantics, and `aria-live` regions for dynamic loading, filter, and status updates.
-- **Motion Preferences:** Honor `prefers-reduced-motion: reduce` across UI transitions and the Cinematic Introduction.
+## 5. Components (FE0)
 
-## 6. Visualization Library Evaluation (ECharts vs. Visx)
+- **Primitives:** Button (primary, secondary, tertiary), IconButton, Card, Segmented control, Banner, Badge, Skeleton. List, responsive Table, Tabs, Sheet/Dialog with focus trap and Toast are built in the PR that first needs them, to the same rules.
+- **Domain badges:** ProvenanceBadge, DrawStateBadge, VerificationLevel, FreshnessStamp, SyncStatusChip (the last two are built for later features and are not shown with invented data).
+- **Screen-state components** for the application screen-state contract: loading, populated, empty, offline/cached, stale, pending sync, permission denied, validation failure, server failure with retry, restricted/read-only, deleted/expired.
+- **Layouts:** CustomerShell, RetailerShell, responsive navigation (bottom bar / rail / sidebar), mode switch, branch selector, mock banner, service status.
+- A development-only gallery route shows every component in both themes. It is excluded from production builds.
 
-The charting library choice, along with the evaluation's owner and target milestone, is **OPEN (D10)**. Before it is finalized for Research Lab and Dashboard modules, a small comparative prototype will evaluate **Apache ECharts** and **Visx** against concrete criteria:
+## 6. Motion
 
-1. **Data Density & Chart Variety:** Performance on heatmaps (e.g., Jodi matrices), frequency/gap charts, and multi-series backtest views.
-2. **Bundle Size & Tree-Shaking:** Impact on initial and route-level JavaScript bundle size.
-3. **Customization & Composability:** Control over custom tooltips, annotations, and epistemic/provenance overlays.
-4. **Accessibility & Responsiveness:** Resize handling across viewports, keyboard/screen-reader support, and maintainability.
+Functional motion (150–250 ms) by default; richer motion only for meaningful events. Every animation has a `prefers-reduced-motion: reduce` path and respects the in-app reduced-motion setting. No looping decorative animation on low-end devices.
+
+## 7. Accessibility and locale
+
+- WCAG 2.1 AA contrast; full keyboard use; visible focus rings; logical focus order; focus traps in dialogs and sheets.
+- Landmarks (`header`, `nav`, `main`), real buttons and links, table headers, `aria-live` regions for status changes and loading.
+- Touch targets at least 44 × 44 px.
+- Adjustable text size; reduced motion; screen-reader labels for icon-only controls.
+- Indian number and currency formatting (`en-IN`, ₹); times shown in the draw's time zone with an explicit label (IST).
+- Official lottery names and ticket identifiers are shown exactly as supplied, in every language.
+
+## 8. Brand mark
+
+Two candidate marks exist (prototype PR #2, and the sign-in prototype's "Split D"). **Neither is chosen.** A side-by-side comparison on light and dark backgrounds is prepared for owner approval (`docs/brand/`). Until a choice is recorded in `docs/OPEN_DECISIONS.md` (D13), the application shows a neutral text wordmark.
+
+## 9. Mobile and performance budgets
+
+Baseline: 360 × 640 px viewport, budget Android phone, slow network (FE0 approval, item 7).
+
+- Layouts are designed at 360 px first; nothing may scroll horizontally at 360 px except deliberate data tables.
+- Initial JavaScript for the Customer experience: target ≤ 170 KB gzipped. Retailer code, the development gallery and later heavy features (maps, OCR) are separate lazy chunks.
+- Fonts: one Latin variable font file on first load; Indic fonts only on demand.
+- No images on the critical path except the small brand mark and icons.
+- Slow networks: skeletons instead of spinners for content; requests time out and show a retry state; cached data is always labelled as cached.
+- Budgets become CI gates incrementally (`docs/TESTING.md` §2).
+
+## 10. Charts
+
+The charting library (**OPEN, D10**) is decided when the Insights tab (customer ticket P&L) is built. FE0 has no charts.
