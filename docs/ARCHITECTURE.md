@@ -35,6 +35,8 @@ contracts/
 mocks/                   synthetic fixtures and their generator; every record MOCK_FIXTURE
 src/
   app/                   entry, providers, router, theme and i18n bootstrap
+  domain/                UI-level types and pure rules shared by every layer (provenance statuses and
+                         precedence, draw-state copy keys); no I/O, no React
   adapters/              ports and their implementations (MockAdapter, HttpAdapter, UnconfiguredAdapter)
   services/              domain-level functions used by features
   features/              one folder per feature (results, discover, tickets, insights, alerts, profile,
@@ -48,7 +50,7 @@ test/scenarios/          isolated non-mock status scenarios (never shipped)
 e2e/                     Playwright tests
 ```
 
-Dependency direction: `pages → features → services → adapters → contracts`. `layouts` and `components` may be used by `pages` and `features`. Rules:
+Dependency direction: `pages → features → services → adapters → contracts`. `layouts` and `components` may be used by `pages` and `features`. Any layer may use `domain/` and `i18n/`; `domain/` imports nothing from `src/`. Rules:
 
 - `src/pages/` maps routes to feature screens, reads params, attaches layouts and boundaries. No data fetching or domain logic.
 - `src/features/` owns screens, hooks, view models and local state. **No cross-feature imports**; shared pieces move to `components/`, `services/` or `layouts/`.
