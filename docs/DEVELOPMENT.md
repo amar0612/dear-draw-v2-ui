@@ -28,3 +28,7 @@ CI (`.github/workflows/ci.yml`) runs the same steps on every pull request and on
 - Production code never imports `test/scenarios/`.
 
 Cross-feature imports and the full dependency graph are checked by dependency-cruiser from stage 2.
+
+## Design system gallery
+
+`npm run dev`, then open `/_gallery`: every token, badge, button and screen state in the current theme, with the theme, text-size and motion preferences. The gallery exists only in development builds (`import.meta.env.DEV`); an end-to-end test checks it is absent from production.

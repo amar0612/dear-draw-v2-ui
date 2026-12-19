@@ -2,9 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { App } from "./App";
 
 describe("App scaffold", () => {
-  it("renders the landmarks and a text wordmark", () => {
+  it("renders the landmarks and the Split D mark beside the visible name (D13)", () => {
     render(<App />);
-    expect(screen.getByRole("banner")).toHaveTextContent("Dear Draw");
+    const banner = screen.getByRole("banner");
+    expect(banner).toHaveTextContent("Dear Draw");
+    expect(banner.querySelectorAll("svg path")).toHaveLength(2);
     expect(screen.getByRole("main")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Dear Draw" })).toBeInTheDocument();
   });
