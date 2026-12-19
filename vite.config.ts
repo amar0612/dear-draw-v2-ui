@@ -73,8 +73,9 @@ export default defineConfig({
         // worker: a draw that moves to under_review or withheld must not show
         // numbers from an earlier response (backend FRONTEND_INTEGRATION.md rule 3).
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-        // Only the Latin font subsets are used by the UI copy.
-        globIgnores: ["**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2", "ocr/**", "map/**", "assets/maplibre-gl*"],
+        // Precache only the Latin font files. Hindi, Bengali and other scripts
+        // download on demand, the first time text in them is shown.
+        globIgnores: ["**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,latin-ext}-*.woff2", "**/noto-sans-devanagari-*.woff2", "**/noto-sans-bengali-*.woff2", "ocr/**", "map/**", "assets/maplibre-gl*"],
         navigateFallback: "/index.html",
         // Result alerts: push and notificationclick handlers (public/push-sw.js).
         importScripts: ["push-sw.js"],
