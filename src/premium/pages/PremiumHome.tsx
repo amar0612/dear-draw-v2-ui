@@ -4,22 +4,19 @@ import { PageHead } from "../../components/PageHead";
 import { IconMap, IconStore } from "../../components/icons";
 import { DemoNotice } from "../components/DemoNotice";
 import { FREE_RADIUS_KM } from "../geo";
-import { premiumStore, RETENTION_DAYS, usePremium, type Role } from "../store";
+import { RETENTION_DAYS, usePremium, type Role } from "../store";
 
-const PATH: Record<Role, string> = { seller: "/premium/seller", customer: "/premium/explore" };
+const LOGIN: Record<Role, string> = { seller: "/premium/login/seller", customer: "/premium/login/customer" };
 
 export function PremiumHome() {
   const tilt = useTilt();
   const { role } = usePremium();
   const navigate = useNavigate();
-  const go = (r: Role) => {
-    premiumStore().update((s) => ({ ...s, role: r }));
-    void navigate(PATH[r]);
-  };
+  const go = (r: Role) => void navigate(LOGIN[r]);
   return (
     <div className="premium-page">
       <DemoNotice />
-      <PageHead eyebrow="Dear Draw Premium" title="Sign in" lede="Choose how you use Dear Draw. In this demo no account is created: the choice is remembered in this browser." />
+      <PageHead eyebrow="Dear Draw Premium" title="Sign in" lede="Choose how you use Dear Draw, then log in. In this demo no account is created: any login opens the demo for that role." />
       <div className="role-grid">
         <section className={`card hud role-card tilt${role === "customer" ? " is-current" : ""}`} {...tilt}>
           <IconMap className="role-card__icon" aria-hidden="true" />
@@ -31,7 +28,7 @@ export function PremiumHome() {
             <li>Keep a ledger of your tickets, wins and profit or loss</li>
           </ul>
           <button type="button" className="btn btn--primary btn--block" onClick={() => go("customer")} data-testid="role-customer">
-            Continue as customer
+            Customer login
           </button>
         </section>
         <section className={`card hud role-card tilt${role === "seller" ? " is-current" : ""}`} {...tilt}>
@@ -43,7 +40,7 @@ export function PremiumHome() {
             <li>Records kept for {RETENTION_DAYS} days</li>
           </ul>
           <button type="button" className="btn btn--primary btn--block" onClick={() => go("seller")} data-testid="role-seller">
-            Continue as seller
+            Seller login
           </button>
         </section>
       </div>

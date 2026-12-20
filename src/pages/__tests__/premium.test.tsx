@@ -12,11 +12,53 @@ beforeEach(() => {
   resetPremiumStore(localStorage);
 });
 
+describe("login screens", () => {
+  it("customer login checks the form, never stores the password, then opens the buyer demo", async () => {
+    renderApp("/premium/login/customer", api(), "mock");
+    await screen.findByTestId("login-customer");
+    await userEvent.click(screen.getByTestId("login-submit"));
+    expect(screen.getByTestId("login-msg")).toHaveTextContent(/Enter your phone number/);
+    await userEvent.type(screen.getByTestId("login-user"), "9876543210");
+    await userEvent.type(screen.getByTestId("login-pass"), "abc");
+    await userEvent.click(screen.getByTestId("login-submit"));
+    expect(screen.getByTestId("login-msg")).toHaveTextContent(/at least 6/);
+    await userEvent.type(screen.getByTestId("login-pass"), "defgh");
+    await userEvent.click(screen.getByTestId("login-submit"));
+    expect(screen.getByTestId("login-msg")).toHaveTextContent(/not connected yet/);
+    expect(JSON.stringify({ ...localStorage })).not.toContain("abcdefgh");
+    await waitFor(() => expect(premiumStore().get().role).toBe("customer"));
+  });
+
+  it("sign-up asks for matching passwords", async () => {
+    renderApp("/premium/login/seller", api(), "mock");
+    await userEvent.click(await screen.findByTestId("login-signup"));
+    expect(screen.getByRole("heading", { name: "Register your shop" })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Shop name"), "Rani Lottery");
+    await userEvent.type(screen.getByTestId("login-user"), "9876543210");
+    await userEvent.type(screen.getByTestId("login-pass"), "secret123");
+    await userEvent.type(screen.getByLabelText("Confirm password"), "secret124");
+    await userEvent.click(screen.getByTestId("login-submit"));
+    expect(screen.getByTestId("login-msg")).toHaveTextContent(/don't match/);
+  });
+
+  it("shows and hides the password", async () => {
+    renderApp("/premium/login/customer", api(), "mock");
+    const pass = await screen.findByTestId("login-pass");
+    expect(pass).toHaveAttribute("type", "password");
+    await userEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(pass).toHaveAttribute("type", "text");
+  });
+});
+
 describe("premium demo", () => {
   it("signs in as a seller, reads the sample receipt, and lists the stock", async () => {
     renderApp("/premium", api(), "mock");
     await userEvent.click(await screen.findByTestId("role-seller"));
-    await userEvent.click(await screen.findByTestId("sample-receipt"));
+    await screen.findByTestId("login-seller");
+    await userEvent.type(screen.getByTestId("login-user"), "DD-1024");
+    await userEvent.type(screen.getByTestId("login-pass"), "secret123");
+    await userEvent.click(screen.getByTestId("login-submit"));
+    await userEvent.click(await screen.findByTestId("sample-receipt", {}, { timeout: 4000 }));
     const review = await screen.findByTestId("receipt-review");
     expect(within(review).getAllByTestId("review-row")).toHaveLength(10);
     await userEvent.click(within(review).getByTestId("review-save"));
