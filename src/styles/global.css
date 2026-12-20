@@ -884,7 +884,7 @@ button {
 }
 .result-row__num {
   grid-area: num;
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-size: var(--fs-xl);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -5310,4 +5310,48 @@ a.chip {
   .topbar .lang__short { display: none; }
   .topbar__end { gap: 6px; }
   .topbar { gap: 8px; }
+}
+
+/* ---------- Latest published number: glow sweeps first digit to last ---------- */
+.spotlight__latest-num {
+  font-size: clamp(1.6rem, 7.4vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  /* the wave below replaces the gradient shimmer */
+  background: none;
+  color: var(--gold);
+  animation: none;
+}
+.amb-num {
+  white-space: nowrap;
+}
+.amb-num__gap {
+  display: inline-block;
+  width: 0.45em;
+}
+.amb-num__ch {
+  display: inline-block;
+  color: var(--gold);
+  animation: amb-wave 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.14s);
+}
+@keyframes amb-wave {
+  0%,
+  30%,
+  100% {
+    color: var(--gold);
+    text-shadow: 0 0 0 transparent;
+    transform: translateY(0);
+  }
+  12% {
+    color: #fff6dc;
+    text-shadow: 0 0 10px rgb(255 214 140 / 0.85), 0 0 22px rgb(244 184 96 / 0.45);
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amb-num__ch {
+    animation: none;
+  }
 }

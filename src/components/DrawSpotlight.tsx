@@ -11,6 +11,7 @@ import { dayOfWeek, formatDrawDate, formatLocalTime, formatTime, todayIn, zonedT
 import { numberPath } from "../domain/numberHistory";
 import { PUBLICATION_WINDOW_MS, previousScheduled } from "../domain/schedule";
 import { useNow } from "../hooks/useNow";
+import { AmbientNumber } from "./AmbientNumber";
 import { Countdown } from "./Countdown";
 import { LiveNumber } from "./LiveNumber";
 import { DrawStateBadge, VerificationBadge } from "./Badges";
@@ -134,9 +135,8 @@ export function DrawSpotlight({ definition, latest, title, linkToDefinition = tr
               <span className="result-row__date">Latest published</span>
               <span className="result-row__draw">{formatDrawDate(latest.draw_date)}</span>
             </span>
-            <span className="result-row__num" style={{ fontSize: "var(--fs-lg)" }}>
-              <span className="visually-hidden">{latestHead.label}: </span>
-              {latestHead.entries.join(", ")}
+            <span className="result-row__num spotlight__latest-num">
+              <AmbientNumber value={latestHead.entries.join(", ")} label={latestHead.label} testId="latest-number" />
             </span>
             <span className="result-row__badges">
               <VerificationBadge verification={displayVerification(latest)} />
