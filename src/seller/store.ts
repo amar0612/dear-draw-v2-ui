@@ -40,6 +40,10 @@ export function isBundle(x: unknown): x is Bundle {
     isNum(o.buyPrice) && isNum(o.sellPrice) && typeof o.supplier === "string" && (o.paid === "now" || o.paid === "credit") &&
     unsoldOk && typeof o.addedAt === "string" &&
     (o.unsoldAt === undefined || typeof o.unsoldAt === "string") &&
+    (o.returned === undefined || (!!o.returned && typeof o.returned === "object" && Object.entries(o.returned as Record<string, unknown>).every(([k, v]) => /^\d{5}$/.test(k) && Number.isInteger(v) && (v as number) >= 1))) &&
+    (o.returnedAt === undefined || typeof o.returnedAt === "string") &&
+    (o.refundPrice === undefined || isNum(o.refundPrice)) &&
+    (o.refundReceived === undefined || typeof o.refundReceived === "boolean") &&
     (o.deskId === undefined || typeof o.deskId === "string") &&
     (o.receipt === undefined || (typeof o.receipt === "object" && o.receipt !== null && Number.isInteger((o.receipt as { sn?: unknown }).sn))) &&
     (o.first === undefined || (typeof o.first === "object" && o.first !== null && typeof (o.first as { held?: unknown }).held === "boolean"))

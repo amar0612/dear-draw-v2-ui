@@ -33,12 +33,20 @@ export interface Bundle {
   sellPrice: number;
   supplier: string;
   paid: "now" | "credit";
-  /** Unsold tickets per number, 1..perNumber. Missing = all sold. */
+  /** Tickets kept unsold per number, 1..perNumber. They are the shop's loss, and any prize on them is the shop's. */
   unsold: Record<string, number>;
+  /** Tickets returned to the agency per number. Refunded; any prize on them is the agency's. Locked at draw time. */
+  returned?: Record<string, number>;
+  /** When returns were last changed (ISO). */
+  returnedAt?: string;
+  /** Refund per returned ticket. Defaults to the buying price. */
+  refundPrice?: number;
+  /** For a bundle already paid for: the agency has paid the refund back. */
+  refundReceived?: boolean;
   /** When unsold counts were last changed (ISO). */
   unsoldAt?: string;
   /** Seller's answer when a 1st-prize number is in the bundle: do they hold the winning series, and was it unsold? */
-  first?: { held: boolean; unsold: boolean };
+  first?: { held: boolean; unsold: boolean; returned?: boolean };
   /** Desk stock batch this came from, if imported. */
   deskId?: string;
   /** Agency receipt this came from, if uploaded. */
@@ -51,6 +59,10 @@ export const drawIdOfBundle = (b: Pick<Bundle, "slot" | "date">) => makeDrawId(S
 export const numbersIn = (b: Pick<Bundle, "from" | "to">): number[] => Array.from({ length: b.to - b.from + 1 }, (_, i) => b.from + i);
 export const ticketsIn = (b: Pick<Bundle, "from" | "to" | "perNumber">) => (b.to - b.from + 1) * b.perNumber;
 export const unsoldCount = (b: Pick<Bundle, "unsold">) => Object.values(b.unsold).reduce((s, n) => s + n, 0);
+export const returnedCount = (b: Pick<Bundle, "returned">) => Object.values(b.returned ?? {}).reduce((s, n) => s + n, 0);
+export const refundPriceOf = (b: Pick<Bundle, "refundPrice" | "buyPrice">) => b.refundPrice ?? b.buyPrice;
+/** Refund owed for returned tickets. */
+export const refundOf = (b: Pick<Bundle, "returned" | "refundPrice" | "buyPrice">) => round2(returnedCount(b) * refundPriceOf(b));
 export const isExpiredBundle = (b: Pick<Bundle, "date">, today: string) => addDays(b.date, SELLER_KEEP_DAYS) <= today;
 
 const prize = (id: TierId) => PRIZES.find((p) => p.id === id) ?? PRIZES[0];
@@ -62,14 +74,21 @@ export interface BundleWin {
   each: number;
   sold: number;
   unsold: number;
+  /** Winning tickets returned to the agency: the prize is the agency's. */
+  returned: number;
 }
 
 export interface BundleOutcome {
   bundle: Bundle;
   tickets: number;
+  /** Returned to the agency for a refund. */
+  returned: number;
+  /** Kept unsold: a loss, but prizes on them are the shop's. */
   unsold: number;
   sold: number;
   cost: number;
+  /** Money back for returned tickets. */
+  refund: number;
   sales: number;
   /** Prize money on unsold tickets: it belongs to the shop. */
   unsoldPrizes: number;
@@ -89,58 +108,68 @@ function split(entry: string): { series: string | null; number: string } | null 
 }
 const entries = (r: Result, id: string) => r.tiers.find((t) => t.id === id)?.entries ?? [];
 
-/** Wins in a bundle, per number, split between sold and unsold tickets. */
+/** Wins in a bundle, per number, split between sold, kept-unsold and returned tickets. */
 export function bundleWins(b: Bundle, r: Result): { wins: BundleWin[]; firstToConfirm: BundleOutcome["firstToConfirm"] } {
   const wins: BundleWin[] = [];
   let firstToConfirm: BundleOutcome["firstToConfirm"] = null;
   const firsts = entries(r, "first").map(split).filter((x): x is { series: string | null; number: string } => !!x);
   const seconds = new Set(entries(r, "second").map((e) => split(e)?.number));
   const lower = (["third", "fourth", "fifth"] as const).map((id) => ({ id, last4: new Set(entries(r, id).map((e) => (split(e)?.number ?? "").slice(-4))) }));
-  const add = (number: string, id: TierId, total: number, unsold: number) => {
+  const add = (number: string, id: TierId, total: number, unsold: number, returned: number) => {
     if (total <= 0) return;
-    const u = Math.min(unsold, total);
-    wins.push({ number, tierId: id, tierLabel: prize(id).label, each: prize(id).amount, sold: total - u, unsold: u });
+    const r = Math.min(Math.max(0, returned), total);
+    const u = Math.min(Math.max(0, unsold), total - r);
+    wins.push({ number, tierId: id, tierLabel: prize(id).label, each: prize(id).amount, sold: total - r - u, unsold: u, returned: r });
   };
   for (const n of numbersIn(b)) {
     const num = pad5(n);
     const u = b.unsold[num] ?? 0;
+    const ret = b.returned?.[num] ?? 0;
     const top = firsts.find((f) => f.number === num);
     if (top) {
       if (!b.first) firstToConfirm = { number: num, series: top.series ?? "" };
-      const held = !!b.first?.held;
-      if (held) {
-        const firstUnsold = b.first?.unsold ? 1 : 0;
-        add(num, "first", 1, firstUnsold);
-        add(num, "consolation", b.perNumber - 1, Math.max(0, u - firstUnsold));
+      if (b.first?.held) {
+        const fRet = b.first.returned ? 1 : 0;
+        const fUns = !fRet && b.first.unsold ? 1 : 0;
+        add(num, "first", 1, fUns, fRet);
+        add(num, "consolation", b.perNumber - 1, u - fUns, ret - fRet);
       } else {
-        add(num, "consolation", b.perNumber, u);
+        add(num, "consolation", b.perNumber, u, ret);
       }
       continue;
     }
     if (seconds.has(num)) {
-      add(num, "second", b.perNumber, u);
+      add(num, "second", b.perNumber, u, ret);
       continue;
     }
     const hit = lower.find((t) => t.last4.has(num.slice(-4)));
-    if (hit) add(num, hit.id, b.perNumber, u);
+    if (hit) add(num, hit.id, b.perNumber, u, ret);
   }
   return { wins, firstToConfirm };
 }
 
 export function bundleOutcome(b: Bundle, r: Result | undefined): BundleOutcome {
   const tickets = ticketsIn(b);
-  const unsold = Math.min(unsoldCount(b), tickets);
-  const sold = tickets - unsold;
+  const returned = Math.min(returnedCount(b), tickets);
+  const unsold = Math.min(unsoldCount(b), tickets - returned);
+  const sold = tickets - returned - unsold;
   const cost = round2(tickets * b.buyPrice);
+  const refund = round2(returned * refundPriceOf(b));
   const sales = round2(sold * b.sellPrice);
   const { wins, firstToConfirm } = r ? bundleWins(b, r) : { wins: [], firstToConfirm: null };
   const unsoldPrizes = wins.reduce((s, w) => s + w.unsold * w.each, 0);
   const soldPrizes = wins.reduce((s, w) => s + w.sold * w.each, 0);
   return {
-    bundle: b, tickets, unsold, sold, cost, sales, unsoldPrizes, soldPrizes,
-    profit: round2(sales - cost + unsoldPrizes), wins, firstToConfirm,
+    bundle: b, tickets, returned, unsold, sold, cost, refund, sales, unsoldPrizes, soldPrizes,
+    // Kept-unsold tickets are a loss (cost, no sale); returned ones are refunded.
+    profit: round2(sales - cost + refund + unsoldPrizes), wins, firstToConfirm,
     status: r ? "done" : "waiting", provisional: !!r && r.verification !== "verified"
   };
+}
+
+/** Money lost on tickets kept unsold (paid for, not sold, not returned). */
+export function unsoldLoss(rows: BundleOutcome[]): number {
+  return round2(rows.reduce((s, r) => s + r.unsold * r.bundle.buyPrice, 0));
 }
 
 export interface ShopTotals {
@@ -148,7 +177,9 @@ export interface ShopTotals {
   tickets: number;
   sold: number;
   unsold: number;
+  returned: number;
   cost: number;
+  refund: number;
   sales: number;
   unsoldPrizes: number;
   soldPrizes: number;
@@ -157,13 +188,13 @@ export interface ShopTotals {
 }
 
 export function shopTotals(rows: BundleOutcome[]): ShopTotals {
-  const t: ShopTotals = { bundles: rows.length, tickets: 0, sold: 0, unsold: 0, cost: 0, sales: 0, unsoldPrizes: 0, soldPrizes: 0, profit: 0, winningSold: 0 };
+  const t: ShopTotals = { bundles: rows.length, tickets: 0, sold: 0, unsold: 0, returned: 0, cost: 0, refund: 0, sales: 0, unsoldPrizes: 0, soldPrizes: 0, profit: 0, winningSold: 0 };
   for (const r of rows) {
-    t.tickets += r.tickets; t.sold += r.sold; t.unsold += r.unsold; t.cost += r.cost; t.sales += r.sales;
+    t.tickets += r.tickets; t.sold += r.sold; t.unsold += r.unsold; t.returned += r.returned; t.cost += r.cost; t.refund += r.refund; t.sales += r.sales;
     t.unsoldPrizes += r.unsoldPrizes; t.soldPrizes += r.soldPrizes; t.profit += r.profit;
     t.winningSold += r.wins.reduce((s, w) => s + w.sold, 0);
   }
-  t.cost = round2(t.cost); t.sales = round2(t.sales); t.profit = round2(t.profit);
+  t.cost = round2(t.cost); t.refund = round2(t.refund); t.sales = round2(t.sales); t.profit = round2(t.profit);
   return t;
 }
 
@@ -213,10 +244,10 @@ export function parseBundle(i: BundleInput): Omit<Bundle, "id" | "unsold" | "add
 }
 
 export function bundlesCsv(rows: BundleOutcome[]): string {
-  const head = ["Draw date", "Draw", "Series", "Per number", "From", "To", "Tickets", "Unsold", "Sold", "Buy price", "Sell price", "Cost", "Sales", "Prizes on unsold", "Prizes on sold", "Profit", "Supplier", "Paid"];
+  const head = ["Draw date", "Draw", "Series", "Per number", "From", "To", "Tickets", "Returned", "Kept unsold", "Sold", "Buy price", "Sell price", "Cost", "Refund", "Sales", "Prizes on unsold", "Prizes on sold", "Profit", "Supplier", "Paid"];
   const q = (v: string | number) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
   const lines = rows.map(({ bundle: b, ...r }) =>
-    [b.date, b.slot.toUpperCase(), b.series, b.perNumber, pad5(b.from), pad5(b.to), r.tickets, r.unsold, r.sold, b.buyPrice, b.sellPrice, r.cost, r.sales, r.unsoldPrizes, r.soldPrizes, r.profit, b.supplier, b.paid === "credit" ? "On credit" : "Paid"].map(q).join(",")
+    [b.date, b.slot.toUpperCase(), b.series, b.perNumber, pad5(b.from), pad5(b.to), r.tickets, r.returned, r.unsold, r.sold, b.buyPrice, b.sellPrice, r.cost, r.refund, r.sales, r.unsoldPrizes, r.soldPrizes, r.profit, b.supplier, b.paid === "credit" ? "On credit" : "Paid"].map(q).join(",")
   );
   return [head.join(","), ...lines].join("\n");
 }
@@ -242,7 +273,9 @@ export interface PartyBalance {
   party: string;
   given: number;
   paid: number;
-  /** Positive: the customer owes the shop, or the shop owes the supplier. */
+  /** Supplier only: refunds for returned tickets still to be settled (lowers what the shop owes). */
+  refunds: number;
+  /** Positive: the customer owes the shop, or the shop owes the supplier. Negative for a supplier: the agency owes the shop. */
   balance: number;
   last: string;
 }
@@ -255,7 +288,7 @@ export function balances(entries: CreditEntry[], bundles: Bundle[]): PartyBalanc
   const get = (kind: PartyKind, party: string, date: string) => {
     const k = `${kind}|${key(party)}`;
     let p = map.get(k);
-    if (!p) map.set(k, (p = { kind, party: party.trim(), given: 0, paid: 0, balance: 0, last: date }));
+    if (!p) map.set(k, (p = { kind, party: party.trim(), given: 0, paid: 0, refunds: 0, balance: 0, last: date }));
     if (date > p.last) p.last = date;
     return p;
   };
@@ -265,13 +298,22 @@ export function balances(entries: CreditEntry[], bundles: Bundle[]): PartyBalanc
     else p.paid += e.amount;
   }
   for (const b of bundles) {
-    if (b.paid !== "credit") continue;
-    get("supplier", b.supplier, b.date).given += round2(ticketsIn(b) * b.buyPrice);
+    const refund = refundOf(b);
+    if (b.paid === "credit") {
+      const p = get("supplier", b.supplier, b.date);
+      p.given += round2(ticketsIn(b) * b.buyPrice);
+      // A return on credit stock lowers what the shop owes.
+      p.refunds += refund;
+    } else if (refund > 0 && !b.refundReceived) {
+      // Already paid for: the agency owes the refund until it is received.
+      get("supplier", b.supplier, b.date).refunds += refund;
+    }
   }
   for (const p of map.values()) {
     p.given = round2(p.given);
     p.paid = round2(p.paid);
-    p.balance = round2(p.given - p.paid);
+    p.refunds = round2(p.refunds);
+    p.balance = round2(p.given - p.paid - p.refunds);
   }
   return [...map.values()].sort((a, b) => b.balance - a.balance || a.party.localeCompare(b.party));
 }
