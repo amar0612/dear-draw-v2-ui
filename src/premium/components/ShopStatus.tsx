@@ -17,13 +17,15 @@ export function ShopStatus({
 }) {
   const allSold = hasUpcoming && openNumbers === 0;
   return (
-    <section className="card hud" aria-labelledby="status-title" data-testid="shop-status">
+    <section className="card hud" id="desk-sec-status" data-jump aria-labelledby="status-title" data-testid="shop-status">
+      <p className="hud-label">Visibility</p>
       <div className="card__head">
         <h2 className="card__title" id="status-title">Shop status</h2>
         <span className="card__meta" role="status">
           {sharing ? (outOfStock || allSold ? "Live · out of stock" : "Live · customers nearby can see you") : "Offline · hidden from customers"}
         </span>
       </div>
+      <p className="sec-hint">Go live so customers nearby can find your shop, or show it as out of stock.</p>
       <div className="chips" role="group" aria-label="Shop status">
         <button type="button" className="chip status-btn status-btn--live" aria-pressed={sharing} onClick={() => onChange({ sharing: true })}>
           {sharing ? "Live now" : "Go live"}

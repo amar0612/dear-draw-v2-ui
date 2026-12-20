@@ -135,7 +135,8 @@ export function VoiceFinder({ batches, now }: { batches: StockBatch[]; now: numb
   };
 
   return (
-    <section className="card hud voice-finder" aria-labelledby="voice-title">
+    <section className="card hud voice-finder" id="desk-sec-find" data-jump aria-labelledby="voice-title">
+      <p className="hud-label">Quick find</p>
       <div className="card__head">
         <h2 className="card__title" id="voice-title">Customer asking for a number?</h2>
         <span className="card__meta">Say it or type it. It jumps straight to that ticket.</span>

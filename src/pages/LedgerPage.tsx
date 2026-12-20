@@ -558,11 +558,12 @@ function TodayCard({ defs, results, rows, entries, today, drawName, now, onOpen 
   const day = limitStatus(settings.daily, spentOn(entries, (e) => e.date === today));
   const month = limitStatus(settings.monthly, spentOn(entries, (e) => e.date.slice(0, 7) === today.slice(0, 7)));
   return (
-    <section className="lx-card cx-today" data-testid="ledger-today" aria-label="Today">
+    <section className="lx-card cx-today" id="lg-sec-today" data-testid="ledger-today" aria-label="Today">
       <div className="lx-card__top">
         <span className="lx-card__label">{t("lg.today", { date: formatDrawDate(today, "short") })}</span>
         <b className={`cx-today__net ${tone(tt.net)}`}>{mine.length ? signed(tt.net) : t("lg.noTicketsYet")}</b>
       </div>
+      <p className="lx-hint">{t("lg.hintToday")}</p>
       {next ? (
         <p className="cx-next" data-testid="ledger-next">
           <IconHourglass aria-hidden="true" /> {t("lg.nextDraw")} <b>{drawName(next.def.id)}</b>{next.date !== today ? ` ${t("lg.tomorrow")}` : ""} {t("lg.in")} <b>{untilText(next.at - now)}</b>
@@ -654,8 +655,9 @@ function SettingsCard() {
   }
 
   return (
-    <section className="lx-card" aria-label={t("lg.alertsTitle")} data-testid="ledger-settings">
+    <section className="lx-card" id="lg-sec-alerts" aria-label={t("lg.alertsTitle")} data-testid="ledger-settings">
       <div className="lx-card__top"><h2>{t("lg.alertsTitle")}</h2></div>
+      <p className="lx-hint">{t("lg.hintAlerts")}</p>
       <div className="cx-setting">
         <span><b>{t("lg.winAlerts")}</b><small>{t("lg.winAlertsBody")}</small></span>
         <button type="button" className="cx-switch" role="switch" aria-checked={settings.winAlerts} onClick={() => void toggleAlerts()} data-testid="ledger-alerts"><i /></button>
@@ -846,16 +848,32 @@ export function LedgerPage() {
           </section>
         ) : (
           <>
+            <nav className="lx-jump" aria-label={tr("lg.onThisPage")}>
+              <span className="lx-sub">{tr("lg.onThisPage")}</span>
+              <div className="lx-jump__list">
+                {([
+                  ["lg-sec-today", tr("lg.jumpToday")],
+                  ["lg-sec-pl", tr("lg.jumpPl")],
+                  ["lg-sec-tickets", tr("lg.tickets")],
+                  ["lg-sec-insights", tr("lg.insights")],
+                  ["lg-sec-report", tr("lg.report")],
+                  ["lg-sec-alerts", tr("lg.alertsTitle")]
+                ] as const).map(([id, label]) => (
+                  <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{label}</button>
+                ))}
+              </div>
+            </nav>
             <TodayCard
               defs={defs} results={results} rows={all} entries={entries} today={today} drawName={drawName} now={now}
               onOpen={(e) => { setSelected(e.date); setMonth(e.date.slice(0, 7)); setPeriod("day"); setFilter("all"); setPicked(e.id); requestAnimationFrame(() => document.querySelector('[data-testid="ledger-entry"]')?.scrollIntoView({ behavior: "smooth", block: "center" })); }}
             />
-            <section className="lx-card cx-hero" data-testid="ledger-summary">
+            <section className="lx-card cx-hero" id="lg-sec-pl" data-testid="ledger-summary">
               <div className="lx-card__top">
                 <span className="lx-card__label">{tr(t.net > 0 ? "lg.profit" : "lg.loss")} · {period === "day" ? formatDrawDate(selected, "short") : tr(period === "week" ? "lg.thisWeek" : "lg.thisMonth")}</span>
                 <span className={`lx-ico ${t.net > 0 ? "lx-ico--up" : "lx-ico--down"}`}><IconPulse aria-hidden="true" /></span>
               </div>
               <b className={`lx-value lx-value--hero ${tone(t.net)}`} data-testid="ledger-net">{signed(t.net)}</b>
+              <p className="lx-hint">{tr("lg.hintSummary")}</p>
               <span className="lx-sub">{tr("lg.allDraws", { days: KEEP_DAYS })} <b className={tone(allTotals.net)}>{signed(allTotals.net)}</b></span>
               <TrendLine days={trendDays} rows={trendRows} />
               <div className="cx-strip">
@@ -879,7 +897,7 @@ export function LedgerPage() {
             <div className="lx-grid lx-grid--side">
               {showCal ? <Calendar month={month} setMonth={setMonth} selected={selected} onSelect={(d) => { setSelected(d); setPeriod("day"); setPicked(null); }} markers={markers} today={today} /> : null}
 
-              <section className="lx-panel" aria-label={tr("lg.tickets")}>
+              <section className="lx-panel" id="lg-sec-tickets" aria-label={tr("lg.tickets")}>
                 <div className="lx-panel__head">
                   <h2>{tr("lg.tickets")}</h2>
                   <div className="lx-seg" role="group" aria-label={tr("lg.show")}>
@@ -890,6 +908,7 @@ export function LedgerPage() {
                     ))}
                   </div>
                 </div>
+                <p className="lx-hint">{tr("lg.hintTickets")}</p>
                 {shown.length ? (
                   <div className="lx-panel__body">
                     <div className="lx-grid" style={{ gap: 8 }}>
@@ -927,7 +946,7 @@ export function LedgerPage() {
             </div>
 
             <div className="lx-grid lx-grid--2">
-              <section className="lx-card" aria-label={tr("lg.insights")}>
+              <section className="lx-card" id="lg-sec-insights" aria-label={tr("lg.insights")}>
                 <div className="lx-card__top">
                   <h2>{tr("lg.insights")}</h2>
                   <div className="cx-tabs" role="group" aria-label={tr("lg.insights")}>
@@ -936,13 +955,15 @@ export function LedgerPage() {
                     ))}
                   </div>
                 </div>
+                <p className="lx-hint">{tr("lg.hintInsights")}</p>
                 {insight === "day" ? <PlBars bars={dayBars} dense={dayBars.length > 10} label="Profit or loss by day" /> : null}
                 {insight === "draw" ? (drawBars.length ? <PlBars bars={drawBars} label="Profit or loss by draw" /> : <p className="lx-readout">No tickets in this period.</p>) : null}
                 {insight === "shop" ? <ShopBars rows={inRange} /> : null}
               </section>
 
-              <section className="lx-card" aria-label={tr("lg.report")}>
+              <section className="lx-card" id="lg-sec-report" aria-label={tr("lg.report")}>
                 <div className="lx-card__top"><h2>{tr("lg.report")}</h2><span className="lx-ico lx-ico--violet"><IconLedger aria-hidden="true" /></span></div>
+                <p className="lx-hint">{tr("lg.hintReport")}</p>
                 <Exporter rows={inRange} period={period} range={range} drawName={drawName} />
                 <details>
                   <summary>Show as table</summary>
