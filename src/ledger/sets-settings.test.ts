@@ -1,5 +1,5 @@
-import type { Result } from "../api/types";
-import { matchSet, outcome, prizesFor, seriesLabel, seriesOf, toCsv, type LedgerEntry } from "./domain";
+import type { DrawDefinition, Result } from "../api/types";
+import { lastPriceAt, matchSet, nextDraw, outcome, prizesFor, seriesLabel, seriesOf, toCsv, unclaimedWins, type LedgerEntry } from "./domain";
 import { limitStatus, parseLimit, parseSettings, SettingsStore } from "./settings";
 import { LedgerStore } from "./store";
 import { winKey, winMessage } from "./winAlerts";
@@ -88,5 +88,39 @@ describe("win alerts", () => {
   it("says which ticket won and how much", () => {
     const r = outcome(entry({ number: "54321", count: 2 }), result);
     expect(winMessage(r, "Dear 8 PM")).toBe("67A 54321 won ₹20,000 in Dear 8 PM (2nd prize).");
+  });
+});
+
+describe("collecting prizes, shop prices and the next draw", () => {
+  const defs = [
+    { id: "nl-dear-1pm", time_zone: "Asia/Kolkata", schedule: { local_time: "13:00" } },
+    { id: "nl-dear-8pm", time_zone: "Asia/Kolkata", schedule: { local_time: "20:00" } }
+  ] as unknown as DrawDefinition[];
+  const drawAt = Date.parse("2026-12-14T14:30:00Z"); // 8 PM IST on 14 Dec
+
+  it("reminds about a win not collected a day after the draw, until it is marked", () => {
+    const won = outcome(entry({ number: "54321" }), result);
+    expect(unclaimedWins([won], defs, drawAt + 23 * 3600e3)).toHaveLength(0);
+    expect(unclaimedWins([won], defs, drawAt + 25 * 3600e3)).toHaveLength(1);
+    const claimed = outcome(entry({ number: "54321", claimedAt: "2026-12-15T08:00:00Z" }), result);
+    expect(unclaimedWins([claimed], defs, drawAt + 25 * 3600e3)).toHaveLength(0);
+    expect(unclaimedWins([outcome(entry({ number: "99999" }), result)], defs, drawAt + 25 * 3600e3)).toHaveLength(0);
+    expect(toCsv([claimed], (id) => id)).toContain("Yes, 2026-12-15");
+  });
+  it("remembers the last price paid at each shop", () => {
+    const list = [
+      entry({ id: "1", counter: "Rani Lottery", price: 6, addedAt: "2026-12-10T10:00:00Z" }),
+      entry({ id: "2", counter: "Rani Lottery", price: 6.5, addedAt: "2026-12-12T10:00:00Z" }),
+      entry({ id: "3", counter: "Other", price: 7, addedAt: "2026-12-13T10:00:00Z" })
+    ];
+    expect(lastPriceAt(list, " rani lottery ")).toBe(6.5);
+    expect(lastPriceAt(list, "New shop")).toBeNull();
+    expect(lastPriceAt(list, "")).toBeNull();
+  });
+  it("finds the next draw today, or tomorrow's first", () => {
+    expect(nextDraw(defs, "2026-12-14", Date.parse("2026-12-14T05:00:00Z"))?.def.id).toBe("nl-dear-1pm");
+    expect(nextDraw(defs, "2026-12-14", Date.parse("2026-12-14T10:00:00Z"))?.def.id).toBe("nl-dear-8pm");
+    const late = nextDraw(defs, "2026-12-14", Date.parse("2026-12-14T16:00:00Z"));
+    expect([late?.def.id, late?.date]).toEqual(["nl-dear-1pm", "2026-12-15"]);
   });
 });

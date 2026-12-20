@@ -33,7 +33,8 @@ function isEntry(x: unknown): x is LedgerEntry {
     (o.serieses === undefined || (Array.isArray(o.serieses) && o.serieses.every((x) => typeof x === "string"))) &&
     typeof o.count === "number" && Number.isInteger(o.count) && o.count >= 1 &&
     typeof o.price === "number" && o.price >= 0 && typeof o.counter === "string" && typeof o.addedAt === "string" &&
-    (o.dispute === undefined || isDispute(o.dispute))
+    (o.dispute === undefined || isDispute(o.dispute)) &&
+    (o.claimedAt === undefined || typeof o.claimedAt === "string")
   );
 }
 

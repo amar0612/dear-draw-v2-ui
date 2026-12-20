@@ -77,6 +77,8 @@ export interface LedgerEntry {
   /** "scan" when it came from a ticket QR. */
   source?: "scan" | "manual";
   dispute?: Dispute;
+  /** When the person marked the prize as collected (ISO instant). */
+  claimedAt?: string;
 }
 
 export const deleteOn = (e: Pick<LedgerEntry, "date">): string => addDays(e.date, KEEP_DAYS);
@@ -256,7 +258,7 @@ function csvCell(v: string | number): string {
 }
 
 export function toCsv(rows: EntryOutcome[], drawName: (id: string) => string): string {
-  const head = ["Date", "Draw", "Series", "Number", "Tickets", "Price per ticket", "Cost", "Ticket counter", "Status", "Prizes", "Prize won", "Profit/loss", "Dispute"];
+  const head = ["Date", "Draw", "Series", "Number", "Tickets", "Price per ticket", "Cost", "Ticket counter", "Status", "Prizes", "Prize won", "Profit/loss", "Dispute", "Claimed"];
   const lines = rows.map((r) => [
     r.entry.date,
     drawName(r.entry.drawDef),
@@ -270,11 +272,43 @@ export function toCsv(rows: EntryOutcome[], drawName: (id: string) => string): s
     r.wins.map((w) => `${w.tierLabel} × ${w.tickets}`).join("; "),
     r.won,
     r.net,
-    r.entry.dispute ? `${DISPUTE_REASONS.find((d) => d.id === r.entry.dispute?.reason)?.label ?? ""}${r.entry.dispute.note ? `: ${r.entry.dispute.note}` : ""}` : ""
+    r.entry.dispute ? `${DISPUTE_REASONS.find((d) => d.id === r.entry.dispute?.reason)?.label ?? ""}${r.entry.dispute.note ? `: ${r.entry.dispute.note}` : ""}` : "",
+    r.status === "won" ? (r.entry.claimedAt ? `Yes, ${r.entry.claimedAt.slice(0, 10)}` : "Not yet") : ""
   ]);
   const t = totals(rows);
-  lines.push(["Total", "", "", "", t.tickets, "", t.spent, "", "", `${t.winningTickets} winning tickets`, t.won, t.net, ""]);
+  lines.push(["Total", "", "", "", t.tickets, "", t.spent, "", "", `${t.winningTickets} winning tickets`, t.won, t.net, "", ""]);
   return [head, ...lines].map((l) => l.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+/** Hours after the draw before an unclaimed win is shown as a reminder. */
+export const CLAIM_REMINDER_HOURS = 24;
+
+/** Wins not yet marked as claimed whose draw was at least a day ago, oldest first. */
+export function unclaimedWins(rows: EntryOutcome[], defs: DrawDefinition[], now: number): EntryOutcome[] {
+  return rows
+    .filter((r) => r.status === "won" && !r.entry.claimedAt && now >= drawInstant(r.entry, defs) + CLAIM_REMINDER_HOURS * 3600e3)
+    .sort((a, b) => a.entry.date.localeCompare(b.entry.date));
+}
+
+/** The price last paid at a shop, from the most recently added entry there. */
+export function lastPriceAt(entries: LedgerEntry[], counter: string): number | null {
+  const name = counter.trim().toLowerCase();
+  if (!name) return null;
+  const hit = entries.filter((e) => e.counter.toLowerCase() === name).sort((a, b) => b.addedAt.localeCompare(a.addedAt))[0];
+  return hit ? hit.price : null;
+}
+
+/** The next scheduled draw after `now`: today's or, failing that, tomorrow's first. */
+export function nextDraw(defs: DrawDefinition[], today: string, now: number): { def: DrawDefinition; date: string; at: number } | null {
+  for (const date of [today, addDays(today, 1)]) {
+    const next = defs
+      .filter((d) => d.schedule)
+      .map((d) => ({ def: d, date, at: drawInstant({ date, drawDef: d.id }, defs) }))
+      .filter((x) => x.at > now)
+      .sort((a, b) => a.at - b.at)[0];
+    if (next) return next;
+  }
+  return null;
 }
 
 export function round2(n: number): number {

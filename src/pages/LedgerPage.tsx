@@ -12,7 +12,7 @@ import {
 import { addDays, formatDateTime, formatDrawDate, todayIn } from "../domain/time";
 import {
   byCounter, COUNTER_NAME_MAX, datesIn, dayMarker, DEFAULT_PRICE, deleteOn, DISPUTE_REASONS, drawIdOf, formatRupees, isLocked, KEEP_DAYS,
-  LOCK_HOURS, lockAt, matchSet, MAX_SET, outcome, parseEntry, periodRange, PRIZES, readTicketQr, round2, seriesLabel, seriesOf, ticketLabel, toCsv, totals,
+  LOCK_HOURS, lastPriceAt, lockAt, matchSet, nextDraw, unclaimedWins, CLAIM_REMINDER_HOURS, MAX_SET, outcome, parseEntry, periodRange, PRIZES, readTicketQr, round2, seriesLabel, seriesOf, ticketLabel, toCsv, totals,
   type DisputeReason, type EntryInput, type EntryOutcome, type LedgerEntry, type Period
 } from "../ledger/domain";
 import { readQr, readQrFromFile } from "../ledger/qrScan";
@@ -119,7 +119,14 @@ function TicketForm({ defs, today, counters, editing, onDone, startScan, entries
   const photo = useRef<HTMLInputElement>(null);
   const takePhoto = () => photo.current?.click();
   const [qrText, setQrText] = useState<string | null>(null);
+  const [priceTouched, setPriceTouched] = useState(!!editing);
+  const [priceFromShop, setPriceFromShop] = useState(false);
   const set = (k: keyof EntryInput) => (val: string) => setV((o) => ({ ...o, [k]: val }));
+  function setCounter(val: string) {
+    const last = priceTouched ? null : lastPriceAt(entries, val);
+    setV((o) => ({ ...o, counter: val, ...(last !== null ? { price: String(last) } : {}) }));
+    if (!priceTouched) setPriceFromShop(last !== null);
+  }
 
   function applyQr(text: string) {
     setScanning(false);
@@ -218,10 +225,11 @@ function TicketForm({ defs, today, counters, editing, onDone, startScan, entries
           </div>
         </div>
         <label className="lx-field"><span>Price per ticket (₹)</span>
-          <input value={v.price} inputMode="decimal" onChange={(e) => set("price")(e.target.value.replace(/[^\d.]/g, ""))} data-testid="ledger-price" />
+          <input value={v.price} inputMode="decimal" onChange={(e) => { setPriceTouched(true); setPriceFromShop(false); set("price")(e.target.value.replace(/[^\d.]/g, "")); }} data-testid="ledger-price" />
+          {priceFromShop ? <small className="lx-hint" data-testid="ledger-price-hint">Your last price at this shop</small> : null}
         </label>
         <label className="lx-field"><span>Ticket counter (shop)</span>
-          <input value={v.counter} list={`${id}-c`} maxLength={COUNTER_NAME_MAX} placeholder="Shop name" autoComplete="off" onChange={(e) => set("counter")(e.target.value)} data-testid="ledger-counter" />
+          <input value={v.counter} list={`${id}-c`} maxLength={COUNTER_NAME_MAX} placeholder="Shop name" autoComplete="off" onChange={(e) => setCounter(e.target.value)} data-testid="ledger-counter" />
           <datalist id={`${id}-c`}>{counters.map((c) => <option key={c} value={c} />)}</datalist>
         </label>
       </div>
@@ -463,6 +471,21 @@ function Detail({ r, drawName, locked, lockTime, tz, onEdit }: { r: EntryOutcome
         {r.status === "lost" ? <Link to={link} className="lx-tile lx-tile--ghost"><small>No win · see the result</small></Link> : null}
       </div>
       {r.provisional ? <p className="lx-detail__note">Provisional result: the prize can still change.</p> : null}
+      {r.status === "won" ? (
+        <div className="lx-claim" data-testid="ledger-claim">
+          {e.claimedAt ? (
+            <>
+              <span><b>Prize collected</b> on {formatDrawDate(e.claimedAt.slice(0, 10), "short")}</span>
+              <button type="button" className="lx-btn" onClick={() => ledgerStore().update(e.id, { claimedAt: undefined })}>Undo</button>
+            </>
+          ) : (
+            <>
+              <span><b>Not collected yet.</b> Collect {formatRupees(r.won)} from {e.counter || "the shop"}.</span>
+              <button type="button" className="lx-btn lx-btn--light" onClick={() => ledgerStore().update(e.id, { claimedAt: new Date().toISOString() })} data-testid="ledger-claim-btn">Mark as collected</button>
+            </>
+          )}
+        </div>
+      ) : null}
       {e.dispute ? (
         <p className="lx-detail__dispute" data-testid="ledger-dispute">
           Dispute: {reason}{e.dispute.note ? ` — ${e.dispute.note}` : ""}
@@ -496,7 +519,8 @@ function Detail({ r, drawName, locked, lockTime, tz, onEdit }: { r: EntryOutcome
 
 function StatusPill({ r, locked }: { r: EntryOutcome; locked?: boolean }) {
   const p = r.status === "won" ? <span className="lx-pill lx-pill--won">Won</span> : r.status === "waiting" ? <span className="lx-pill lx-pill--wait">Waiting</span> : <span className="lx-pill lx-pill--lost">No win</span>;
-  return <>{p}{r.entry.dispute ? <span className="lx-pill lx-pill--dispute">Dispute</span> : null}{locked ? <span className="lx-pill lx-pill--lock">Locked</span> : null}</>;
+  const claim = r.status === "won" ? (r.entry.claimedAt ? <span className="lx-pill lx-pill--claimed">Collected</span> : <span className="lx-pill lx-pill--claim">To collect</span>) : null;
+  return <>{p}{claim}{r.entry.dispute ? <span className="lx-pill lx-pill--dispute">Dispute</span> : null}{locked ? <span className="lx-pill lx-pill--lock">Locked</span> : null}</>;
 }
 
 /* ---------- Today ---------- */
@@ -511,9 +535,19 @@ function LimitBar({ label, s }: { label: string; s: LimitStatus }) {
   );
 }
 
-function TodayCard({ defs, results, rows, entries, today, drawName }: {
+function untilText(ms: number): string {
+  const m = Math.max(1, Math.round(ms / 60_000));
+  const h = Math.floor(m / 60);
+  return h ? `${h}h ${m % 60}m` : `${m}m`;
+}
+
+function TodayCard({ defs, results, rows, entries, today, drawName, now, onOpen }: {
   defs: DrawDefinition[]; results: Map<string, Result>; rows: EntryOutcome[]; entries: LedgerEntry[]; today: string; drawName: (id: string) => string;
+  now: number; onOpen: (e: LedgerEntry) => void;
 }) {
+  const next = nextDraw(defs, today, now);
+  const toClaim = unclaimedWins(rows, defs, now);
+  const toClaimTotal = toClaim.reduce((s, r) => s + r.won, 0);
   const settings = useLedgerSettings();
   const mine = rows.filter((r) => r.entry.date === today);
   const t = totals(mine);
@@ -525,6 +559,28 @@ function TodayCard({ defs, results, rows, entries, today, drawName }: {
         <span className="lx-card__label">Today · {formatDrawDate(today, "short")}</span>
         <b className={`cx-today__net ${tone(t.net)}`}>{mine.length ? signed(t.net) : "No tickets yet"}</b>
       </div>
+      {next ? (
+        <p className="cx-next" data-testid="ledger-next">
+          <IconHourglass aria-hidden="true" /> Next draw: <b>{drawName(next.def.id)}</b>{next.date !== today ? " tomorrow" : ""} in <b>{untilText(next.at - now)}</b>
+        </p>
+      ) : null}
+      {toClaim.length ? (
+        <div className="cx-claims" data-testid="ledger-claims">
+          <b>{toClaim.length === 1 ? "1 win" : `${toClaim.length} wins`} to collect · {formatRupees(toClaimTotal)}</b>
+          <small>Not marked as collected {CLAIM_REMINDER_HOURS} hours after the draw.</small>
+          <ul>
+            {toClaim.slice(0, 3).map((r) => (
+              <li key={r.entry.id}>
+                <button type="button" onClick={() => onOpen(r.entry)}>
+                  <span>{ticketLabel(r.entry)} · {formatDrawDate(r.entry.date, "short")} · {r.entry.counter || "No shop"}</span>
+                  <b>{formatRupees(r.won)}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {toClaim.length > 3 ? <small>and {toClaim.length - 3} more</small> : null}
+        </div>
+      ) : null}
       <ul className="cx-draws">
         {defs.map((d) => {
           const res = results.get(drawIdOf({ drawDef: d.id, date: today }));
@@ -666,6 +722,16 @@ function Exporter({ rows, period, range, drawName }: { rows: EntryOutcome[]; per
 type Insight = "day" | "draw" | "shop";
 const ROWS = 6;
 
+/** In the sample, prizes from the last three days are still to collect; older ones count as collected. */
+function withSampleClaims(list: LedgerEntry[], data: Result[], today: string): LedgerEntry[] {
+  const byDraw = new Map(data.map((r) => [r.draw_id, r]));
+  const won = list
+    .filter((e) => outcome(e, byDraw.get(drawIdOf(e))).status === "won")
+    .sort((a, b) => b.date.localeCompare(a.date) || b.drawDef.localeCompare(a.drawDef));
+  const collected = new Set(won.filter((e) => e.date < addDays(today, -3)).map((e) => e.id));
+  return list.map((e) => (collected.has(e.id) ? { ...e, claimedAt: `${e.date}T12:00:00.000Z` } : e));
+}
+
 export function LedgerPage() {
   const { api, clock, mode } = useApiRuntime();
   const nowDate = useNow(60_000);
@@ -727,7 +793,7 @@ export function LedgerPage() {
       const from = addDays(today, -13);
       const { data } = await api.listResults({ from, to: addDays(today, -1), limit: 100 });
       const def8 = defs.find((d) => /8\s*PM/i.test(d.name)) ?? defs[defs.length - 1];
-      ledgerStore().replaceWhere((e) => e.id.startsWith(SAMPLE_PREFIX), sampleEntries(data, def8 ? { date: today, drawDef: def8.id } : null));
+      ledgerStore().replaceWhere((e) => e.id.startsWith(SAMPLE_PREFIX), withSampleClaims(sampleEntries(data, def8 ? { date: today, drawDef: def8.id } : null), data, today));
       setSelected(addDays(today, -1));
       setMonth(addDays(today, -1).slice(0, 7));
       setPeriod("week");
@@ -774,7 +840,10 @@ export function LedgerPage() {
           </section>
         ) : (
           <>
-            <TodayCard defs={defs} results={results} rows={all} entries={entries} today={today} drawName={drawName} />
+            <TodayCard
+              defs={defs} results={results} rows={all} entries={entries} today={today} drawName={drawName} now={now}
+              onOpen={(e) => { setSelected(e.date); setMonth(e.date.slice(0, 7)); setPeriod("day"); setFilter("all"); setPicked(e.id); requestAnimationFrame(() => document.querySelector('[data-testid="ledger-entry"]')?.scrollIntoView({ behavior: "smooth", block: "center" })); }}
+            />
             <section className="lx-card cx-hero" data-testid="ledger-summary">
               <div className="lx-card__top">
                 <span className="lx-card__label">{t.net > 0 ? "Profit" : "Loss"} · {period === "day" ? formatDrawDate(selected, "short") : `this ${period}`}</span>
