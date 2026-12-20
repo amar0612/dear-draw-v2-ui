@@ -41,6 +41,7 @@ export function isBundle(x: unknown): x is Bundle {
     unsoldOk && typeof o.addedAt === "string" &&
     (o.unsoldAt === undefined || typeof o.unsoldAt === "string") &&
     (o.deskId === undefined || typeof o.deskId === "string") &&
+    (o.receipt === undefined || (typeof o.receipt === "object" && o.receipt !== null && Number.isInteger((o.receipt as { sn?: unknown }).sn))) &&
     (o.first === undefined || (typeof o.first === "object" && o.first !== null && typeof (o.first as { held?: unknown }).held === "boolean"))
   );
 }

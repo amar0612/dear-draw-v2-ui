@@ -8,7 +8,8 @@ import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { Sheet } from "../components/Sheet";
 import { addDays, drawInstant, istDate, nextSlot, nextDrawDate, SLOTS } from "../draws";
-import { SERIES_COUNTS, SLOT_LABEL, batchCount, type DrawSlot } from "../receipt";
+import { SERIES_COUNTS, SLOT_LABEL, batchCount, sampleReceipt, type DrawSlot } from "../receipt";
+import { ReceiptUploadSheet } from "../../seller/ReceiptUploadSheet";
 import { usePremium } from "../store";
 import {
   balances,
@@ -53,6 +54,7 @@ export function ShopLedgerPage() {
   const [date, setDate] = useState(today);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   // Old bundles go quietly; the page says they are kept 45 days.
@@ -187,7 +189,8 @@ export function ShopLedgerPage() {
       </section>
 
       <div className="sl-actions">
-        <button type="button" className="btn btn--primary" onClick={() => setAdding(true)} data-testid="sl-add">Add bundle</button>
+        <button type="button" className="btn btn--primary" onClick={() => setUploading(true)} data-testid="sl-upload">Upload receipt</button>
+        <button type="button" className="btn" onClick={() => setAdding(true)} data-testid="sl-add">Add by hand</button>
         {deskNew.length ? <button type="button" className="btn" onClick={importDesk} data-testid="sl-import">Import {deskNew.length} from desk</button> : null}
         {inPeriod.length ? <button type="button" className="btn" onClick={exportCsv}>Export CSV</button> : null}
         {mode === "mock" ? <button type="button" className="btn btn--ghost" onClick={() => void loadSample()} data-testid="sl-sample">{hasSample ? "Reload sample" : "Try sample stock"}</button> : null}
@@ -199,7 +202,7 @@ export function ShopLedgerPage() {
           <h2 className="section__title" id="sl-bundles-title">Bundles</h2>
         </div>
         {groups.size === 0 ? (
-          <p className="card card--flat card__meta" data-testid="sl-empty">No stock in this period. Add a bundle, or import it from the seller desk.</p>
+          <p className="card card--flat card__meta" data-testid="sl-empty">No stock in this period. Upload an agency receipt, add a bundle by hand, or import from the seller desk.</p>
         ) : (
           [...groups.entries()].map(([k, rs]) => {
             const [d = "", s = "1pm"] = k.split("|");
@@ -226,6 +229,14 @@ export function ShopLedgerPage() {
       <CreditSection bundles={bundles} credit={credit} today={today} />
 
       {openRow ? <BundleSheet r={openRow} now={now} onClose={() => setOpen(null)} /> : null}
+      {uploading ? (
+        <ReceiptUploadSheet
+          existing={bundles}
+          sampleText={mode === "mock" ? sampleReceipt((sl) => nextDrawDate(sl, now)) : undefined}
+          onClose={() => setUploading(false)}
+          onAdded={(n) => { setUploading(false); setNote(n); setPeriod("week"); setDate(today); }}
+        />
+      ) : null}
       {adding ? <AddBundleSheet today={today} now={now} onClose={() => setAdding(false)} onAdded={(n) => { setAdding(false); setNote(n); }} /> : null}
     </div>
   );
