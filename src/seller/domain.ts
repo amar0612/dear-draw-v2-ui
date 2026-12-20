@@ -92,6 +92,13 @@ export interface BundleOutcome {
   sales: number;
   /** Prize money on unsold tickets: it belongs to the shop. */
   unsoldPrizes: number;
+  /** Kept-unsold tickets that won. */
+  unsoldWinners: number;
+  /** What those winners add to profit: prize money minus the ticket price paid for them. */
+  unsoldWinNet: number;
+  /** Kept-unsold tickets that did not win: their price is lost. */
+  unsoldLosers: number;
+  unsoldLoss: number;
   /** Prize money on tickets the shop sold: it belongs to the buyers. */
   soldPrizes: number;
   profit: number;
@@ -158,18 +165,23 @@ export function bundleOutcome(b: Bundle, r: Result | undefined): BundleOutcome {
   const sales = round2(sold * b.sellPrice);
   const { wins, firstToConfirm } = r ? bundleWins(b, r) : { wins: [], firstToConfirm: null };
   const unsoldPrizes = wins.reduce((s, w) => s + w.unsold * w.each, 0);
+  // A kept-unsold ticket that wins earns its prize minus the price paid for it; one that doesn't is a loss.
+  const unsoldWinners = Math.min(unsold, wins.reduce((s, w) => s + w.unsold, 0));
+  const unsoldWinNet = round2(unsoldPrizes - unsoldWinners * b.buyPrice);
+  const unsoldLosers = unsold - unsoldWinners;
+  const unsoldLoss = round2(unsoldLosers * b.buyPrice);
   const soldPrizes = wins.reduce((s, w) => s + w.sold * w.each, 0);
   return {
-    bundle: b, tickets, returned, unsold, sold, cost, refund, sales, unsoldPrizes, soldPrizes,
+    bundle: b, tickets, returned, unsold, sold, cost, refund, sales, unsoldPrizes, unsoldWinners, unsoldWinNet, unsoldLosers, unsoldLoss, soldPrizes,
     // Kept-unsold tickets are a loss (cost, no sale); returned ones are refunded.
     profit: round2(sales - cost + refund + unsoldPrizes), wins, firstToConfirm,
     status: r ? "done" : "waiting", provisional: !!r && r.verification !== "verified"
   };
 }
 
-/** Money lost on tickets kept unsold (paid for, not sold, not returned). */
+/** Money lost on tickets kept unsold that did not win (paid for, not sold, not returned). */
 export function unsoldLoss(rows: BundleOutcome[]): number {
-  return round2(rows.reduce((s, r) => s + r.unsold * r.bundle.buyPrice, 0));
+  return round2(rows.reduce((s, r) => s + r.unsoldLoss, 0));
 }
 
 export interface ShopTotals {
@@ -182,18 +194,24 @@ export interface ShopTotals {
   refund: number;
   sales: number;
   unsoldPrizes: number;
+  unsoldWinners: number;
+  unsoldWinNet: number;
+  unsoldLosers: number;
+  unsoldLoss: number;
   soldPrizes: number;
   profit: number;
   winningSold: number;
 }
 
 export function shopTotals(rows: BundleOutcome[]): ShopTotals {
-  const t: ShopTotals = { bundles: rows.length, tickets: 0, sold: 0, unsold: 0, returned: 0, cost: 0, refund: 0, sales: 0, unsoldPrizes: 0, soldPrizes: 0, profit: 0, winningSold: 0 };
+  const t: ShopTotals = { bundles: rows.length, tickets: 0, sold: 0, unsold: 0, returned: 0, cost: 0, refund: 0, sales: 0, unsoldPrizes: 0, unsoldWinners: 0, unsoldWinNet: 0, unsoldLosers: 0, unsoldLoss: 0, soldPrizes: 0, profit: 0, winningSold: 0 };
   for (const r of rows) {
     t.tickets += r.tickets; t.sold += r.sold; t.unsold += r.unsold; t.returned += r.returned; t.cost += r.cost; t.refund += r.refund; t.sales += r.sales;
     t.unsoldPrizes += r.unsoldPrizes; t.soldPrizes += r.soldPrizes; t.profit += r.profit;
+    t.unsoldWinners += r.unsoldWinners; t.unsoldWinNet += r.unsoldWinNet; t.unsoldLosers += r.unsoldLosers; t.unsoldLoss += r.unsoldLoss;
     t.winningSold += r.wins.reduce((s, w) => s + w.sold, 0);
   }
+  t.unsoldWinNet = round2(t.unsoldWinNet); t.unsoldLoss = round2(t.unsoldLoss);
   t.cost = round2(t.cost); t.refund = round2(t.refund); t.sales = round2(t.sales); t.profit = round2(t.profit);
   return t;
 }
@@ -244,10 +262,10 @@ export function parseBundle(i: BundleInput): Omit<Bundle, "id" | "unsold" | "add
 }
 
 export function bundlesCsv(rows: BundleOutcome[]): string {
-  const head = ["Draw date", "Draw", "Series", "Per number", "From", "To", "Tickets", "Returned", "Kept unsold", "Sold", "Buy price", "Sell price", "Cost", "Refund", "Sales", "Prizes on unsold", "Prizes on sold", "Profit", "Supplier", "Paid"];
+  const head = ["Draw date", "Draw", "Series", "Per number", "From", "To", "Tickets", "Returned", "Kept unsold", "Sold", "Buy price", "Sell price", "Cost", "Refund", "Sales", "Prizes on unsold", "Unsold wins net", "Prizes on sold", "Profit", "Supplier", "Paid"];
   const q = (v: string | number) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
   const lines = rows.map(({ bundle: b, ...r }) =>
-    [b.date, b.slot.toUpperCase(), b.series, b.perNumber, pad5(b.from), pad5(b.to), r.tickets, r.returned, r.unsold, r.sold, b.buyPrice, b.sellPrice, r.cost, r.refund, r.sales, r.unsoldPrizes, r.soldPrizes, r.profit, b.supplier, b.paid === "credit" ? "On credit" : "Paid"].map(q).join(",")
+    [b.date, b.slot.toUpperCase(), b.series, b.perNumber, pad5(b.from), pad5(b.to), r.tickets, r.returned, r.unsold, r.sold, b.buyPrice, b.sellPrice, r.cost, r.refund, r.sales, r.unsoldPrizes, r.unsoldWinNet, r.soldPrizes, r.profit, b.supplier, b.paid === "credit" ? "On credit" : "Paid"].map(q).join(",")
   );
   return [head.join(","), ...lines].join("\n");
 }
