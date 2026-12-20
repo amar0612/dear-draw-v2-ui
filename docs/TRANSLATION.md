@@ -15,5 +15,5 @@ Interface languages: **English** (default), **हिन्दी Hindi**, **ব�
 
 ## Still in English
 - Results pages (home, draw pages, history, insights, saved numbers, about)
-- Find tickets, seller desk
+- Find tickets, seller desk, shop ledger
 - Ledger details: ticket detail card, charts, export, validation messages
