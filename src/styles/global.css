@@ -5355,3 +5355,28 @@ a.chip {
     animation: none;
   }
 }
+
+/* Section hint: one line under a heading saying what you can do there */
+.sec-hint {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  line-height: 1.45;
+}
+.page-jump {
+  display: grid;
+  gap: var(--s-2);
+}
+.page-jump__list {
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.page-jump__list .chip {
+  flex: none;
+}
+[data-jump] {
+  scroll-margin-top: 72px;
+}

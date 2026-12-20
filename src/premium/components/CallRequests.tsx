@@ -17,7 +17,8 @@ export function CallRequests() {
   const mine = (calls ?? []).filter((c) => c.shopId === "own");
   if (!mine.length) return null;
   return (
-    <section className="card hud" aria-labelledby="calls-title" data-testid="call-requests">
+    <section className="card hud" id="desk-sec-calls" data-jump aria-labelledby="calls-title" data-testid="call-requests">
+      <p className="hud-label">Calls</p>
       <div className="card__head">
         <h2 className="card__title" id="calls-title">Customers asking for a call</h2>
         <span className="card__meta">You call back in the app. Neither side sees the other's number.</span>

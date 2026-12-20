@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { PageHead } from "../../components/PageHead";
+import { PageJump } from "../../components/PageJump";
 import { IconCamera, IconMap, IconPin, IconStore, IconTrash } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { availableIn } from "../availability";
@@ -82,7 +83,7 @@ function BatchItem({ b, past }: { b: StockBatch; past: boolean }) {
 
 export function SellerPage() {
   const now = useNow(60_000).getTime();
-  const { seller } = usePremium();
+  const { seller, calls } = usePremium();
   const [tab, setTab] = useState<Tab>("scan");
   const [parsed, setParsed] = useState<ParsedReceipt | null>(null);
   const [progress, setProgress] = useState<OcrProgress | null>(null);
@@ -148,12 +149,23 @@ export function SellerPage() {
       <PageHead
         eyebrow="Premium · Seller"
         title="Seller desk"
-        lede="Add your ticket stock by scanning the agency receipt or typing it in. Customers nearby see your shop and which numbers you have."
+        lede="Run your counter: go live, set up your shop, add stock and mark numbers as they sell. Customers nearby see your shop and which numbers you have."
         aside={
           <Link className="btn" to="/premium/explore">
             <IconMap aria-hidden="true" /> See it as a customer
           </Link>
         }
+      />
+
+      <PageJump
+        items={[
+          { id: "desk-sec-status", label: "Shop status" },
+          ...((calls ?? []).some((c) => c.shopId === "own") ? [{ id: "desk-sec-calls", label: "Calls" }] : []),
+          ...(seller.batches.length ? [{ id: "desk-sec-find", label: "Quick find" }] : []),
+          { id: "desk-sec-shop", label: "Your shop" },
+          { id: "desk-sec-add", label: "Add stock" },
+          { id: "desk-sec-stock", label: "Your stock" }
+        ]}
       />
 
       <ShopStatus sharing={seller.sharing} outOfStock={!!seller.outOfStock} hasUpcoming={upcoming.length > 0} openNumbers={openNumbers} note={offlineNote.note} onChange={(patch) => { setProfile(patch); offlineNote.clear(); }} />
@@ -162,10 +174,12 @@ export function SellerPage() {
 
       {seller.batches.length ? <VoiceFinder batches={seller.batches} now={now} /> : null}
 
-      <section className="card hud" aria-labelledby="shop-title">
+      <section className="card hud" id="desk-sec-shop" data-jump aria-labelledby="shop-title">
+        <p className="hud-label">Profile</p>
         <h2 className="card__title" id="shop-title">
           <IconStore className="inline-icon" aria-hidden="true" /> Your shop
         </h2>
+        <p className="sec-hint">Your shop name, the number customers' calls reach, and where your shop is on the map.</p>
         <div className="seller-profile">
           <label className="field">
             <span className="field__label">Shop name</span>
@@ -208,7 +222,8 @@ export function SellerPage() {
         ) : null}
       </section>
 
-      <section className="card hud" aria-labelledby="add-title">
+      <section className="card hud" id="desk-sec-add" data-jump aria-labelledby="add-title">
+        <p className="hud-label">Stock received</p>
         <div className="card__head">
           <h2 className="card__title" id="add-title">Add stock</h2>
           <div className="chips" role="tablist" aria-label="How to add">
@@ -216,6 +231,7 @@ export function SellerPage() {
             <button type="button" role="tab" className="chip" aria-selected={tab === "manual"} aria-pressed={tab === "manual"} onClick={() => setTab("manual")}>Type it in</button>
           </div>
         </div>
+        <p className="sec-hint">Scan the agency receipt or type a bundle in, so customers nearby see which numbers you have. For money and profit, use the Shop ledger tab.</p>
 
         {tab === "scan" ? (
           parsed ? (
@@ -260,11 +276,13 @@ export function SellerPage() {
         )}
       </section>
 
-      <section className="section" aria-labelledby="stock-title">
+      <section className="section" id="desk-sec-stock" data-jump aria-labelledby="stock-title">
+        <p className="hud-label">On sale</p>
         <div className="section__head">
           <h2 className="section__title" id="stock-title">Your stock</h2>
           <span className="card__meta" data-testid="open-numbers">{openNumbers} numbers available for upcoming draws</span>
         </div>
+        <p className="sec-hint">Numbers you have for upcoming draws. Open a row and tap a number when it sells out, so customers don't come for it.</p>
         {upcoming.length === 0 ? <p className="card__meta">No stock for upcoming draws yet.</p> : null}
         {upcoming.map(([k, bs]) => {
           const [d = "", s = "1pm"] = k.split("|");

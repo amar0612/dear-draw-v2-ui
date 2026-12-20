@@ -276,3 +276,12 @@ a.lx-tile:hover { background: rgb(255 255 255 / 0.2); }
 .lx-stack { display: grid; gap: 16px; min-width: 0; }
 .lx-panel__foot { margin: 0; font-size: 12px; color: #9ea2bf; }
 .lx details { display: grid; gap: 8px; }
+
+/* Section hints and "On this page" */
+.lx-hint { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--lx-ink-3); }
+.lx-panel .lx-hint { color: #9ea2bd; padding: 0 2px 6px; }
+.lx-jump { display: grid; gap: 6px; }
+.lx-jump__list { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.lx-jump__list button { flex: none; min-height: 36px; padding: 0 14px; border: 1px solid var(--lx-line); border-radius: 999px; background: var(--lx-card); color: var(--lx-ink-2); font: 600 13px/1 var(--font-ui); cursor: pointer; }
+.lx-jump__list button:hover { color: var(--lx-violet); border-color: var(--lx-violet-soft); }
+#lg-sec-today, #lg-sec-pl, #lg-sec-tickets, #lg-sec-insights, #lg-sec-report, #lg-sec-alerts { scroll-margin-top: 72px; }

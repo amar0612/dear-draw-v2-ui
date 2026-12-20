@@ -178,6 +178,15 @@ export const en = {
   "lg.limitsNote": "Optional. Leave empty to turn a limit off. You see how much is left on the Today card and get a note when you go over.",
   "lg.limitsSaved": "Limits saved.",
   "lg.limitsOff": "Limits turned off.",
+  "lg.onThisPage": "On this page",
+  "lg.jumpToday": "Today",
+  "lg.jumpPl": "Profit and loss",
+  "lg.hintToday": "Today's tickets, the next draw and any wins to collect.",
+  "lg.hintSummary": "Your profit or loss for the period you pick below.",
+  "lg.hintTickets": "Pick Day, Week or Month and a date. Tap a ticket to see its result, edit it or report a problem.",
+  "lg.hintInsights": "Where you win and lose: by day, by draw or by shop.",
+  "lg.hintReport": "Download your tickets as PDF or CSV.",
+  "lg.hintAlerts": "Turn on win alerts and set spending limits.",
 
   // Ticket form
   "form.addTitle": "Add tickets",
