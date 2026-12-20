@@ -5,6 +5,7 @@ import { IconCamera, IconMap, IconPin, IconStore, IconTrash } from "../../compon
 import { useNow } from "../../hooks/useNow";
 import { availableIn } from "../availability";
 import { AreaMap } from "../components/AreaMap";
+import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { ManualStock } from "../components/ManualStock";
 import { ReceiptReview } from "../components/ReceiptReview";
@@ -143,6 +144,7 @@ export function SellerPage() {
   return (
     <div className="premium-page">
       <DemoNotice />
+      <DashboardTabs side="seller" />
       <PageHead
         eyebrow="Premium · Seller"
         title="Seller desk"
