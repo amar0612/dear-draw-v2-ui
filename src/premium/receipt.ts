@@ -281,8 +281,10 @@ export function sampleReceipt(dateFor: (slot: DrawSlot) => string): string {
     const [, m = "01", day = "01"] = dateFor(slot).split("-");
     return `${day}/${m}`;
   };
-  const year = dateFor("1pm").slice(2, 4);
-  const [, m1 = "01", d1 = "01"] = dateFor("1pm").split("-");
+  // Dated on the earliest draw in it, so no row comes before the receipt whatever the time of day.
+  const first = (["1pm", "6pm", "8pm"] as const).map(dateFor).sort()[0] ?? dateFor("1pm");
+  const year = first.slice(2, 4);
+  const [, m1 = "01", d1 = "01"] = first.split("-");
   return `DEMO LOTTERY AGENCY (SYNTHETIC)
 Party: DEMO SELLER        Date:${d1}/${m1}/${year}
 SN Lottery DDate <- Ticket No -> Qty Amount
