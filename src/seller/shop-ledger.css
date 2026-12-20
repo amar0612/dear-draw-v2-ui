@@ -417,3 +417,34 @@
 .sl-steppers .sl-stepper > span {
   justify-self: start;
 }
+
+/* Section headings: what this part is and what you can do here */
+.sl-hint {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  line-height: 1.45;
+}
+.sl-intro {
+  margin-bottom: var(--s-3);
+}
+.sl-intro .section__title {
+  margin: 2px 0 4px;
+}
+.sl-jump {
+  display: grid;
+  gap: var(--s-2);
+}
+.sl-jump__list {
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.sl-jump__list .chip {
+  flex: none;
+}
+#sl-sec-due, #sl-sec-summary, #sl-sec-add, #sl-sec-bundles, #sl-sec-credit {
+  scroll-margin-top: 72px;
+}

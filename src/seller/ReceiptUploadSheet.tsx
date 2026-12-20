@@ -130,7 +130,12 @@ export function ReceiptUploadSheet({
   const fid = useId();
 
   return (
-    <Sheet title={step === "confirm" ? "Add to ledger?" : "Upload agency receipt"} eyebrow="Stock received" onClose={onClose} testId="sl-receipt">
+    <Sheet
+      title={step === "confirm" ? "Add to ledger?" : step === "review" ? "Check the rows" : "Upload agency receipt"}
+      eyebrow={step === "confirm" ? "Step 3 of 3 · Confirm" : step === "review" ? "Step 2 of 3 · Check" : "Step 1 of 3 · Photo"}
+      onClose={onClose}
+      testId="sl-receipt"
+    >
       <span ref={top} hidden />
       {step === "pick" ? (
         <div className="sl-form">
@@ -164,6 +169,7 @@ export function ReceiptUploadSheet({
 
       {step === "review" && meta ? (
         <div className="sl-form">
+          <p className="sl-hint">Compare with the paper receipt. Fix anything marked ✕, check anything marked ⚠, then add your selling price.</p>
           <ul className="sl-rc-checks" aria-label="Receipt checks" data-testid="sl-rc-checks">
             {checks.map((c) => (
               <CheckItem key={c.id} c={c} />
@@ -224,6 +230,7 @@ export function ReceiptUploadSheet({
 
       {step === "confirm" && metaNow ? (
         <div className="sl-form" data-testid="sl-rc-confirm">
+          <p className="sl-hint">Last check. Nothing is added until you tap Yes.</p>
           <dl className="sl-rc-sum">
             <div><dt>Agency</dt><dd>{supplier.trim()}</dd></div>
             {bySlot.map((g) => (
