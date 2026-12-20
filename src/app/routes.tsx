@@ -29,5 +29,8 @@ export const routes: RouteObject[] = [
       { path: "premium/seller", lazy: async () => ({ Component: (await import("../premium/pages/SellerPage")).SellerPage }) },
       { path: "*", element: <NotFoundPage /> }
     ]
-  }
+  },
+  // Full-screen login screens, outside the app frame. Demo only: not connected to accounts yet.
+  { path: "premium/login/customer", lazy: async () => ({ Component: (await import("../premium/auth/LoginPage")).CustomerLogin }) },
+  { path: "premium/login/seller", lazy: async () => ({ Component: (await import("../premium/auth/LoginPage")).SellerLogin }) }
 ];
