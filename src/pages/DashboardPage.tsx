@@ -4,7 +4,6 @@ import { RELEASE_1_DRAWS } from "../app/release";
 import { DrawSpotlight } from "../components/DrawSpotlight";
 import { Legend } from "../components/Legend";
 import { LiveTicker } from "../components/LiveTicker";
-import { NextDrawHero } from "../components/NextDrawHero";
 import { PageHead } from "../components/PageHead";
 import { ResultRow } from "../components/ResultRow";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
@@ -28,8 +27,6 @@ export function DashboardPage() {
       />
 
       {ticker.data?.pages[0]?.data.length ? <LiveTicker results={ticker.data.pages[0].data} /> : null}
-
-      {release.length > 0 ? <NextDrawHero definitions={release} /> : null}
 
       <section className="section" aria-label="Today's draws">
         {defs.isPending ? (

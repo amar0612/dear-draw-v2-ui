@@ -1242,55 +1242,6 @@ body {
   border-color: rgb(98 211 230 / 0.14);
 }
 
-/* ---------- Hero / next draw ---------- */
-.hero {
-  display: grid;
-  gap: var(--s-5);
-  align-items: center;
-  padding: var(--s-5);
-  overflow: hidden;
-}
-.hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgb(98 211 230 / 0.06), transparent);
-  transform: translateX(-100%);
-  animation: sweep 6s var(--ease) infinite;
-}
-@keyframes sweep {
-  60%,
-  100% {
-    transform: translateX(100%);
-  }
-}
-.hero__text {
-  display: grid;
-  gap: var(--s-2);
-  justify-items: start;
-}
-.hero__title {
-  font-size: var(--fs-2xl);
-}
-.hero__meta {
-  color: var(--text-2);
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-}
-.hero__note {
-  max-width: 44ch;
-  margin-bottom: var(--s-2);
-  font-size: var(--fs-sm);
-  color: var(--text-3);
-}
-@media (min-width: 760px) {
-  .hero {
-    grid-template-columns: 1fr auto;
-    padding: var(--s-6);
-  }
-}
-
 /* ---------- Countdown ---------- */
 .countdown {
   position: relative;
@@ -1578,7 +1529,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero::after,
   .live-number__scan {
     display: none;
   }
@@ -2800,8 +2750,7 @@ a.chip {
   z-index: 1;
 }
 
-/* Tone-coloured accents on hero, spotlight and rows */
-.hero[data-tone],
+/* Tone-coloured accents on spotlight and rows */
 .spotlight[data-tone] {
   border-color: color-mix(in srgb, var(--tone-a) 28%, transparent);
   background-image:
@@ -2813,15 +2762,6 @@ a.chip {
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--tone-a), var(--tone-b), transparent);
   opacity: 0.85;
-}
-.hero[data-tone]::after {
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tone-a) 12%, transparent), transparent);
-}
-.hero[data-tone] .hero__title {
-  background: linear-gradient(90deg, var(--text) 30%, var(--tone-a));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 .result-row[data-tone] {
   position: relative;
