@@ -45,6 +45,19 @@ export function sampleShopLedger(results: Result[], upcoming: { date: string; sl
     for (const n of numbersIn(b)) if (rand() < 0.25) b.unsold[pad5(n)] = 1 + Math.floor(rand() * b.perNumber);
     if (i % 4 === 0) b.unsold[pad5(win)] = Math.max(1, Math.floor(b.perNumber / 2));
     if (r.scheduled_at) b.unsoldAt = new Date(Date.parse(r.scheduled_at) - 3600e3).toISOString();
+    // Some of what was left went back to the agency before the draw, including the winner's
+    // series every sixth draw (that prize is then the agency's).
+    const returned: Record<string, number> = {};
+    const kept: Record<string, number> = {};
+    for (const [k, v] of Object.entries(b.unsold)) {
+      const back = k === pad5(win) ? (i % 6 === 2 ? v : 0) : Math.floor(v / 2);
+      if (back > 0) returned[k] = back;
+      if (v - back > 0) kept[k] = v - back;
+    }
+    b.returned = returned;
+    b.unsold = kept;
+    if (i % 6 === 2 && !b.unsold[pad5(win)] && !b.returned[pad5(win)]) b.returned[pad5(win)] = 1;
+    if (r.scheduled_at && Object.keys(b.returned).length) b.returnedAt = b.unsoldAt;
     bundles.push(b);
     // And a plain bundle with no win.
     const plain = mk(r.draw_date, slot, Math.floor(rand() * 90000), 10, 5, i + 1);

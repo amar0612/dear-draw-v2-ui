@@ -361,3 +361,59 @@
 .sl-rc-sum > div { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.9rem; border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08)); padding-bottom: 0.35rem; }
 .sl-rc-sum dt { color: var(--text-muted); }
 .sl-rc-sum dd { margin: 0; text-align: right; }
+
+/* Returned vs kept unsold */
+.sl-pill--ret {
+  background: color-mix(in srgb, var(--cyan) 16%, transparent);
+  color: var(--cyan);
+}
+.sl-pill--loss {
+  background: var(--caution-soft);
+  color: var(--caution);
+}
+.sl-muted {
+  color: var(--text-3);
+}
+.sl-num.has-returned {
+  border-color: color-mix(in srgb, var(--cyan) 55%, transparent);
+  color: var(--text);
+}
+.sl-num.has-returned .sl-num__badge {
+  right: auto;
+  left: -4px;
+}
+.sl-num.has-returned .sl-num__badge.sl-num__badge--ret {
+  left: auto;
+  right: -4px;
+}
+.sl-num.has-returned.has-unsold .sl-num__badge--ret {
+  right: auto;
+  left: -4px;
+}
+.sl-num.has-returned.has-unsold .sl-num__badge:not(.sl-num__badge--ret) {
+  left: auto;
+  right: -4px;
+}
+.sl-num__badge--ret {
+  background: var(--cyan);
+  color: #04121a;
+}
+.sl-steppers {
+  display: grid;
+  gap: var(--s-2);
+  margin: var(--s-2) 0;
+}
+.sl-steppers__num {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.sl-steppers .sl-stepper {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 44px 2.5rem 44px;
+  justify-items: center;
+}
+.sl-steppers .sl-stepper > span {
+  justify-self: start;
+}

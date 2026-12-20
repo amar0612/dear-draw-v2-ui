@@ -23,6 +23,7 @@ import {
   parseBundle,
   shopTotals,
   ticketsIn,
+  unsoldLoss,
   type Bundle,
   type BundleInput,
   type BundleOutcome,
@@ -125,7 +126,7 @@ export function ShopLedgerPage() {
           <h2 className="card__title" id="sl-due-title">
             Mark unsold for {dueNext[0] ? `${SLOT_LABEL[dueNext[0].bundle.slot]} · ${formatDrawDate(dueNext[0].bundle.date, "short")}` : ""}
           </h2>
-          <p className="card__meta">Tickets you don't mark count as sold. Unsold winners are yours.</p>
+          <p className="card__meta">Return what you can't sell before the draw for a refund. Tickets kept unsold are your loss, but any prize on them is yours. Everything else counts as sold.</p>
           <ul className="sl-list">
             {dueNext.map((r) => (
               <li key={r.bundle.id}>
@@ -170,16 +171,23 @@ export function ShopLedgerPage() {
         <div className="sl-profit">
           <span className="hud-label">Profit</span>
           <b className={`sl-profit__value ${tone(t.profit)}`} data-testid="sl-profit">{signed(t.profit)}</b>
-          <span className="card__meta">Sales − cost + prizes on unsold tickets</span>
+          <span className="card__meta">Sales − cost + refunds + prizes on tickets kept unsold</span>
         </div>
         <dl className="sl-stats">
           <Stat label="Received" value={`${t.tickets}`} />
           <Stat label="Sold" value={`${t.sold}`} />
-          <Stat label="Unsold" value={`${t.unsold}`} />
+          <Stat label="Returned" value={`${t.returned}`} />
+          <Stat label="Kept unsold" value={`${t.unsold}`} tone={t.unsold > 0 ? "sl-neg" : ""} />
           <Stat label="Sales" value={formatRupees(t.sales)} />
           <Stat label="Cost" value={formatRupees(t.cost)} />
+          <Stat label="Refunds" value={formatRupees(t.refund)} />
           <Stat label="Unsold prizes" value={formatRupees(t.unsoldPrizes)} tone={t.unsoldPrizes > 0 ? "sl-pos" : ""} />
         </dl>
+        {t.unsold > 0 ? (
+          <p className="card__meta" data-testid="sl-unsold-loss">
+            {t.unsold} ticket{t.unsold === 1 ? "" : "s"} kept unsold cost you {formatRupees(unsoldLoss(inPeriod))}. Return tickets before the draw to get the money back.
+          </p>
+        ) : null}
         {t.soldPrizes > 0 ? (
           <p className="card__meta" data-testid="sl-sold-prizes">
             Your buyers won {formatRupees(t.soldPrizes)} on {t.winningSold} ticket{t.winningSold === 1 ? "" : "s"} you sold.
@@ -264,7 +272,8 @@ function BundleRow({ r, onOpen }: { r: BundleOutcome; onOpen: () => void }) {
         </span>
       </span>
       <span className="sl-row__side">
-        <span className="sl-pill">{r.unsold} unsold</span>
+        {r.returned ? <span className="sl-pill sl-pill--ret">{r.returned} returned</span> : null}
+        <span className={`sl-pill${r.unsold ? " sl-pill--loss" : ""}`}>{r.unsold} unsold</span>
         {r.status === "waiting" ? null : won ? (
           <span className="sl-pill sl-pill--won">{r.wins.reduce((s, w) => s + w.sold + w.unsold, 0)} won</span>
         ) : (
@@ -283,27 +292,46 @@ function BundleSheet({ r, now, onClose }: { r: BundleOutcome; now: number; onClo
   const [sure, setSure] = useState(false);
   const after = drawAt(b) <= now;
   const flagged = changedAfterDraw(b, drawAt);
-  const setUnsold = (num: string, n: number) =>
+  const ret = b.returned ?? {};
+  const setCounts = (num: string, next: { unsold?: number; returned?: number }) =>
     shopLedgerStore().updateBundle(b.id, (x) => {
+      const at = new Date().toISOString();
+      const curR = x.returned?.[num] ?? 0;
+      // Returns lock at draw time.
+      const r = after ? curR : Math.max(0, Math.min(next.returned ?? curR, x.perNumber));
+      const u = Math.max(0, Math.min(next.unsold ?? x.unsold[num] ?? 0, x.perNumber - r));
       const unsold = Object.fromEntries(Object.entries(x.unsold).filter(([k]) => k !== num));
-      if (n > 0) unsold[num] = Math.min(n, x.perNumber);
-      return { ...x, unsold, unsoldAt: new Date().toISOString() };
+      const returned = Object.fromEntries(Object.entries(x.returned ?? {}).filter(([k]) => k !== num));
+      if (u > 0) unsold[num] = u;
+      if (r > 0) returned[num] = r;
+      return { ...x, unsold, returned, unsoldAt: at, ...(r !== curR ? { returnedAt: at } : {}) };
     });
-  const setAll = (all: boolean) =>
-    shopLedgerStore().updateBundle(b.id, (x) => ({
-      ...x, unsoldAt: new Date().toISOString(),
-      unsold: all ? Object.fromEntries(numbersIn(x).map((n) => [pad5(n), x.perNumber])) : {}
-    }));
-  const pickN = pick ? (b.unsold[pick] ?? 0) : 0;
+  const setAll = (mode: "unsold" | "sold" | "return") =>
+    shopLedgerStore().updateBundle(b.id, (x) => {
+      const at = new Date().toISOString();
+      if (mode === "return") {
+        // Everything kept unsold goes back to the agency.
+        const returned = { ...(x.returned ?? {}) };
+        for (const [k, v] of Object.entries(x.unsold)) returned[k] = Math.min(x.perNumber, (returned[k] ?? 0) + v);
+        return { ...x, returned, unsold: {}, unsoldAt: at, returnedAt: at };
+      }
+      const r = x.returned ?? {};
+      const unsold = mode === "unsold" ? Object.fromEntries(numbersIn(x).map((n) => [pad5(n), x.perNumber - (r[pad5(n)] ?? 0)]).filter(([, v]) => (v as number) > 0)) : {};
+      return { ...x, unsoldAt: at, unsold };
+    });
+  const pickU = pick ? (b.unsold[pick] ?? 0) : 0;
+  const pickR = pick ? (ret[pick] ?? 0) : 0;
 
   return (
     <Sheet title={`${b.series} · ${rangeLabel(b)}`} eyebrow={`${SLOT_LABEL[b.slot]} · ${formatDrawDate(b.date, "short")}`} onClose={onClose} testId="sl-sheet">
       <div className="sl-sheet">
         <dl className="sl-stats">
           <Stat label="Tickets" value={`${r.tickets}`} />
-          <Stat label="Unsold" value={`${r.unsold}`} />
           <Stat label="Sold" value={`${r.sold}`} />
+          <Stat label="Returned" value={`${r.returned}`} />
+          <Stat label="Kept unsold" value={`${r.unsold}`} tone={r.unsold ? "sl-neg" : ""} />
           <Stat label="Cost" value={formatRupees(r.cost)} />
+          <Stat label="Refund" value={formatRupees(r.refund)} />
           <Stat label="Sales" value={formatRupees(r.sales)} />
           <Stat label="Profit" value={r.status === "waiting" ? "Waiting" : signed(r.profit)} tone={r.status === "waiting" ? "" : tone(r.profit)} />
         </dl>
@@ -317,12 +345,13 @@ function BundleSheet({ r, now, onClose }: { r: BundleOutcome; now: number; onClo
             <p><strong>{r.firstToConfirm.number} is the 1st-prize number</strong> (series {r.firstToConfirm.series}). Do you hold that series?</p>
             <div className="sl-actions">
               <button type="button" className="btn btn--primary" onClick={() => shopLedgerStore().updateBundle(b.id, (x) => ({ ...x, first: { held: true, unsold: false } }))}>Yes, sold it</button>
-              <button type="button" className="btn" onClick={() => shopLedgerStore().updateBundle(b.id, (x) => ({ ...x, first: { held: true, unsold: true } }))}>Yes, unsold</button>
+              <button type="button" className="btn" onClick={() => shopLedgerStore().updateBundle(b.id, (x) => ({ ...x, first: { held: true, unsold: true } }))}>Yes, kept unsold</button>
+              <button type="button" className="btn" onClick={() => shopLedgerStore().updateBundle(b.id, (x) => ({ ...x, first: { held: true, unsold: false, returned: true } }))}>Yes, returned</button>
               <button type="button" className="btn btn--ghost" onClick={() => shopLedgerStore().updateBundle(b.id, (x) => ({ ...x, first: { held: false, unsold: false } }))}>No</button>
             </div>
           </div>
         ) : b.first ? (
-          <p className="card__meta">1st-prize series: {b.first.held ? (b.first.unsold ? "held, unsold" : "held, sold") : "not held"}. <button type="button" className="sl-link" onClick={() => shopLedgerStore().updateBundle(b.id, (x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "first")) as Bundle)}>Change</button></p>
+          <p className="card__meta">1st-prize series: {b.first.held ? (b.first.returned ? "held, returned to the agency" : b.first.unsold ? "held, kept unsold" : "held, sold") : "not held"}. <button type="button" className="sl-link" onClick={() => shopLedgerStore().updateBundle(b.id, (x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== "first")) as Bundle)}>Change</button></p>
         ) : null}
 
         {r.wins.length ? (
@@ -334,9 +363,11 @@ function BundleSheet({ r, now, onClose }: { r: BundleOutcome; now: number; onClo
                   <span className="sl-mono">{w.number}</span>
                   <span>{w.tierLabel} · {formatRupees(w.each)} each</span>
                   <span>
-                    {w.unsold ? <b className="sl-pos">{w.unsold} unsold: {formatRupees(w.unsold * w.each)} yours</b> : null}
-                    {w.unsold && w.sold ? " · " : ""}
-                    {w.sold ? `${w.sold} sold` : ""}
+                    {[
+                      w.unsold ? <b key="u" className="sl-pos">{w.unsold} kept unsold: {formatRupees(w.unsold * w.each)} yours</b> : null,
+                      w.sold ? <span key="s">{w.sold} sold</span> : null,
+                      w.returned ? <span key="r" className="sl-muted">{w.returned} returned: agency's</span> : null
+                    ].filter(Boolean).flatMap((x, i) => (i ? [" · ", x] : [x]))}
                   </span>
                 </li>
               ))}
@@ -347,33 +378,57 @@ function BundleSheet({ r, now, onClose }: { r: BundleOutcome; now: number; onClo
         ) : null}
 
         <div>
-          <h3 className="sl-sub">Unsold tickets</h3>
-          {flagged ? <p className="sl-alert" data-testid="sl-flag">Unsold counts were changed after the draw.</p> : after ? <p className="card__meta">The draw has happened. Changes now are marked as made after the draw.</p> : <p className="card__meta">Tap a number, then set how many of its {b.perNumber} series are left.</p>}
+          <h3 className="sl-sub">Returned and unsold</h3>
+          {after ? (
+            <p className="card__meta" data-testid="sl-locked">Returns are locked: the draw has happened{r.returned ? ` (${r.returned} returned, refund ${formatRupees(r.refund)})` : ""}.</p>
+          ) : (
+            <p className="card__meta">Tap a number. <b>Returned</b> tickets go back to the agency for a refund. <b>Kept unsold</b> tickets are your loss, but prizes on them are yours. The rest count as sold.</p>
+          )}
+          {flagged ? <p className="sl-alert" data-testid="sl-flag">Unsold counts were changed after the draw.</p> : null}
           <div className="sl-grid" role="group" aria-label="Numbers">
             {numbersIn(b).map((n) => {
               const num = pad5(n);
               const u = b.unsold[num] ?? 0;
+              const rn = ret[num] ?? 0;
               return (
-                <button key={num} type="button" className={`sl-num${u ? " has-unsold" : ""}${pick === num ? " is-picked" : ""}`} aria-pressed={pick === num} onClick={() => setPick(pick === num ? null : num)}>
+                <button key={num} type="button" className={`sl-num${u ? " has-unsold" : ""}${rn ? " has-returned" : ""}${pick === num ? " is-picked" : ""}`} aria-pressed={pick === num} onClick={() => setPick(pick === num ? null : num)} aria-label={`${num}${rn ? `, ${rn} returned` : ""}${u ? `, ${u} kept unsold` : ""}`}>
                   <span className="sl-mono">{num}</span>
+                  {rn ? <span className="sl-num__badge sl-num__badge--ret">{rn}R</span> : null}
                   {u ? <span className="sl-num__badge">{u}</span> : null}
                 </button>
               );
             })}
           </div>
           {pick ? (
-            <div className="sl-stepper" data-testid="sl-stepper">
-              <span className="sl-mono">{pick}</span>
-              <button type="button" className="btn" aria-label="One fewer unsold" onClick={() => setUnsold(pick, pickN - 1)} disabled={pickN <= 0}>−</button>
-              <b aria-live="polite">{pickN} of {b.perNumber} unsold</b>
-              <button type="button" className="btn" aria-label="One more unsold" onClick={() => setUnsold(pick, pickN + 1)} disabled={pickN >= b.perNumber}>+</button>
-              <button type="button" className="btn btn--ghost" onClick={() => setUnsold(pick, pickN === b.perNumber ? 0 : b.perNumber)}>{pickN === b.perNumber ? "None" : "All"}</button>
+            <div className="sl-steppers" data-testid="sl-stepper">
+              <p className="sl-mono sl-steppers__num">{pick} · {b.perNumber - pickR - pickU} of {b.perNumber} sold</p>
+              <div className="sl-stepper">
+                <span>Returned</span>
+                <button type="button" className="btn" aria-label="One fewer returned" onClick={() => setCounts(pick, { returned: pickR - 1 })} disabled={after || pickR <= 0}>−</button>
+                <b aria-live="polite">{pickR}</b>
+                <button type="button" className="btn" aria-label="One more returned" onClick={() => setCounts(pick, { returned: pickR + 1, unsold: Math.max(0, pickU - 1) })} disabled={after || pickR >= b.perNumber}>+</button>
+              </div>
+              <div className="sl-stepper">
+                <span>Kept unsold</span>
+                <button type="button" className="btn" aria-label="One fewer unsold" onClick={() => setCounts(pick, { unsold: pickU - 1 })} disabled={pickU <= 0}>−</button>
+                <b aria-live="polite">{pickU}</b>
+                <button type="button" className="btn" aria-label="One more unsold" onClick={() => setCounts(pick, { unsold: pickU + 1 })} disabled={pickR + pickU >= b.perNumber}>+</button>
+              </div>
             </div>
           ) : null}
           <div className="sl-actions">
-            <button type="button" className="btn btn--ghost" onClick={() => setAll(true)}>All unsold</button>
-            <button type="button" className="btn btn--ghost" onClick={() => setAll(false)}>All sold</button>
+            {!after && r.unsold ? <button type="button" className="btn" onClick={() => setAll("return")} data-testid="sl-return-all">Return all {r.unsold} unsold</button> : null}
+            <button type="button" className="btn btn--ghost" onClick={() => setAll("unsold")}>All unsold</button>
+            <button type="button" className="btn btn--ghost" onClick={() => setAll("sold")}>All sold</button>
           </div>
+          {r.returned && b.paid === "now" ? (
+            <label className="sl-rc-ack">
+              <input type="checkbox" checked={!!b.refundReceived} onChange={(e) => shopLedgerStore().updateBundle(b.id, (x) => ({ ...x, refundReceived: e.target.checked }))} data-testid="sl-refund-received" />
+              Refund of {formatRupees(r.refund)} received from {b.supplier}
+            </label>
+          ) : r.returned ? (
+            <p className="card__meta">Refund {formatRupees(r.refund)} is taken off what you owe {b.supplier}.</p>
+          ) : null}
         </div>
 
         <EditPrices b={b} />
@@ -399,6 +454,7 @@ function EditPrices({ b }: { b: Bundle }) {
   const [sell, setSell] = useState(String(b.sellPrice));
   const [supplier, setSupplier] = useState(b.supplier);
   const [paid, setPaid] = useState(b.paid);
+  const [refund, setRefund] = useState(b.refundPrice === undefined ? "" : String(b.refundPrice));
   const [msg, setMsg] = useState<string | null>(null);
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -406,7 +462,14 @@ function EditPrices({ b }: { b: Bundle }) {
     const sp = Number(sell);
     if (!buy.trim() || !Number.isFinite(bp) || bp < 0 || !sell.trim() || !Number.isFinite(sp) || sp < 0) return setMsg("Enter both prices.");
     if (!supplier.trim()) return setMsg("Enter the supplier.");
-    shopLedgerStore().updateBundle(b.id, (x) => ({ ...x, buyPrice: bp, sellPrice: sp, supplier: supplier.trim().slice(0, 40), paid }));
+    const rp = refund.trim() ? Number(refund) : undefined;
+    if (rp !== undefined && (!Number.isFinite(rp) || rp < 0)) return setMsg("Refund must be a price per ticket, or empty for the buying price.");
+    shopLedgerStore().updateBundle(b.id, (x) => {
+      const next: Bundle = { ...x, buyPrice: bp, sellPrice: sp, supplier: supplier.trim().slice(0, 40), paid };
+      if (rp === undefined) delete next.refundPrice;
+      else next.refundPrice = rp;
+      return next;
+    });
     setMsg("Saved.");
   };
   return (
@@ -415,6 +478,7 @@ function EditPrices({ b }: { b: Bundle }) {
       <div className="sl-form__grid">
         <Field label="Buy ₹/ticket"><input className="input" inputMode="decimal" value={buy} onChange={(e) => setBuy(e.target.value)} /></Field>
         <Field label="Sell ₹/ticket"><input className="input" inputMode="decimal" value={sell} onChange={(e) => setSell(e.target.value)} /></Field>
+        <Field label="Refund ₹/returned ticket" wide><input className="input" inputMode="decimal" value={refund} placeholder={`${b.buyPrice} (buying price)`} onChange={(e) => setRefund(e.target.value)} /></Field>
         <Field label="Supplier" wide><input className="input" value={supplier} maxLength={40} onChange={(e) => setSupplier(e.target.value)} /></Field>
         <PaidSwitch value={paid} onChange={setPaid} />
       </div>
@@ -514,7 +578,9 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
   const [open, setOpen] = useState<PartyBalance | null>(null);
   const all = balances(credit, bundles);
   const list = all.filter((p) => p.kind === kind);
-  const total = list.reduce((s, p) => s + p.balance, 0);
+  const total = list.reduce((s, p) => s + Math.max(0, p.balance), 0);
+  // A supplier with a negative balance owes the shop a refund for returned tickets.
+  const owedToShop = list.reduce((s, p) => s + Math.max(0, -p.balance), 0);
   const names = [...new Set(list.map((p) => p.party))];
   const listId = useId();
 
@@ -545,6 +611,12 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
         <span className="hud-label">{kind === "customer" ? "Customers owe you" : "You owe suppliers"}</span>
         <b className="sl-mono" data-testid="sl-credit-total">{formatRupees(total)}</b>
       </p>
+      {kind === "supplier" && owedToShop > 0 ? (
+        <p className="sl-credit-total" data-testid="sl-refund-due">
+          <span className="hud-label">Refunds due to you</span>
+          <b className="sl-mono sl-pos">{formatRupees(owedToShop)}</b>
+        </p>
+      ) : null}
       {list.length ? (
         <ul className="sl-list">
           {list.map((p) => (
@@ -552,9 +624,14 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
               <button type="button" className="sl-row" onClick={() => setOpen(p)}>
                 <span className="sl-row__main">
                   <span className="sl-row__nums sl-row__name">{p.party}</span>
-                  <span className="sl-row__meta">{givenLabel} {formatRupees(p.given)} · paid {formatRupees(p.paid)}</span>
+                  <span className="sl-row__meta">
+                    {givenLabel} {formatRupees(p.given)} · paid {formatRupees(p.paid)}
+                    {p.refunds ? ` · refunds ${formatRupees(p.refunds)}` : ""}
+                  </span>
                 </span>
-                <span className={`sl-mono sl-bal${p.balance > 0 ? " is-due" : ""}`}>{p.balance > 0 ? formatRupees(p.balance) : "Settled"}</span>
+                <span className={`sl-mono sl-bal${p.balance > 0 ? " is-due" : p.balance < 0 ? " sl-pos" : ""}`}>
+                  {p.balance > 0 ? formatRupees(p.balance) : p.balance < 0 ? `Owes you ${formatRupees(-p.balance)}` : "Settled"}
+                </span>
               </button>
             </li>
           ))}

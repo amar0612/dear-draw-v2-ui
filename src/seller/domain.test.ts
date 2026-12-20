@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Result } from "../api/types";
-import { balances, bundleOutcome, bundlesCsv, changedAfterDraw, parseBundle, shopTotals, type Bundle, type CreditEntry } from "./domain";
+import { balances, bundleOutcome, bundlesCsv, changedAfterDraw, parseBundle, shopTotals, unsoldLoss, type Bundle, type CreditEntry } from "./domain";
 import { ShopLedgerStore } from "./store";
 
 const result = (tiers: [string, string[]][], verification = "verified"): Result =>
@@ -75,5 +75,58 @@ describe("shop ledger: storage", () => {
     expect(s.get().credit).toHaveLength(0);
     expect(s.purge("2027-02-02")).toBe(1);
     expect(m.has("dd.shop.ledger.v1")).toBe(false);
+  });
+});
+
+describe("shop ledger: returned vs kept unsold", () => {
+  it("refunds returned tickets; kept-unsold ones are a loss", () => {
+    // 50 tickets at ₹6, sell ₹7. Number 54650: 2 returned, 1 kept unsold.
+    const o = bundleOutcome(bundle({ returned: { "54650": 2 }, unsold: { "54650": 1 } }), undefined);
+    expect(o).toMatchObject({ tickets: 50, returned: 2, unsold: 1, sold: 47, cost: 300, refund: 12, sales: 329 });
+    expect(o.profit).toBe(329 - 300 + 12); // the kept-unsold ticket's ₹6 is lost
+    expect(unsoldLoss([o])).toBe(6);
+  });
+
+  it("gives prizes on kept-unsold tickets to the shop and on returned ones to the agency", () => {
+    const r = result([["third", ["4653"]]]);
+    const o = bundleOutcome(bundle({ returned: { "54653": 2 }, unsold: { "54653": 1 } }), r);
+    expect(o.wins).toEqual([expect.objectContaining({ number: "54653", sold: 2, unsold: 1, returned: 2, each: 500 })]);
+    expect(o.unsoldPrizes).toBe(500);
+    expect(o.soldPrizes).toBe(1000);
+  });
+
+  it("handles a held 1st-prize series that was returned", () => {
+    const r = result([["first", ["78G 54650"]]]);
+    const o = bundleOutcome(bundle({ returned: { "54650": 1 }, first: { held: true, unsold: false, returned: true } }), r);
+    expect(o.wins.find((w) => w.tierId === "first")).toMatchObject({ returned: 1, sold: 0, unsold: 0 });
+    expect(o.wins.find((w) => w.tierId === "consolation")).toMatchObject({ sold: 4, unsold: 0, returned: 0 });
+    expect(o.unsoldPrizes).toBe(0);
+  });
+
+  it("uses a custom refund price, and puts refunds against the agency balance", () => {
+    expect(bundleOutcome(bundle({ returned: { "54650": 5 }, refundPrice: 5.5 }), undefined).refund).toBe(27.5);
+    const credit = bundle({ id: "c", paid: "credit", returned: { "54650": 5 } }); // cost 300, refund 30
+    const paidNow = bundle({ id: "p", supplier: "Agency B", returned: { "54651": 5 } }); // paid, refund 30 due
+    const got = bundle({ id: "g", supplier: "Agency C", returned: { "54651": 5 }, refundReceived: true });
+    const bal = balances([], [credit, paidNow, got]);
+    expect(bal.find((p) => p.party === "Agency")).toMatchObject({ given: 300, refunds: 30, balance: 270 });
+    expect(bal.find((p) => p.party === "Agency B")).toMatchObject({ refunds: 30, balance: -30 });
+    expect(bal.find((p) => p.party === "Agency C")).toBeUndefined();
+  });
+
+  it("totals and CSV include returns and refunds", () => {
+    const rows = [bundleOutcome(bundle({ returned: { "54650": 2 }, unsold: { "54651": 1 } }), undefined)];
+    expect(shopTotals(rows)).toMatchObject({ returned: 2, unsold: 1, refund: 12 });
+    const [head, line] = bundlesCsv(rows).split("\n");
+    expect(head).toContain("Returned,Kept unsold,Sold");
+    expect(line).toContain(",2,1,47,");
+  });
+
+  it("keeps returns through storage and rejects broken return counts", () => {
+    localStorage.clear();
+    localStorage.setItem("dd.shop.ledger.v1", JSON.stringify({ bundles: [bundle({ returned: { "54650": 2 } }), bundle({ id: "bad", returned: { "54650": -1 } })], credit: [] }));
+    const s = new ShopLedgerStore();
+    expect(s.get().bundles.map((b) => b.id)).toEqual(["b1"]);
+    expect(s.get().bundles[0]?.returned).toEqual({ "54650": 2 });
   });
 });

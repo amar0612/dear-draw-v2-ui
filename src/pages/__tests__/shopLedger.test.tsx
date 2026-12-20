@@ -36,8 +36,17 @@ describe("shop ledger", () => {
     await userEvent.click(within(detail).getByRole("button", { name: "54653" }));
     await userEvent.click(within(detail).getByRole("button", { name: "One more unsold" }));
     await userEvent.click(within(detail).getByRole("button", { name: "One more unsold" }));
-    expect(within(detail).getByTestId("sl-stepper")).toHaveTextContent("2 of 5 unsold");
+    expect(within(detail).getByTestId("sl-stepper")).toHaveTextContent("54653 · 3 of 5 sold");
     expect(shopLedgerStore().get().bundles[0]?.unsold).toEqual({ "54653": 2 });
+
+    // Returning one of the unsold tickets: refunded at the buying price, no longer a loss.
+    await userEvent.click(within(detail).getByRole("button", { name: "One more returned" }));
+    expect(shopLedgerStore().get().bundles[0]).toMatchObject({ unsold: { "54653": 1 }, returned: { "54653": 1 } });
+    expect(within(detail).getByTestId("sl-stepper")).toHaveTextContent("54653 · 3 of 5 sold");
+    await userEvent.click(within(detail).getByTestId("sl-return-all"));
+    expect(shopLedgerStore().get().bundles[0]).toMatchObject({ unsold: {}, returned: { "54653": 2 } });
+    expect(detail).toHaveTextContent("Refund of ₹12 received from Agency One");
+    expect(within(detail).getByTestId("sl-refund-received")).not.toBeChecked();
     await userEvent.click(within(detail).getByRole("button", { name: "Close" }));
 
     const credit = screen.getByTestId("sl-credit");
