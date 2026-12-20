@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router";
 import { BrandMark, IconCamera, IconChevronLeft, IconLock, IconPhone, IconStore } from "../../components/icons";
 import { premiumStore, type Role } from "../store";
 import { Scene } from "./Scene";
+import { useT, type Key } from "../../i18n";
+import { LanguageSwitch } from "../../components/LanguageSwitch";
 import "./login.css";
 
 /**
@@ -11,28 +13,15 @@ import "./login.css";
  * Nothing typed here is sent anywhere or saved; passwords never are.
  */
 
-const COPY: Record<Role, {
-  title: string; lede: string; id: string; idHint: string; signupTitle: string; signupLede: string; other: string; otherLabel: string;
-}> = {
+type CopyKey = "title" | "lede" | "id" | "signupTitle" | "signupLede" | "other" | "otherLabel";
+const COPY: Record<Role, Record<CopyKey, Key>> = {
   customer: {
-    title: "Login",
-    lede: "Welcome back. Log in to see your tickets and wins.",
-    id: "Phone number or user name",
-    idHint: "98765 43210",
-    signupTitle: "Create account",
-    signupLede: "Keep your ledger and get win alerts on any phone.",
-    other: "Sell tickets?",
-    otherLabel: "Seller login"
+    title: "login.customerTitle", lede: "login.customerLede", id: "login.customerId", signupTitle: "login.customerSignupTitle",
+    signupLede: "login.customerSignupLede", other: "login.customerOther", otherLabel: "login.customerOtherLink"
   },
   seller: {
-    title: "Seller login",
-    lede: "Welcome back. Log in to run your shop desk.",
-    id: "Shop ID or phone number",
-    idHint: "DD-1024",
-    signupTitle: "Register your shop",
-    signupLede: "List your stock and let buyers nearby find you.",
-    other: "Buying tickets?",
-    otherLabel: "Customer login"
+    title: "login.sellerTitle", lede: "login.sellerLede", id: "login.sellerId", signupTitle: "login.sellerSignupTitle",
+    signupLede: "login.sellerSignupLede", other: "login.sellerOther", otherLabel: "login.sellerOtherLink"
   }
 };
 
@@ -54,7 +43,9 @@ const UserIcon = () => (
 );
 
 export function LoginPage({ role }: { role: Role }) {
-  const c = COPY[role];
+  const t = useT();
+  const k = COPY[role];
+  const c = Object.fromEntries(Object.entries(k).map(([n, v]) => [n, t(v)])) as Record<CopyKey, string>;
   const id = useId();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -77,11 +68,11 @@ export function LoginPage({ role }: { role: Role }) {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (signup && !name.trim()) return setMsg({ ok: false, text: role === "seller" ? "Enter your shop name." : "Enter your name." });
-    if (!user.trim()) return setMsg({ ok: false, text: `Enter your ${c.id.toLowerCase()}.` });
-    if (pass.length < 6) return setMsg({ ok: false, text: "Password needs at least 6 characters." });
-    if (signup && pass !== pass2) return setMsg({ ok: false, text: "The two passwords don't match." });
-    enterDemo("Accounts are not connected yet, so nothing was checked or saved. Opening the demo…");
+    if (signup && !name.trim()) return setMsg({ ok: false, text: t(role === "seller" ? "login.errShopName" : "login.errName") });
+    if (!user.trim()) return setMsg({ ok: false, text: t("login.errId", { field: c.id.toLowerCase() }) });
+    if (pass.length < 6) return setMsg({ ok: false, text: t("login.errShort") });
+    if (signup && pass !== pass2) return setMsg({ ok: false, text: t("login.errMatch") });
+    enterDemo(t("login.ok"));
   }
 
   function switchMode(next: "login" | "signup") {
@@ -95,9 +86,10 @@ export function LoginPage({ role }: { role: Role }) {
     <div className={`lg lg--${role}`} data-testid={`login-${role}`}>
       <Scene variant={role} />
       <header className="lg-top">
-        <Link to="/premium" className="lg-back" aria-label="Back"><IconChevronLeft /></Link>
+        <Link to="/premium" className="lg-back" aria-label={t("login.back")}><IconChevronLeft /></Link>
         <span className="lg-brand"><BrandMark className="lg-brand__mark" /> Dear Draw</span>
-        <span className="lg-role">{role === "seller" ? <><IconStore aria-hidden="true" /> Seller</> : <><UserIcon /> Buyer</>}</span>
+        <span className="lg-role">{role === "seller" ? <><IconStore aria-hidden="true" /> {t("login.seller")}</> : <><UserIcon /> {t("login.buyer")}</>}</span>
+        <LanguageSwitch variant="glass" />
       </header>
 
       <main className="lg-main">
@@ -108,7 +100,7 @@ export function LoginPage({ role }: { role: Role }) {
           {signup ? (
             <div className="lg-field">
               <input id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder=" " autoComplete={role === "seller" ? "organization" : "name"} maxLength={60} />
-              <label htmlFor={`${id}-name`}>{role === "seller" ? "Shop name" : "Your name"}</label>
+              <label htmlFor={`${id}-name`}>{t(role === "seller" ? "login.shopName" : "login.yourName")}</label>
               {role === "seller" ? <IconStore className="lg-field__icon" aria-hidden="true" /> : <span className="lg-field__icon"><UserIcon /></span>}
             </div>
           ) : null}
@@ -121,44 +113,44 @@ export function LoginPage({ role }: { role: Role }) {
 
           <div className="lg-field">
             <input id={`${id}-pass`} type={show ? "text" : "password"} value={pass} onChange={(e) => setPass(e.target.value)} placeholder=" " autoComplete={signup ? "new-password" : "current-password"} maxLength={128} data-testid="login-pass" />
-            <label htmlFor={`${id}-pass`}>Password</label>
-            <button type="button" className="lg-field__btn" aria-label={show ? "Hide password" : "Show password"} aria-pressed={show} onClick={() => setShow((s) => !s)}><EyeIcon off={!show} /></button>
+            <label htmlFor={`${id}-pass`}>{t("login.password")}</label>
+            <button type="button" className="lg-field__btn" aria-label={t(show ? "login.hide" : "login.show")} aria-pressed={show} onClick={() => setShow((s) => !s)}><EyeIcon off={!show} /></button>
           </div>
 
           {signup ? (
             <div className="lg-field">
               <input id={`${id}-pass2`} type={show ? "text" : "password"} value={pass2} onChange={(e) => setPass2(e.target.value)} placeholder=" " autoComplete="new-password" maxLength={128} />
-              <label htmlFor={`${id}-pass2`}>Confirm password</label>
+              <label htmlFor={`${id}-pass2`}>{t("login.confirm")}</label>
               <IconLock className="lg-field__icon" aria-hidden="true" />
             </div>
           ) : (
             <div className="lg-row">
               <label className="lg-check">
                 <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                <span aria-hidden="true" /> Remember me
+                <span aria-hidden="true" /> {t("login.remember")}
               </label>
-              <button type="button" className="lg-link" onClick={() => setMsg({ ok: true, text: "Password reset arrives with accounts. For now, any password opens the demo." })}>Forgot password?</button>
+              <button type="button" className="lg-link" onClick={() => setMsg({ ok: true, text: t("login.forgotMsg") })}>{t("login.forgot")}</button>
             </div>
           )}
 
-          <button type="submit" className="lg-submit" data-testid="login-submit">{signup ? (role === "seller" ? "Register shop" : "Sign up") : "Login"}</button>
+          <button type="submit" className="lg-submit" data-testid="login-submit">{t(signup ? (role === "seller" ? "login.registerSubmit" : "login.signupSubmit") : "login.submit")}</button>
 
           {role === "seller" && !signup ? (
             <button
               type="button" className="lg-alt"
-              onClick={() => setMsg({ ok: true, text: "Scan the desk QR from your shop's main phone. This arrives with seller accounts; in the demo, log in instead." })}
+              onClick={() => setMsg({ ok: true, text: t("login.qrMsg") })}
             >
-              <IconCamera aria-hidden="true" /> Open a shop desk with QR
+              <IconCamera aria-hidden="true" /> {t("login.qr")}
             </button>
           ) : null}
 
           {msg ? <p className={`lg-msg${msg.ok ? "" : " lg-msg--bad"}`} role={msg.ok ? "status" : "alert"} data-testid="login-msg">{msg.text}</p> : null}
 
           <p className="lg-switch">
-            {signup ? <>Already have an account? <button type="button" onClick={() => switchMode("login")}>Login</button></> : <>Don't have an account? <button type="button" onClick={() => switchMode("signup")} data-testid="login-signup">{role === "seller" ? "Register" : "Sign up"}</button></>}
+            {signup ? <>{t("login.haveAccount")} <button type="button" onClick={() => switchMode("login")}>{t("login.toLogin")}</button></> : <>{t("login.noAccount")} <button type="button" onClick={() => switchMode("signup")} data-testid="login-signup">{t(role === "seller" ? "login.register" : "login.signup")}</button></>}
           </p>
           <p className="lg-switch lg-switch--other">{c.other} <Link to={role === "seller" ? "/premium/login/customer" : "/premium/login/seller"} onClick={() => setMsg(null)}>{c.otherLabel}</Link></p>
-          <p className="lg-note">Demo: sign-in isn't connected yet. Nothing you type is sent or saved.</p>
+          <p className="lg-note">{t("login.note")}</p>
         </form>
       </main>
     </div>

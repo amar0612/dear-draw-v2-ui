@@ -5339,3 +5339,35 @@ a.chip {
 .ledger-pie__key li b { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .ledger-draw__head b { overflow-wrap: anywhere; }
 .ledger-sum > div b, .ledger-all b { font-size: var(--fs-lg); overflow-wrap: anywhere; }
+
+/* ---------- Language switch ---------- */
+.lang { position: relative; }
+.lang__btn {
+  display: inline-flex; align-items: center; gap: 4px; height: 40px; min-width: 40px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 13px var(--font-ui); cursor: pointer;
+}
+.lang__btn svg { width: 18px; height: 18px; flex: none; }
+.lang__btn:focus-visible { outline: 2px solid var(--focus, #7dd3fc); outline-offset: 2px; }
+.lang--side .lang__btn { width: 100%; justify-content: flex-start; }
+.lang--glass .lang__btn { color: #fff; border-color: rgb(255 255 255 / 0.4); background: rgb(255 255 255 / 0.16); }
+.lang__menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 200px; display: grid; gap: 4px; padding: 10px;
+  border-radius: 16px; background: #111827; border: 1px solid rgb(255 255 255 / 0.12); box-shadow: 0 16px 40px rgb(0 0 0 / 0.45); color: #f3f4f6;
+}
+.lang--side .lang__menu { left: 0; right: auto; top: auto; bottom: calc(100% + 8px); }
+.lang__title { margin: 0 0 4px; padding: 0 6px; font-size: 12px; font-weight: 600; color: #9ca3af; }
+.lang__opt {
+  display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 0;
+  background: transparent; color: inherit; font: 600 16px var(--font-ui); text-align: left; cursor: pointer;
+}
+.lang__opt:hover { background: rgb(255 255 255 / 0.06); }
+.lang__opt[aria-pressed="true"] { background: rgb(125 211 252 / 0.16); color: #7dd3fc; }
+.lang__opt[aria-pressed="true"]::after { content: "✓"; }
+.lang__note { margin: 4px 0 0; padding: 0 6px; font-size: 12px; line-height: 1.4; color: #9ca3af; }
+/* Phones: the language button shows only the globe, and the top bar packs tighter, so the name fits. */
+@media (max-width: 420px) {
+  .topbar .lang__btn { width: 38px; min-width: 38px; height: 38px; padding: 0; justify-content: center; }
+  .topbar .lang__short { display: none; }
+  .topbar__end { gap: 6px; }
+  .topbar { gap: 8px; }
+}
