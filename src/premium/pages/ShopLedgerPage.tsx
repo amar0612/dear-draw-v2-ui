@@ -3,7 +3,7 @@ import { useApiRuntime } from "../../api/context";
 import { PageHead } from "../../components/PageHead";
 import { formatDrawDate } from "../../domain/time";
 import { useNow } from "../../hooks/useNow";
-import { DEFAULT_PRICE, formatRupees, periodRange, type Period } from "../../ledger/domain";
+import { DEFAULT_PRICE, formatRupees, periodRange, round2, type Period } from "../../ledger/domain";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { Sheet } from "../components/Sheet";
@@ -188,7 +188,7 @@ export function ShopLedgerPage() {
         <div className="sl-profit">
           <span className="hud-label">Profit</span>
           <b className={`sl-profit__value ${tone(t.profit)}`} data-testid="sl-profit">{signed(t.profit)}</b>
-          <span className="card__meta">Sales − cost + refunds + prizes on tickets kept unsold</span>
+          <span className="card__meta">Sales − cost + refunds + prizes on winning tickets you kept unsold</span>
         </div>
         <dl className="sl-stats">
           <Stat label="Received" value={`${t.tickets}`} />
@@ -198,11 +198,16 @@ export function ShopLedgerPage() {
           <Stat label="Sales" value={formatRupees(t.sales)} />
           <Stat label="Cost" value={formatRupees(t.cost)} />
           <Stat label="Refunds" value={formatRupees(t.refund)} />
-          <Stat label="Unsold prizes" value={formatRupees(t.unsoldPrizes)} tone={t.unsoldPrizes > 0 ? "sl-pos" : ""} />
+          <Stat label="Unsold wins" value={t.unsoldWinners ? signed(t.unsoldWinNet) : formatRupees(0)} tone={t.unsoldWinNet > 0 ? "sl-pos" : ""} />
         </dl>
-        {t.unsold > 0 ? (
+        {t.unsoldWinners > 0 ? (
+          <p className="card__meta" data-testid="sl-unsold-wins">
+            {t.unsoldWinners} ticket{t.unsoldWinners === 1 ? "" : "s"} you kept unsold won {formatRupees(t.unsoldPrizes)}. After their ticket price, that is {signed(t.unsoldWinNet)} for you.
+          </p>
+        ) : null}
+        {t.unsoldLosers > 0 ? (
           <p className="card__meta" data-testid="sl-unsold-loss">
-            {t.unsold} ticket{t.unsold === 1 ? "" : "s"} kept unsold cost you {formatRupees(unsoldLoss(inPeriod))}. Return tickets before the draw to get the money back.
+            {t.unsoldLosers} ticket{t.unsoldLosers === 1 ? "" : "s"} kept unsold did not win and cost you {formatRupees(unsoldLoss(inPeriod))}. Return tickets before the draw to get the money back.
           </p>
         ) : null}
         {t.soldPrizes > 0 ? (
@@ -389,7 +394,11 @@ function BundleSheet({ r, now, onClose }: { r: BundleOutcome; now: number; onClo
                   <span>{w.tierLabel} · {formatRupees(w.each)} each</span>
                   <span>
                     {[
-                      w.unsold ? <b key="u" className="sl-pos">{w.unsold} kept unsold: {formatRupees(w.unsold * w.each)} yours</b> : null,
+                      w.unsold ? (
+                        <b key="u" className="sl-pos">
+                          {w.unsold} kept unsold: {formatRupees(w.unsold * w.each)} − {formatRupees(w.unsold * b.buyPrice)} ticket price = {signed(round2(w.unsold * (w.each - b.buyPrice)))} yours
+                        </b>
+                      ) : null,
                       w.sold ? <span key="s">{w.sold} sold</span> : null,
                       w.returned ? <span key="r" className="sl-muted">{w.returned} returned: agency's</span> : null
                     ].filter(Boolean).flatMap((x, i) => (i ? [" · ", x] : [x]))}

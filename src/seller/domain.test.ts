@@ -130,3 +130,17 @@ describe("shop ledger: returned vs kept unsold", () => {
     expect(s.get().bundles[0]?.returned).toEqual({ "54650": 2 });
   });
 });
+
+describe("shop ledger: kept-unsold winners", () => {
+  it("adds prize minus ticket price for a winning kept-unsold ticket; non-winners are a loss", () => {
+    // 54653 wins 3rd prize (₹500). 2 kept unsold there; 3 kept unsold on 54650, which doesn't win.
+    const r = result([["third", ["4653"]]]);
+    const o = bundleOutcome(bundle({ unsold: { "54653": 2, "54650": 3 } }), r);
+    expect(o).toMatchObject({ unsoldWinners: 2, unsoldWinNet: 1000 - 2 * 6, unsoldLosers: 3, unsoldLoss: 18 });
+    // Profit is consistent: sales on sold tickets − their cost + winners' net − losers' cost.
+    const soldCost = o.sold * 6;
+    expect(o.profit).toBe(o.sales - soldCost + o.unsoldWinNet - o.unsoldLoss);
+    expect(unsoldLoss([o])).toBe(18);
+    expect(shopTotals([o])).toMatchObject({ unsoldWinners: 2, unsoldWinNet: 988, unsoldLosers: 3, unsoldLoss: 18 });
+  });
+});
