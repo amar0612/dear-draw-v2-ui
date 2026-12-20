@@ -117,15 +117,30 @@ export function ShopLedgerPage() {
       <PageHead
         eyebrow="Premium · Seller"
         title="Shop ledger"
-        lede="Stock received, tickets left unsold at draw time, winners among your tickets, and what you owe and are owed. Kept on this phone only; bundles are deleted 45 days after their draw."
+        lede="Your stock, sales, returns, winners and credit in one place. Kept on this phone only; bundles are deleted 45 days after their draw."
       />
 
+      <nav className="sl-jump" aria-label="On this page">
+        <span className="hud-label">On this page</span>
+        <div className="sl-jump__list">
+          {[
+            ...(dueNext.length ? [["sl-sec-due", "Before the draw"]] : []),
+            ["sl-sec-summary", "Profit and loss"],
+            ["sl-sec-add", "Add stock"],
+            ["sl-sec-bundles", "Your stock"],
+            ["sl-sec-credit", "Credit"]
+          ].map(([id = "", label]) => (
+            <button key={id} type="button" className="chip" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
       {dueNext.length ? (
-        <section className="card hud sl-due" aria-labelledby="sl-due-title" data-testid="sl-due">
-          <p className="hud-label">Before the draw</p>
-          <h2 className="card__title" id="sl-due-title">
-            Mark unsold for {dueNext[0] ? `${SLOT_LABEL[dueNext[0].bundle.slot]} · ${formatDrawDate(dueNext[0].bundle.date, "short")}` : ""}
-          </h2>
+        <section className="card hud sl-due" id="sl-sec-due" aria-labelledby="sl-due-title" data-testid="sl-due">
+          <p className="hud-label">Before the draw · {dueNext[0] ? `${SLOT_LABEL[dueNext[0].bundle.slot]} · ${formatDrawDate(dueNext[0].bundle.date, "short")}` : ""}</p>
+          <h2 className="card__title" id="sl-due-title">Mark returned and unsold</h2>
           <p className="card__meta">Return what you can't sell before the draw for a refund. Tickets kept unsold are your loss, but any prize on them is yours. Everything else counts as sold.</p>
           <ul className="sl-list">
             {dueNext.map((r) => (
@@ -152,9 +167,10 @@ export function ShopLedgerPage() {
         </section>
       ) : null}
 
-      <section className="card hud" aria-labelledby="sl-sum-title" data-testid="sl-summary">
+      <section className="card hud" id="sl-sec-summary" aria-labelledby="sl-sum-title" data-testid="sl-summary">
+        <p className="hud-label">Summary</p>
         <div className="sl-head">
-          <h2 className="card__title" id="sl-sum-title">Summary</h2>
+          <h2 className="card__title" id="sl-sum-title">Profit and loss</h2>
           <div className="sl-seg" role="group" aria-label="Period">
             {(["day", "week", "month"] as const).map((p) => (
               <button key={p} type="button" className="chip" aria-pressed={period === p} onClick={() => setPeriod(p)}>
@@ -168,6 +184,7 @@ export function ShopLedgerPage() {
           <input type="date" className="input" value={date} max={addDays(today, 7)} onChange={(e) => e.target.value && setDate(e.target.value)} />
           <span className="card__meta">{first === last ? formatDrawDate(first) : `${formatDrawDate(first, "short")} – ${formatDrawDate(last, "short")}`}</span>
         </label>
+        <p className="sl-hint">How much you made. Pick Day, Week or Month and a date.</p>
         <div className="sl-profit">
           <span className="hud-label">Profit</span>
           <b className={`sl-profit__value ${tone(t.profit)}`} data-testid="sl-profit">{signed(t.profit)}</b>
@@ -196,18 +213,25 @@ export function ShopLedgerPage() {
         {loading ? <p className="card__meta">Checking results…</p> : error ? <p className="card__meta">Results could not be loaded; winners will show when they can.</p> : null}
       </section>
 
-      <div className="sl-actions">
-        <button type="button" className="btn btn--primary" onClick={() => setUploading(true)} data-testid="sl-upload">Upload receipt</button>
-        <button type="button" className="btn" onClick={() => setAdding(true)} data-testid="sl-add">Add by hand</button>
-        {deskNew.length ? <button type="button" className="btn" onClick={importDesk} data-testid="sl-import">Import {deskNew.length} from desk</button> : null}
-        {inPeriod.length ? <button type="button" className="btn" onClick={exportCsv}>Export CSV</button> : null}
-        {mode === "mock" ? <button type="button" className="btn btn--ghost" onClick={() => void loadSample()} data-testid="sl-sample">{hasSample ? "Reload sample" : "Try sample stock"}</button> : null}
-      </div>
-      {note ? <p className="sl-note" role="status">{note}</p> : null}
+      <section className="card hud" id="sl-sec-add" aria-labelledby="sl-add-title">
+        <p className="hud-label">Stock received</p>
+        <h2 className="card__title" id="sl-add-title">Add stock</h2>
+        <p className="sl-hint">Upload a photo of the agency receipt and check it, or type a bundle by hand. Download your records as CSV.</p>
+        <div className="sl-actions">
+          <button type="button" className="btn btn--primary" onClick={() => setUploading(true)} data-testid="sl-upload">Upload receipt</button>
+          <button type="button" className="btn" onClick={() => setAdding(true)} data-testid="sl-add">Add by hand</button>
+          {deskNew.length ? <button type="button" className="btn" onClick={importDesk} data-testid="sl-import">Import {deskNew.length} from desk</button> : null}
+          {inPeriod.length ? <button type="button" className="btn" onClick={exportCsv}>Export CSV</button> : null}
+          {mode === "mock" ? <button type="button" className="btn btn--ghost" onClick={() => void loadSample()} data-testid="sl-sample">{hasSample ? "Reload sample" : "Try sample stock"}</button> : null}
+        </div>
+        {note ? <p className="sl-note" role="status">{note}</p> : null}
+      </section>
 
-      <section className="section" aria-labelledby="sl-bundles-title">
-        <div className="section__head">
-          <h2 className="section__title" id="sl-bundles-title">Bundles</h2>
+      <section className="section" id="sl-sec-bundles" aria-labelledby="sl-bundles-title">
+        <div className="sl-intro">
+          <p className="hud-label">Bundles</p>
+          <h2 className="section__title" id="sl-bundles-title">Your stock</h2>
+          <p className="sl-hint">Grouped by draw. Tap a bundle to mark returned and unsold tickets, see its winners, or change prices.</p>
         </div>
         {groups.size === 0 ? (
           <p className="card card--flat card__meta" data-testid="sl-empty">No stock in this period. Upload an agency receipt, add a bundle by hand, or import from the seller desk.</p>
@@ -357,6 +381,7 @@ function BundleSheet({ r, now, onClose }: { r: BundleOutcome; now: number; onClo
         {r.wins.length ? (
           <div>
             <h3 className="sl-sub">Winners{r.provisional ? " · result not yet verified" : ""}</h3>
+            <p className="sl-hint">Prizes on tickets kept unsold are yours, on sold tickets your buyers', on returned tickets the agency's.</p>
             <ul className="sl-wins" data-testid="sl-wins">
               {r.wins.map((w) => (
                 <li key={`${w.number}-${w.tierId}`}>
@@ -475,6 +500,7 @@ function EditPrices({ b }: { b: Bundle }) {
   return (
     <form className="sl-form" onSubmit={save} noValidate>
       <h3 className="sl-sub">Prices and supplier</h3>
+      <p className="sl-hint">Fix the buying or selling price, the refund for returned tickets, the supplier, or how you paid.</p>
       <div className="sl-form__grid">
         <Field label="Buy ₹/ticket"><input className="input" inputMode="decimal" value={buy} onChange={(e) => setBuy(e.target.value)} /></Field>
         <Field label="Sell ₹/ticket"><input className="input" inputMode="decimal" value={sell} onChange={(e) => setSell(e.target.value)} /></Field>
@@ -599,7 +625,8 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
   const paidLabel = kind === "customer" ? "Got paid" : "Paid supplier";
 
   return (
-    <section className="card hud" aria-labelledby="sl-credit-title" data-testid="sl-credit">
+    <section className="card hud" id="sl-sec-credit" aria-labelledby="sl-credit-title" data-testid="sl-credit">
+      <p className="hud-label">Udhaar</p>
       <div className="sl-head">
         <h2 className="card__title" id="sl-credit-title">Credit</h2>
         <div className="sl-seg" role="group" aria-label="Whose credit">
@@ -607,6 +634,11 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
           <button type="button" className="chip" aria-pressed={kind === "supplier"} onClick={() => setKind("supplier")}>Suppliers</button>
         </div>
       </div>
+      <p className="sl-hint">
+        {kind === "customer"
+          ? "Who took tickets on credit and how much they still owe you. Tap a name for its history."
+          : "What you owe each agency for stock on credit, less refunds for returned tickets. Tap a name for its history."}
+      </p>
       <p className="sl-credit-total">
         <span className="hud-label">{kind === "customer" ? "Customers owe you" : "You owe suppliers"}</span>
         <b className="sl-mono" data-testid="sl-credit-total">{formatRupees(total)}</b>
@@ -642,6 +674,7 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
 
       <form className="sl-form" onSubmit={submit} noValidate>
         <h3 className="sl-sub">Add an entry</h3>
+        <p className="sl-hint">{kind === "customer" ? "Record tickets given on credit, or money a customer paid back." : "Record stock taken on credit, or money you paid an agency."}</p>
         <div className="sl-seg" role="group" aria-label="Entry type">
           <button type="button" className="chip" aria-pressed={type === "given"} onClick={() => setType("given")}>{givenLabel}</button>
           <button type="button" className="chip" aria-pressed={type === "paid"} onClick={() => setType("paid")}>{paidLabel}</button>
