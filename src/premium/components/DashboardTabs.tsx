@@ -4,14 +4,17 @@ import { IconLedger, IconMap, IconStore } from "../../components/icons";
 /**
  * The sections of each dashboard, as tabs at the top of its pages. The
  * customer dashboard has Find tickets and My ledger; the seller dashboard
- * gets its ledger here later.
+ * has the Seller desk and the Shop ledger.
  */
 const TABS = {
   customer: [
     { to: "/premium/explore", label: "Find tickets", Icon: IconMap },
     { to: "/premium/ledger", label: "My ledger", Icon: IconLedger }
   ],
-  seller: [{ to: "/premium/seller", label: "Seller desk", Icon: IconStore }]
+  seller: [
+    { to: "/premium/seller", label: "Seller desk", Icon: IconStore },
+    { to: "/premium/shop-ledger", label: "Shop ledger", Icon: IconLedger }
+  ]
 } as const;
 
 export function DashboardTabs({ side }: { side: keyof typeof TABS }) {
