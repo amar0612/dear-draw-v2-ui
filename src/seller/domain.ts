@@ -41,6 +41,8 @@ export interface Bundle {
   first?: { held: boolean; unsold: boolean };
   /** Desk stock batch this came from, if imported. */
   deskId?: string;
+  /** Agency receipt this came from, if uploaded. */
+  receipt?: { dcNo?: string; date?: string; sn: number };
   addedAt: string;
 }
 
@@ -207,7 +209,7 @@ export function parseBundle(i: BundleInput): Omit<Bundle, "id" | "unsold" | "add
   const supplier = i.supplier.trim().slice(0, 40);
   if (!supplier) return "Enter the supplier's name.";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date)) return "Pick the draw date.";
-  return { date: i.date, slot: i.slot, series, perNumber: per, from, to, buyPrice: round2(buy), sellPrice: round2(sell), supplier, paid: i.paid };
+  return { date: i.date, slot: i.slot, series, perNumber: per, from, to, buyPrice: Math.round(buy * 10000) / 10000, sellPrice: round2(sell), supplier, paid: i.paid };
 }
 
 export function bundlesCsv(rows: BundleOutcome[]): string {

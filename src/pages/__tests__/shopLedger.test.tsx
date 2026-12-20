@@ -46,4 +46,44 @@ describe("shop ledger", () => {
     await userEvent.click(within(credit).getByTestId("sl-c-save"));
     expect(within(credit).getByTestId("sl-credit-total")).toHaveTextContent("₹350");
   });
+
+  it("uploads a receipt, shows the checks, fixes a row and adds it only after final confirmation", async () => {
+    renderApp("/premium/shop-ledger", createMockClient(), "mock");
+    await userEvent.click(await screen.findByTestId("sl-upload"));
+    const sheet = await screen.findByTestId("sl-receipt");
+    await userEvent.click(within(sheet).getByTestId("sl-rc-sample"));
+
+    const checks = within(sheet).getByTestId("sl-rc-checks");
+    expect(checks).toHaveTextContent("All 10 rows found, SN 1 to 10.");
+    expect(checks).toHaveTextContent("Total 2,700 tickets matches the receipt.");
+    expect(checks).toHaveTextContent("2,700 × ₹6.62 = ₹17,874.00, matches the receipt total.");
+    expect(within(sheet).getByTestId("sl-rc-supplier")).toHaveValue("DEMO LOTTERY AGENCY (SYNTHETIC)");
+    expect(within(sheet).getAllByTestId("sl-rc-row")).toHaveLength(10);
+
+    // Break a row: the receipt cannot be confirmed until it is fixed.
+    await userEvent.click(within(sheet).getByRole("button", { name: /^SN 1: M5, series 31C/ }));
+    const series = within(sheet).getByTestId("sl-rc-series");
+    await userEvent.clear(series);
+    expect(within(sheet).getByTestId("sl-rc-next")).toBeDisabled();
+    expect(within(sheet).getByTestId("sl-rc-next")).toHaveTextContent(/Fix 1 problem first/);
+    await userEvent.type(series, "31C");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    expect(within(sheet).getAllByTestId("sl-rc-row").every((r) => r.className.includes("--ok"))).toBe(true);
+
+    // No selling price is assumed: the seller types it.
+    expect(within(sheet).getByTestId("sl-rc-next")).toBeDisabled();
+    await userEvent.type(within(sheet).getByTestId("sl-rc-sell"), "7");
+    await userEvent.click(within(sheet).getByTestId("sl-rc-next"));
+    const confirm = within(sheet).getByTestId("sl-rc-confirm");
+    expect(confirm).toHaveTextContent("2,700");
+    expect(confirm).toHaveTextContent("₹17,874");
+    expect(shopLedgerStore().get().bundles).toHaveLength(0);
+    await userEvent.click(within(sheet).getByTestId("sl-rc-save"));
+
+    const saved = shopLedgerStore().get().bundles;
+    expect(saved).toHaveLength(10);
+    expect(saved.every((b) => b.buyPrice === 6.62 && b.supplier === "DEMO LOTTERY AGENCY (SYNTHETIC)")).toBe(true);
+    expect(saved.find((b) => b.series === "88A")).toMatchObject({ slot: "8pm", perNumber: 200 });
+    expect(await screen.findByText(/Added 10 bundles, 2,700 tickets/)).toBeInTheDocument();
+  });
 });

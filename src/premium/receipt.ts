@@ -50,6 +50,10 @@ export interface StockBatch {
 export interface ParsedRow {
   line: number;
   raw: string;
+  /** Serial number printed at the start of the row, if readable. */
+  sn: number | null;
+  /** Amount printed at the end of the row in rupees, if readable. */
+  amount: number | null;
   batch: StockBatch | null;
   issues: string[];
 }
@@ -117,6 +121,16 @@ interface Draft {
   from: number;
   toSuffix: string;
   qty: number;
+  sn: number | null;
+  amount: number | null;
+}
+
+/** "1655.00", "2648 00", "2648. 00" or "1324" after the quantity. Partial reads ("132:") are kept as read. */
+function readAmount(rest: string): number | null {
+  const m = /^\s*(\d{2,6})(?:\s*[.,]\s*|\s+)(\d{2})(?!\d)|^\s*(\d{2,6})(?![\d])/.exec(rest);
+  if (!m) return null;
+  if (m[1]) return Number(`${m[1]}.${m[2]}`);
+  return Number(m[3]);
 }
 
 function readLine(raw: string, line: number): Draft | null {
@@ -128,8 +142,13 @@ function readLine(raw: string, line: number): Draft | null {
   const lottery = tokens[di - 1] ?? "";
   const seriesTok = tokens[di + 1] ?? "";
   const sm = SERIES_TOKEN.exec(seriesTok);
-  const tm = TAIL.exec(tokens.slice(di + 2).join(" "));
+  const tailText = tokens.slice(di + 2).join(" ");
+  const tm = TAIL.exec(tailText);
   if (!dm || !sm || !tm) return null;
+  const snTok = di >= 2 ? (tokens[di - 2] ?? "") : "";
+  const sn = /^[0-9]{1,2}$/.test(snTok) ? Number(snTok) : null;
+  // TAIL may consume the space after the quantity; step back to it.
+  const amount = readAmount(tailText.slice(tm[0].length - (/\s$/.test(tm[0]) ? 1 : 0)));
   const first = lottery.charAt(0);
   const letter = LOTTERY_LETTER[first] ?? null;
   const setRaw = letter ? lottery.slice(1) : lottery.replace(/^[A-Z£]/, "");
@@ -146,7 +165,9 @@ function readLine(raw: string, line: number): Draft | null {
     series: `${digits((sm[1] ?? "").replace(/J/g, "7").replace(/T/g, "7"))}${/[0-9]/.test(serLast) ? (LETTER_FOR_DIGIT[serLast] ?? serLast) : serLast}`,
     from: Number(digits(tm[1] ?? "")),
     toSuffix: digits(tm[2] ?? ""),
-    qty: Number(digits(tm[3] ?? ""))
+    qty: Number(digits(tm[3] ?? "")),
+    sn,
+    amount
   };
 }
 
@@ -226,6 +247,8 @@ export function parseReceipt(text: string, fallbackYear = new Date().getFullYear
     return {
       line: d.line,
       raw: d.raw,
+      sn: d.sn,
+      amount: d.amount,
       issues,
       batch: {
         id: newId(),
@@ -273,5 +296,5 @@ SN Lottery DDate <- Ticket No -> Qty Amount
 8  E5    ${d("8pm")}  37G  81200-249  250  1655.00
 9  E10   ${d("8pm")}  53A  45510-549  400  2648.00
 10 E504  ${d("8pm")}  88A  90876-876  200  1324.00
-Total                          2950`;
+Rate : 6.6200            Total     2700   17874.00`;
 }
