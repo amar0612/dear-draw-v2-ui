@@ -205,7 +205,7 @@ export const bn: Record<Key, string> = {
   "bul.waiting": "ফলের অপেক্ষা",
   "bul.noSchedule": "এখনও সময় ঠিক হয়নি",
   "bul.noDrawToday": "আজ ড্র নেই",
-  "bul.startsAt": "ড্র {time}-এ",
+  "bul.startsAt": "ড্রয়ের সময় {time}",
   "bul.firstPrize": "প্রথম পুরস্কার",
   "bul.lastResult": "শেষ ফল · {date}",
   "bul.noSchedNote": "সরকারি সময় প্রকাশ হলে এখানে দেখা যাবে।",

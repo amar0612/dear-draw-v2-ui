@@ -14,13 +14,13 @@ Adaptive hybrid visual direction: intelligent, trustworthy, precise, quietly pre
 
 | Role | Font | Notes |
 |---|---|---|
-| UI text, Latin | Noto Sans | Variable weight |
-| Hindi | Noto Sans Devanagari | Same family metrics; loaded only when Devanagari text appears (`unicode-range`) |
+| UI text and headings, Latin | Plus Jakarta Sans | Variable weight (D19) |
+| Hindi | Noto Sans Devanagari | Loaded only when Devanagari text appears (`unicode-range`) |
 | Bengali | Noto Sans Bengali | Same, for Bengali |
-| Ticket identifiers, draw numbers | JetBrains Mono | Never reformatted or translated |
+| Ticket identifiers, draw numbers, figures | IBM Plex Mono (400–700) | Never reformatted or translated; the rupee sign falls back to Plus Jakarta Sans |
 
 - Fonts are self-hosted from `@fontsource` packages; no third-party font CDN.
-- Only the basic Latin, Devanagari and Bengali subsets ship, with `font-display: swap`. The Latin-Extended subset (168 KB) is left out, and the ₹ and ₨ signs are drawn by the device's system font. Otherwise one ₹ on an English screen would download a 100 KB+ Indic font.
+- Latin and Latin Extended of Plus Jakarta Sans and Latin of IBM Plex Mono are precached, with `font-display: swap`. Latin Extended (about 20 KB) carries the ₹ sign, so amounts never download an Indic font. Devanagari and Bengali load only when that text appears.
 - `font-variant-numeric: tabular-nums` on every number: results, amounts, counts, times.
 - The type scale is rem-based so the text-size setting (100 / 115 / 130 %) scales the whole interface.
 

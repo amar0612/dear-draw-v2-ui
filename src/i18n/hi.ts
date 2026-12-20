@@ -205,7 +205,7 @@ export const hi: Record<Key, string> = {
   "bul.waiting": "रिज़ल्ट का इंतज़ार",
   "bul.noSchedule": "अभी समय तय नहीं",
   "bul.noDrawToday": "आज ड्रॉ नहीं",
-  "bul.startsAt": "ड्रॉ {time} बजे",
+  "bul.startsAt": "ड्रॉ का समय {time}",
   "bul.firstPrize": "पहला इनाम",
   "bul.lastResult": "पिछला रिज़ल्ट · {date}",
   "bul.noSchedNote": "आधिकारिक समय घोषित होने पर यहाँ दिखेगा।",
