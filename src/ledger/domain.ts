@@ -57,8 +57,13 @@ export interface LedgerEntry {
   date: string;
   /** Draw definition id, e.g. "nl-dear-8pm". */
   drawDef: string;
-  /** Series prefix such as "67Z". */
+  /** Series prefix such as "67Z": the first series of the set. */
   series: string;
+  /**
+   * Every series of the set that is known, first one included, when tickets
+   * were scanned or typed one by one. Absent when only the first is known.
+   */
+  serieses?: string[];
   /** 5-digit ticket number as printed. */
   number: string;
   /** Tickets in the set (same number). */
@@ -78,6 +83,29 @@ export const deleteOn = (e: Pick<LedgerEntry, "date">): string => addDays(e.date
 export const isExpired = (e: Pick<LedgerEntry, "date">, today: string): boolean => deleteOn(e) <= today;
 export const drawIdOf = (e: Pick<LedgerEntry, "drawDef" | "date">): string => makeDrawId(e.drawDef, e.date);
 export const ticketLabel = (e: Pick<LedgerEntry, "series" | "number">) => (e.series ? `${e.series} ${e.number}` : e.number);
+/** The known series of a set, first one first. */
+export const seriesOf = (e: Pick<LedgerEntry, "series" | "serieses">): string[] => (e.serieses?.length ? e.serieses : [e.series]);
+
+/** Short description of the known series, e.g. "97A", "97A, 97B" or "97A – 97E (5)". */
+export function seriesLabel(e: Pick<LedgerEntry, "series" | "serieses">): string {
+  const list = seriesOf(e);
+  if (list.length <= 3) return list.join(", ");
+  return `${list[0]} – ${list[list.length - 1]} (${list.length})`;
+}
+
+type SetKey = Pick<LedgerEntry, "date" | "drawDef" | "number" | "price" | "counter">;
+
+/**
+ * Where a newly added ticket belongs:
+ * - "duplicate": the same series and number are already in the ledger for that draw;
+ * - an entry: a set with the same draw, number, price and shop that it joins;
+ * - null: it starts a new set.
+ */
+export function matchSet(entries: LedgerEntry[], t: SetKey & Pick<LedgerEntry, "series">): LedgerEntry | "duplicate" | null {
+  const same = entries.filter((e) => e.date === t.date && e.drawDef === t.drawDef && e.number === t.number);
+  if (same.some((e) => seriesOf(e).includes(t.series))) return "duplicate";
+  return same.find((e) => e.price === t.price && e.counter === t.counter) ?? null;
+}
 
 /** When the draw takes place: its scheduled time, or the end of the draw day if none is known. */
 export function drawInstant(e: Pick<LedgerEntry, "date" | "drawDef">, defs: DrawDefinition[]): number {
@@ -121,11 +149,11 @@ const tierEntries = (result: Result, id: string) => result.tiers.find((t) => t.i
 const win = (id: TierId, tickets: number): TicketWin => ({ tierId: id, tierLabel: prize(id).label, tickets, each: prize(id).amount, amount: prize(id).amount * tickets });
 
 /** The prizes a set wins on a result, highest tier first. */
-export function prizesFor(e: Pick<LedgerEntry, "series" | "number" | "count">, result: Result): TicketWin[] {
+export function prizesFor(e: Pick<LedgerEntry, "series" | "serieses" | "number" | "count">, result: Result): TicketWin[] {
   const firsts = tierEntries(result, "first").map(split).filter((x): x is { series: string | null; number: string } => !!x);
   const top = firsts.find((f) => f.number === e.number);
   if (top) {
-    const exact = !!top.series && top.series === e.series;
+    const exact = !!top.series && seriesOf(e).includes(top.series);
     return exact
       ? [win("first", 1), ...(e.count > 1 ? [win("consolation", e.count - 1)] : [])]
       : [win("consolation", e.count)];
@@ -232,7 +260,7 @@ export function toCsv(rows: EntryOutcome[], drawName: (id: string) => string): s
   const lines = rows.map((r) => [
     r.entry.date,
     drawName(r.entry.drawDef),
-    r.entry.series,
+    seriesOf(r.entry).join(" "),
     r.entry.number,
     r.entry.count,
     r.entry.price,

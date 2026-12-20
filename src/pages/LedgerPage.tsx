@@ -12,7 +12,7 @@ import {
 import { addDays, formatDateTime, formatDrawDate, todayIn } from "../domain/time";
 import {
   byCounter, COUNTER_NAME_MAX, datesIn, dayMarker, DEFAULT_PRICE, deleteOn, DISPUTE_REASONS, drawIdOf, formatRupees, isLocked, KEEP_DAYS,
-  LOCK_HOURS, lockAt, MAX_SET, outcome, parseEntry, periodRange, PRIZES, readTicketQr, ticketLabel, toCsv, totals,
+  LOCK_HOURS, lockAt, matchSet, MAX_SET, outcome, parseEntry, periodRange, PRIZES, readTicketQr, round2, seriesLabel, seriesOf, ticketLabel, toCsv, totals,
   type DisputeReason, type EntryInput, type EntryOutcome, type LedgerEntry, type Period
 } from "../ledger/domain";
 import { readQr, readQrFromFile } from "../ledger/qrScan";
@@ -21,6 +21,9 @@ import { useLedgerResults } from "../ledger/useLedgerResults";
 import { CustomerShell, CxSheet } from "../premium/customer/CustomerShell";
 import { SAMPLE_PREFIX, sampleEntries } from "../ledger/sample";
 import { useNow } from "../hooks/useNow";
+import type { Result } from "../api/types";
+import { limitStatus, parseLimit, settingsStore, useLedgerSettings, type LedgerSettings, type LimitStatus } from "../ledger/settings";
+import { notifySupport, useWinAlerts } from "../ledger/winAlerts";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const short = (name: string) => name.replace(/^Nagaland /, "");
@@ -86,9 +89,24 @@ function emptyInput(today: string, defs: DrawDefinition[]): EntryInput {
   return { date: today, drawDef: defs[defs.length - 1]?.id ?? "", series: "", number: "", count: "1", price: String(DEFAULT_PRICE), counter: "" };
 }
 
-function TicketForm({ defs, today, counters, editing, onDone, startScan }: {
-  defs: DrawDefinition[]; today: string; counters: string[]; editing: LedgerEntry | null; onDone: () => void; startScan: number;
+const QUICK_COUNTS = [1, 5, 10, 25, 50];
+
+const spentOn = (entries: LedgerEntry[], match: (e: LedgerEntry) => boolean) => round2(entries.filter(match).reduce((s, e) => s + e.count * e.price, 0));
+
+/** A gentle note when an addition takes spending past a limit the person set. */
+function limitNote(entries: LedgerEntry[], date: string, settings: LedgerSettings): string {
+  const notes: string[] = [];
+  const day = limitStatus(settings.daily, spentOn(entries, (e) => e.date === date));
+  const month = limitStatus(settings.monthly, spentOn(entries, (e) => e.date.slice(0, 7) === date.slice(0, 7)));
+  if (day?.over) notes.push(`${formatRupees(-day.left)} over your daily limit`);
+  if (month?.over) notes.push(`${formatRupees(-month.left)} over your monthly limit`);
+  return notes.length ? ` You are now ${notes.join(" and ")}.` : "";
+}
+
+function TicketForm({ defs, today, counters, editing, onDone, startScan, entries }: {
+  defs: DrawDefinition[]; today: string; counters: string[]; editing: LedgerEntry | null; onDone: () => void; startScan: number; entries: LedgerEntry[];
 }) {
+  const settings = useLedgerSettings();
   const id = useId();
   const [v, setV] = useState<EntryInput>(() =>
     editing
@@ -96,7 +114,7 @@ function TicketForm({ defs, today, counters, editing, onDone, startScan }: {
       : emptyInput(today, defs)
   );
   const drawDef = v.drawDef || (defs[defs.length - 1]?.id ?? "");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; next?: boolean } | null>(null);
   const [scanning, setScanning] = useState(startScan > 0 && liveCameraAllowed());
   const photo = useRef<HTMLInputElement>(null);
   const takePhoto = () => photo.current?.click();
@@ -131,12 +149,28 @@ function TicketForm({ defs, today, counters, editing, onDone, startScan }: {
     if (isLocked(parsed, defs, Date.now())) return setMsg({ ok: false, text: `That draw was more than ${LOCK_HOURS} hours ago, so it is locked and can't be added or changed.` });
     const now = new Date().toISOString();
     if (editing) {
-      ledgerStore().update(editing.id, { ...parsed, editedAt: now });
+      const others = editing.serieses?.filter((x) => x !== editing.series) ?? [];
+      ledgerStore().update(editing.id, { ...parsed, serieses: others.length ? [parsed.series, ...others.filter((x) => x !== parsed.series)] : undefined, editedAt: now });
       onDone();
       return;
     }
-    ledgerStore().add({ ...parsed, id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, addedAt: now, source: qrText ? "scan" : "manual" });
-    setMsg({ ok: true, text: `Added ${parsed.count} × ${parsed.series} ${parsed.number} for ${formatDrawDate(parsed.date, "short")}.` });
+    const scanned = !!qrText;
+    const set = matchSet(entries, parsed);
+    if (set === "duplicate") {
+      return setMsg({ ok: false, text: `${parsed.series} ${parsed.number} for this draw is already in your ledger, so it was not added again.`, next: scanned });
+    }
+    let text: string;
+    if (set && parsed.count === 1 && !isLocked(set, defs, Date.now())) {
+      // A single ticket with the same number joins its set: one row per set.
+      const serieses = [...seriesOf(set), parsed.series];
+      ledgerStore().update(set.id, { serieses, count: set.count + 1, editedAt: now });
+      text = `Added to your set: ${parsed.number} × ${set.count + 1} (${seriesLabel({ series: set.series, serieses })}).`;
+    } else {
+      ledgerStore().add({ ...parsed, id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, addedAt: now, source: scanned ? "scan" : "manual" });
+      text = `Added ${parsed.count} × ${parsed.series} ${parsed.number} for ${formatDrawDate(parsed.date, "short")}.`;
+    }
+    const after = [...entries, { ...parsed, id: "new", addedAt: now }];
+    setMsg({ ok: true, text: text + limitNote(after, parsed.date, settings), next: true });
     setV((o) => ({ ...o, series: "", number: "", count: "1" }));
     setQrText(null);
   }
@@ -175,9 +209,14 @@ function TicketForm({ defs, today, counters, editing, onDone, startScan }: {
         <label className="lx-field"><span>Ticket number</span>
           <input value={v.number} placeholder="12345" inputMode="numeric" maxLength={5} autoComplete="off" onChange={(e) => set("number")(e.target.value.replace(/\D/g, ""))} data-testid="ledger-number" />
         </label>
-        <label className="lx-field"><span>Number of tickets</span>
-          <input value={v.count} inputMode="numeric" maxLength={4} onChange={(e) => set("count")(e.target.value.replace(/\D/g, ""))} data-testid="ledger-count" />
-        </label>
+        <div className="lx-field lx-field--full"><label htmlFor={`${id}-n`}>Number of tickets</label>
+          <input id={`${id}-n`} value={v.count} inputMode="numeric" maxLength={4} onChange={(e) => set("count")(e.target.value.replace(/\D/g, ""))} data-testid="ledger-count" />
+          <div className="lx-quick" role="group" aria-label="Quick set size">
+            {QUICK_COUNTS.map((n) => (
+              <button type="button" key={n} aria-pressed={v.count === String(n)} onClick={() => set("count")(String(n))}>{n === 1 ? "Single" : `Set of ${n}`}</button>
+            ))}
+          </div>
+        </div>
         <label className="lx-field"><span>Price per ticket (₹)</span>
           <input value={v.price} inputMode="decimal" onChange={(e) => set("price")(e.target.value.replace(/[^\d.]/g, ""))} data-testid="ledger-price" />
         </label>
@@ -193,13 +232,19 @@ function TicketForm({ defs, today, counters, editing, onDone, startScan }: {
         ))}
       </fieldset>
       <p className="lx-note">
-        Number of tickets is how many tickets you have with this same number (up to {MAX_SET}). Entries can be changed for {LOCK_HOURS} hours after the draw, then they lock. Kept on this phone only, deleted {KEEP_DAYS} days after the draw.
+        Number of tickets is how many tickets you have with this same number (up to {MAX_SET}). Scan single tickets one by one: tickets with the same number join one set. Entries can be changed for {LOCK_HOURS} hours after the draw, then they lock. Kept on this phone only, deleted {KEEP_DAYS} days after the draw.
       </p>
       <div className="lx-export">
         <button type="submit" className="lx-btn lx-btn--primary">{editing ? "Save changes" : <><IconPlus aria-hidden="true" /> Add to ledger</>}</button>
         {editing ? <button type="button" className="lx-btn" onClick={onDone}>Cancel</button> : null}
       </div>
-      {msg ? <p className={`lx-msg${msg.ok ? "" : " lx-msg--bad"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</p> : null}
+      {msg ? <p className={`lx-msg${msg.ok ? "" : " lx-msg--bad"}`} role={msg.ok ? "status" : "alert"} data-testid="ledger-msg">{msg.text}</p> : null}
+      {msg?.next && !editing ? (
+        <div className="lx-export">
+          <button type="button" className="lx-btn lx-btn--primary" onClick={() => { setMsg(null); if (liveCameraAllowed()) setScanning(true); else takePhoto(); }}><IconCamera aria-hidden="true" /> Scan next ticket</button>
+          <button type="button" className="lx-btn" onClick={onDone}>Done</button>
+        </div>
+      ) : null}
     </form>
   );
 }
@@ -401,6 +446,7 @@ function Detail({ r, drawName, locked, lockTime, tz, onEdit }: { r: EntryOutcome
         <div>
           <span className="lx-detail__lbl">Ticket · {drawName} · {formatDrawDate(e.date, "short")}</span>
           <div className="lx-detail__no">{ticketLabel(e)} <StatusPill r={r} locked={locked} /></div>
+          {seriesOf(e).length > 1 ? <span className="lx-detail__lbl" data-testid="ledger-series-list">Series: {seriesOf(e).join(", ")}</span> : null}
         </div>
         <div className="lx-detail__shop"><span className="lx-detail__lbl">Shop</span><b>{e.counter || "Not recorded"}</b></div>
       </div>
@@ -451,6 +497,128 @@ function Detail({ r, drawName, locked, lockTime, tz, onEdit }: { r: EntryOutcome
 function StatusPill({ r, locked }: { r: EntryOutcome; locked?: boolean }) {
   const p = r.status === "won" ? <span className="lx-pill lx-pill--won">Won</span> : r.status === "waiting" ? <span className="lx-pill lx-pill--wait">Waiting</span> : <span className="lx-pill lx-pill--lost">No win</span>;
   return <>{p}{r.entry.dispute ? <span className="lx-pill lx-pill--dispute">Dispute</span> : null}{locked ? <span className="lx-pill lx-pill--lock">Locked</span> : null}</>;
+}
+
+/* ---------- Today ---------- */
+
+function LimitBar({ label, s }: { label: string; s: LimitStatus }) {
+  return (
+    <div className={`cx-limit${s.over ? " cx-limit--over" : ""}`}>
+      <div className="cx-limit__row"><span>{label}</span><b>{s.over ? `${formatRupees(-s.left)} over` : `${formatRupees(s.left)} left`}</b></div>
+      <div className="cx-limit__bar" role="meter" aria-label={`${label} used`} aria-valuemin={0} aria-valuemax={s.limit} aria-valuenow={Math.min(s.spent, s.limit)}><i style={{ width: `${Math.round(s.used * 100)}%` }} /></div>
+      <small>{formatRupees(s.spent)} of {formatRupees(s.limit)}</small>
+    </div>
+  );
+}
+
+function TodayCard({ defs, results, rows, entries, today, drawName }: {
+  defs: DrawDefinition[]; results: Map<string, Result>; rows: EntryOutcome[]; entries: LedgerEntry[]; today: string; drawName: (id: string) => string;
+}) {
+  const settings = useLedgerSettings();
+  const mine = rows.filter((r) => r.entry.date === today);
+  const t = totals(mine);
+  const day = limitStatus(settings.daily, spentOn(entries, (e) => e.date === today));
+  const month = limitStatus(settings.monthly, spentOn(entries, (e) => e.date.slice(0, 7) === today.slice(0, 7)));
+  return (
+    <section className="lx-card cx-today" data-testid="ledger-today" aria-label="Today">
+      <div className="lx-card__top">
+        <span className="lx-card__label">Today · {formatDrawDate(today, "short")}</span>
+        <b className={`cx-today__net ${tone(t.net)}`}>{mine.length ? signed(t.net) : "No tickets yet"}</b>
+      </div>
+      <ul className="cx-draws">
+        {defs.map((d) => {
+          const res = results.get(drawIdOf({ drawDef: d.id, date: today }));
+          const first = res?.tiers.find((x) => x.id === "first")?.entries[0];
+          const my = mine.filter((r) => r.entry.drawDef === d.id);
+          const dt = totals(my);
+          const won = my.some((r) => r.status === "won");
+          return (
+            <li key={d.id} className={`cx-draw${won ? " cx-draw--won" : ""}`}>
+              <span className="lx-avatar" aria-hidden="true">{timeTag(d.name)}</span>
+              <span className="cx-draw__t">
+                <b>{drawName(d.id)}</b>
+                <small>{res ? <>Result <span className="cx-draw__no">{first ?? "published"}</span>{res.verification !== "verified" ? " · provisional" : ""}</> : d.schedule ? `Result at ${d.schedule.local_time.slice(0, 5)}` : "Paused"}</small>
+              </span>
+              <span className="cx-draw__me">
+                {my.length ? (
+                  <>
+                    <b className={won ? "lx-up" : undefined}>{won ? `Won ${formatRupees(dt.won)}` : res ? "No win" : "Waiting"}</b>
+                    <small>{dt.tickets} bought · {formatRupees(dt.spent)}</small>
+                  </>
+                ) : <small>No tickets</small>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="cx-strip">
+        <div><span>Spent today</span><b>{formatRupees(t.spent)}</b></div>
+        <div><span>Won today</span><b>{formatRupees(t.won)}</b></div>
+      </div>
+      {day || month ? (
+        <div className="cx-limits">
+          {day ? <LimitBar label="Daily limit" s={day} /> : null}
+          {month ? <LimitBar label="Monthly limit" s={month} /> : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/* ---------- Alerts and limits ---------- */
+
+function SettingsCard() {
+  const settings = useLedgerSettings();
+  const [daily, setDaily] = useState(settings.daily ? String(settings.daily) : "");
+  const [monthly, setMonthly] = useState(settings.monthly ? String(settings.monthly) : "");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [support, setSupport] = useState(notifySupport);
+
+  async function toggleAlerts() {
+    if (settings.winAlerts) return settingsStore().set({ winAlerts: false });
+    if (support === "ask") {
+      try { await Notification.requestPermission(); } catch { /* handled below */ }
+      setSupport(notifySupport());
+    }
+    settingsStore().set({ winAlerts: true });
+  }
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    const d = parseLimit(daily);
+    const m = parseLimit(monthly);
+    if (typeof d === "string" || typeof m === "string") return setMsg({ ok: false, text: typeof d === "string" ? d : (m as string) });
+    settingsStore().set({ daily: d, monthly: m });
+    setMsg({ ok: true, text: d || m ? "Limits saved." : "Limits turned off." });
+  }
+
+  return (
+    <section className="lx-card" aria-label="Alerts and limits" data-testid="ledger-settings">
+      <div className="lx-card__top"><h2>Alerts and limits</h2></div>
+      <div className="cx-setting">
+        <span><b>Win alerts</b><small>A phone notification when one of your tickets wins.</small></span>
+        <button type="button" className="cx-switch" role="switch" aria-checked={settings.winAlerts} onClick={() => void toggleAlerts()} data-testid="ledger-alerts"><i /></button>
+      </div>
+      {settings.winAlerts ? (
+        <p className="lx-note">
+          {support === "ok" ? "On. You get an alert while the app is open or in the background. Alerts with the app fully closed come with sign-in." :
+           support === "blocked" ? "Notifications are blocked for this site. Allow them in your browser's site settings. New wins still show at the top of your ledger." :
+           "This view can't show phone notifications. New wins show at the top of your ledger; in the installed app they also come as alerts."}
+        </p>
+      ) : null}
+      <form className="cx-limits-form" onSubmit={save} noValidate>
+        <label className="lx-field"><span>Daily spending limit (₹)</span>
+          <input value={daily} inputMode="decimal" placeholder="Off" onChange={(e) => setDaily(e.target.value)} data-testid="ledger-limit-day" />
+        </label>
+        <label className="lx-field"><span>Monthly spending limit (₹)</span>
+          <input value={monthly} inputMode="decimal" placeholder="Off" onChange={(e) => setMonthly(e.target.value)} data-testid="ledger-limit-month" />
+        </label>
+        <button type="submit" className="lx-btn lx-btn--primary">Save limits</button>
+      </form>
+      <p className="lx-note">Optional. Leave empty to turn a limit off. You see how much is left on the Today card and get a note when you go over.</p>
+      {msg ? <p className={`lx-msg${msg.ok ? "" : " lx-msg--bad"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</p> : null}
+    </section>
+  );
 }
 
 /* ---------- Export ---------- */
@@ -507,7 +675,7 @@ export function LedgerPage() {
   const tz = defs[0]?.time_zone ?? "Asia/Kolkata";
   const today = todayIn(tz, new Date(now));
   const entries = useLedgerEntries();
-  const { results, error } = useLedgerResults(entries);
+  const { results, error, loading } = useLedgerResults(entries);
   const [selected, setSelected] = useState(today);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [period, setPeriod] = useState<Period>("day");
@@ -551,6 +719,7 @@ export function LedgerPage() {
     return { key: d, label: String(Number(d.slice(8))), value: dt.net, detail: formatDrawDate(d, "short") };
   });
   const hasSample = entries.some((e) => e.id.startsWith(SAMPLE_PREFIX));
+  const alerts = useWinAlerts(all, drawName, !loading && !error && entries.length > 0);
 
   async function loadSample() {
     setSampleNote("Loading sample tickets…");
@@ -582,6 +751,13 @@ export function LedgerPage() {
           </div>
         </header>
         {mode === "mock" ? <p className="lx-demo">Results here are synthetic demo data, so wins shown are not real.</p> : null}
+        {alerts.banner.length ? (
+          <section className="cx-win" role="status" data-testid="ledger-win-banner">
+            <IconCrown aria-hidden="true" />
+            <div><b>{alerts.banner.length === 1 ? "You won!" : `${alerts.banner.length} new wins`}</b>{alerts.banner.map((l) => <span key={l}>{l}</span>)}</div>
+            <button type="button" className="lx-btn lx-btn--round" aria-label="Dismiss" onClick={alerts.dismiss}><IconClose /></button>
+          </section>
+        ) : null}
         <p className="ledger-print-only">Dear Draw ledger · {label}{mode === "mock" ? " · synthetic demo data, not real results" : ""}</p>
 
         {!entries.length ? (
@@ -598,6 +774,7 @@ export function LedgerPage() {
           </section>
         ) : (
           <>
+            <TodayCard defs={defs} results={results} rows={all} entries={entries} today={today} drawName={drawName} />
             <section className="lx-card cx-hero" data-testid="ledger-summary">
               <div className="lx-card__top">
                 <span className="lx-card__label">{t.net > 0 ? "Profit" : "Loss"} · {period === "day" ? formatDrawDate(selected, "short") : `this ${period}`}</span>
@@ -648,7 +825,7 @@ export function LedgerPage() {
                           <li key={r.entry.id}>
                             <button type="button" className="lx-row" aria-pressed={current?.entry.id === r.entry.id} onClick={() => setPicked(r.entry.id)}>
                               <span className="lx-avatar" aria-hidden="true">{timeTag(dn)}</span>
-                              <span className="lx-row__t"><b>{ticketLabel(r.entry)} × {r.entry.count}</b><small>{period === "day" ? dn : `${formatDrawDate(r.entry.date, "short")} · ${dn}`} · {r.entry.counter || "No shop"}</small></span>
+                              <span className="lx-row__t"><b>{r.entry.number} × {r.entry.count}</b><small>{seriesLabel(r.entry)} · {period === "day" ? dn : `${formatDrawDate(r.entry.date, "short")} · ${dn}`} · {r.entry.counter || "No shop"}</small></span>
                               <span className="lx-row__amt"><span className={r.net > 0 ? "lx-up" : undefined}>{signed(r.net)}</span><StatusPill r={r} /></span>
                             </button>
                           </li>
@@ -714,7 +891,7 @@ export function LedgerPage() {
                   <p className="lx-note">With the 1st-prize number and series, one ticket of the set wins the 1st prize and the rest win consolation. 2nd to 5th prizes are paid on every ticket of the set; each set counts once, at its highest prize.</p>
                 </details>
                 {mode === "mock" ? (
-                  <div className="lx-export">
+                  <div className="lx-export" data-testid="ledger-sample-tools">
                     <button type="button" className="lx-btn" onClick={() => void loadSample()} data-testid="ledger-sample">{hasSample ? "Reload sample tickets" : "Add sample tickets"}</button>
                     {hasSample ? <button type="button" className="lx-btn" onClick={() => { ledgerStore().replaceWhere((e) => e.id.startsWith(SAMPLE_PREFIX), []); setSampleNote("Sample tickets removed."); }}>Remove sample tickets</button> : null}
                     {sampleNote ? <p className="lx-note" role="status">{sampleNote}</p> : null}
@@ -722,6 +899,7 @@ export function LedgerPage() {
                 ) : null}
               </section>
             </div>
+            <SettingsCard />
           </>
         )}
 
@@ -737,7 +915,7 @@ export function LedgerPage() {
         <CxSheet title={form.editing ? `Edit ${ticketLabel(form.editing)}` : "Add tickets"} onClose={() => setForm(null)} testId="ledger-sheet">
           <TicketForm
             key={form.editing?.id ?? "new"} defs={defs} today={today} counters={counters} editing={form.editing}
-            onDone={() => setForm(null)} startScan={form.scan ? 1 : 0}
+            onDone={() => setForm(null)} startScan={form.scan ? 1 : 0} entries={entries}
           />
         </CxSheet>
       ) : null}
