@@ -1,17 +1,14 @@
-import { Link } from "react-router";
 import { useDefinitions, useLatestResults, useResultsHistory } from "../api/queries";
 import { RELEASE_1_DRAWS } from "../app/release";
 import { DrawSpotlight } from "../components/DrawSpotlight";
 import { LiveTicker } from "../components/LiveTicker";
 import { PageHead } from "../components/PageHead";
-import { ResultRow } from "../components/ResultRow";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
 import { formatDrawDate, todayIn } from "../domain/time";
 
 export function DashboardPage() {
   const defs = useDefinitions();
   const latest = useLatestResults();
-  const recent = useResultsHistory({}, 6);
   const ticker = useResultsHistory({}, 12);
 
   const release = RELEASE_1_DRAWS.flatMap((r) => defs.data?.data.find((d) => d.id === r.id) ?? []);
@@ -46,27 +43,6 @@ export function DashboardPage() {
         )}
       </section>
 
-      <section className="section" aria-labelledby="recent-title">
-        <div className="section__head">
-          <h2 className="section__title" id="recent-title">Recently published</h2>
-          <Link className="section__link" to="/history">Explore history →</Link>
-        </div>
-        {recent.isPending ? (
-          <LoadingBlock label="Loading recent results" />
-        ) : recent.isError ? (
-          <ErrorBlock error={recent.error} onRetry={() => void recent.refetch()} />
-        ) : recent.data.pages[0]?.data.length ? (
-          <ul className="result-list">
-            {recent.data.pages[0].data.map((r) => (
-              <li key={r.draw_id}>
-                <ResultRow result={r} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyBlock title="No published results yet">Results appear here once they pass the publication rules.</EmptyBlock>
-        )}
-      </section>
 
     </>
   );
