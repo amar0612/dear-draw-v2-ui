@@ -5380,3 +5380,140 @@ a.chip {
 [data-jump] {
   scroll-margin-top: 72px;
 }
+
+/* Date bar: previous / date (opens the picker) / next. */
+.datebar {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-4);
+}
+.datebar__step {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+}
+.datebar__step--off {
+  visibility: hidden;
+}
+.datebar__pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  font-weight: 600;
+  cursor: pointer;
+}
+.datebar__pick svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text-3);
+}
+.datebar__pick:focus-within {
+  border-color: var(--line-strong);
+}
+/* The native date input covers the whole pill, invisible, so a tap opens the picker. */
+.datebar__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.next-draw {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+}
+.next-draw__title {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+
+/* Archive calendar */
+.calendar {
+  margin: var(--s-4) 0;
+}
+.calendar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--s-3);
+}
+.calendar__title {
+  margin: 0;
+  font-size: var(--fs-lg, 1.125rem);
+}
+.calendar__nav {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.calendar__wd {
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  padding-bottom: 4px;
+}
+.calendar__day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.calendar__day:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+.calendar__day:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.calendar__day[aria-current="date"] .calendar__num {
+  color: var(--gold);
+}
+.calendar__day[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: var(--surface-1);
+}
+.calendar__num {
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.calendar__dots {
+  display: flex;
+  gap: 3px;
+  min-height: 6px;
+}
+.calendar__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--tone-a), var(--tone-b));
+}

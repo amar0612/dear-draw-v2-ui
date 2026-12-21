@@ -1,74 +1,49 @@
-import { Link, useParams } from "react-router";
-import { useDefinitions, useLatestResults, useResultsHistory } from "../api/queries";
-import { DrawSpotlight } from "../components/DrawSpotlight";
-import { PageHead } from "../components/PageHead";
-import { PublishedResult } from "../components/PublishedResult";
-import { ResultRow } from "../components/ResultRow";
-import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
-import { formatLocalTime } from "../domain/time";
+import { useParams, useSearchParams } from "react-router";
+import { useDefinitions } from "../api/queries";
+import { Countdown } from "../components/Countdown";
+import { DrawDay } from "../components/DrawDay";
+import { ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
+import { formatTime, isCalendarDate, todayIn } from "../domain/time";
+import { defaultDrawDate, nextScheduled } from "../domain/schedule";
+import { useNow } from "../hooks/useNow";
 import { NotFoundPage } from "./NotFoundPage";
 
+/** A draw tab (1 PM, 6 PM, 8 PM): the full result for one day, stepping by date. */
 export function DefinitionPage() {
   const { definitionId = "" } = useParams();
+  const [sp] = useSearchParams();
   const defs = useDefinitions();
-  const definition = defs.data?.data.find((d) => d.id === definitionId);
-  const latest = useLatestResults(definition ? definitionId : undefined);
-  const recent = useResultsHistory({ definition: definitionId }, 11, !!definition);
+  const now = useNow(1_000);
 
   if (defs.isPending) return <LoadingBlock label="Loading draw" lines={5} />;
   if (defs.isError) return <ErrorBlock error={defs.error} onRetry={() => void defs.refetch()} />;
+  const definition = defs.data.data.find((d) => d.id === definitionId);
   if (!definition) return <NotFoundPage title="Unknown draw" text="There is no draw with that name." />;
 
-  const latestResult = latest.data?.data[0];
-  const schedule = definition.schedule
-    ? `${definition.schedule.days_of_week.length === 7 ? "Daily" : `${definition.schedule.days_of_week.length} days a week`} at ${formatLocalTime(definition.schedule.local_time)} (${definition.time_zone})`
-    : "No schedule established";
-  const history = recent.data?.pages[0]?.data.filter((r) => r.draw_id !== latestResult?.draw_id).slice(0, 10) ?? [];
+  const today = todayIn(definition.time_zone, now);
+  const asked = sp.get("date");
+  const date = asked && isCalendarDate(asked) && asked <= today ? asked : defaultDrawDate(definition, now);
+  const upcoming = nextScheduled(definition, now);
+  const showCountdown = upcoming && upcoming.date === today && date !== today;
 
   return (
     <>
-      <PageHead
-        eyebrow={`${definition.state.name} · ${definition.lottery}`}
-        title={definition.name}
-        lede={schedule}
-        aside={definition.status === "paused" ? <span className="badge badge--muted">Paused</span> : undefined}
+      {showCountdown ? (
+        <section className="card card--flat next-draw" aria-label="Today's draw">
+          <p className="next-draw__title">
+            Today's draw at {formatTime(upcoming.at, definition.time_zone)}
+          </p>
+          <Countdown at={upcoming.at} now={now} timeZone={definition.time_zone} size="sm" />
+        </section>
+      ) : null}
+      <DrawDay
+        key={`${definitionId}:${date}`}
+        definitionId={definitionId}
+        definition={definition}
+        date={date}
+        eyebrow={definition.status === "paused" ? `${definition.name} · Paused` : definition.name}
+        hrefFor={(d) => `/results/${encodeURIComponent(definitionId)}?date=${d}`}
       />
-
-      {definition.status === "active" ? <DrawSpotlight definition={definition} latest={undefined} title="Today's draw" linkToDefinition={false} /> : null}
-
-      <section className="section" aria-label="Latest published result">
-        {latest.isPending ? (
-          <LoadingBlock label="Loading latest result" lines={6} />
-        ) : latest.isError ? (
-          <ErrorBlock error={latest.error} onRetry={() => void latest.refetch()} />
-        ) : latestResult ? (
-          <PublishedResult result={latestResult} heading="Latest published result" />
-        ) : (
-          <EmptyBlock title="No published result yet">This draw has no result that passes the publication rules.</EmptyBlock>
-        )}
-      </section>
-
-      <section className="section" aria-labelledby="def-recent">
-        <div className="section__head">
-          <h2 className="section__title" id="def-recent">Earlier results</h2>
-          <Link className="section__link" to={`/history?definition=${encodeURIComponent(definition.id)}`}>Full history →</Link>
-        </div>
-        {recent.isPending ? (
-          <LoadingBlock label="Loading earlier results" />
-        ) : recent.isError ? (
-          <ErrorBlock error={recent.error} onRetry={() => void recent.refetch()} />
-        ) : history.length ? (
-          <ul className="result-list">
-            {history.map((r) => (
-              <li key={r.draw_id}>
-                <ResultRow result={r} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyBlock title="No earlier results" />
-        )}
-      </section>
     </>
   );
 }

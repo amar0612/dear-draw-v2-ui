@@ -32,6 +32,14 @@ function scan(def: DrawDefinition, now: Date, direction: 1 | -1): ScheduledDraw 
 export const nextScheduled = (def: DrawDefinition, now: Date) => scan(def, now, 1);
 export const previousScheduled = (def: DrawDefinition, now: Date) => scan(def, now, -1);
 
+/**
+ * The date a draw tab opens on: the most recent scheduled draw whose time has
+ * passed (today once today's draw time is reached, otherwise usually yesterday).
+ */
+export function defaultDrawDate(def: DrawDefinition, now: Date): string {
+  return previousScheduled(def, now)?.date ?? addDays(todayIn(def.time_zone, now), -1);
+}
+
 /** Every scheduled draw of `def` with from < at <= to, oldest first. */
 export function scheduledBetween(def: DrawDefinition, from: Date, to: Date): ScheduledDraw[] {
   const s = def.schedule;

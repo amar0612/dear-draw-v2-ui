@@ -145,39 +145,48 @@ describe("search on a result sheet", () => {
   });
 });
 
-describe("history explorer", () => {
-  it("passes next_cursor back unchanged with the same filters and stops at null", async () => {
-    const page1 = makeResult({ draw_id: "nl-dear-8pm:2026-12-09" });
-    const page2 = makeResult({ draw_id: "nl-dear-8pm:2026-12-08" });
+describe("history archive", () => {
+  it("loads the month for the calendar, follows next_cursor, and lists the chosen day", async () => {
+    const a = makeResult({ draw_id: "nl-dear-8pm:2026-11-09", draw_date: "2026-11-09" });
+    const b = makeResult({ draw_id: "nl-dear-8pm:2026-11-08", draw_date: "2026-11-08" });
     const listResults = vi.fn(async (q?: { cursor?: string }) =>
       q?.cursor === "opaque_TOKEN-1"
-        ? { data: [page2], page: { limit: 20, next_cursor: null } }
-        : { data: [page1], page: { limit: 20, next_cursor: "opaque_TOKEN-1" } }
+        ? { data: [b], page: { limit: 100, next_cursor: null } }
+        : { data: [a], page: { limit: 100, next_cursor: "opaque_TOKEN-1" } }
     );
-    const api = stubApi({ draw: drawOf("pending"), result: null }, { listResults });
-    renderApp("/history?definition=nl-dear-8pm&from=2026-12-01&to=2026-12-09", api);
-    await screen.findAllByTestId("result-row");
-    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
-    await waitFor(() => expect(screen.getAllByTestId("result-row")).toHaveLength(2));
+    renderApp("/history?definition=nl-dear-8pm&month=2026-11&day=2026-11-09", stubApi({ draw: drawOf("pending"), result: null }, { listResults }));
+    await waitFor(() => expect(listResults).toHaveBeenCalledTimes(2));
     expect(listResults.mock.calls.map((c) => c[0])).toEqual([
-      { limit: 20, definition: "nl-dear-8pm", from: "2026-12-01", to: "2026-12-09" },
-      { limit: 20, definition: "nl-dear-8pm", from: "2026-12-01", to: "2026-12-09", cursor: "opaque_TOKEN-1" }
+      { limit: 100, definition: "nl-dear-8pm", from: "2026-11-01", to: "2026-11-30" },
+      { limit: 100, definition: "nl-dear-8pm", from: "2026-11-01", to: "2026-11-30", cursor: "opaque_TOKEN-1" }
     ]);
-    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
-    expect(screen.getByText("End of results.")).toBeInTheDocument();
+    expect(await screen.findAllByTestId("result-row")).toHaveLength(1);
+    expect(screen.getAllByTestId("calendar-day")).toHaveLength(30);
+    await userEvent.click(screen.getAllByTestId("calendar-day")[7]!); // 8 November
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: /8 Nov/i })).toBeInTheDocument());
+    expect(screen.getAllByTestId("result-row")).toHaveLength(1);
   });
 
-  it("validates dates before calling the API", async () => {
-    const api = stubApi({ draw: drawOf("pending"), result: null });
-    const spy = vi.spyOn(api, "listResults");
-    renderApp("/history?from=2026-12-09&to=2026-12-01", api);
-    expect(await screen.findByText("Check your filters")).toBeInTheDocument();
-    expect(spy).not.toHaveBeenCalled();
+  it("shows an empty day", async () => {
+    renderApp("/history?month=2026-11&day=2026-11-05", createMockClient({ latencyMs: 0, scenario: "empty" }));
+    expect(await screen.findByText("No published results on this day")).toBeInTheDocument();
   });
 
-  it("shows an empty state", async () => {
-    renderApp("/history", createMockClient({ latencyMs: 0, scenario: "empty" }));
-    expect(await screen.findByText("No published results match")).toBeInTheDocument();
+  it("checks a number from the archive", async () => {
+    renderApp("/history", stubApi({ draw: drawOf("pending"), result: null }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Check a number" }), "42590");
+    await userEvent.click(screen.getByRole("button", { name: /find every date it won/i }));
+    expect(await screen.findByTestId("scan-coverage")).toBeInTheDocument();
+  });
+});
+
+describe("draw tabs", () => {
+  it("shows the full sheet for the chosen date with previous and next days", async () => {
+    const result = makeResult();
+    renderApp(`/results/nl-dear-1pm?date=2026-12-09`, stubApi({ draw: drawOf("published"), result }));
+    await screen.findByTestId("result-board");
+    expect(screen.getByRole("link", { name: /previous day/i })).toHaveAttribute("href", "/results/nl-dear-1pm?date=2026-12-08");
+    expect(screen.getByRole("link", { name: /next day/i })).toHaveAttribute("href", "/results/nl-dear-1pm?date=2026-12-10");
   });
 });
 
