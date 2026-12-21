@@ -7,7 +7,7 @@ export const en = {
 
   // App frame
   "shell.skip": "Skip to content",
-  "shell.brandSub": "Nagaland results",
+  "shell.brandSub": "Nagaland & Sikkim results",
   "shell.home": "Dear Draw, home",
   "shell.groupResults": "Results",
   "shell.groupExplore": "Explore",

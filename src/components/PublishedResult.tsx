@@ -1,7 +1,6 @@
 import type { Result } from "../api/types";
-import { displayVerification } from "../domain/drawView";
 import { formatDrawDate, formatTime } from "../domain/time";
-import { DrawStateBadge, VerificationBadge } from "./Badges";
+import { DrawStateBadge } from "./Badges";
 import { ProvenancePanel } from "./ProvenancePanel";
 import { ResultBoard } from "./ResultBoard";
 
@@ -20,7 +19,6 @@ export function PublishedResult({ result, heading }: { result: Result; heading?:
           </div>
           <div className="badge-row">
             <DrawStateBadge state="published" />
-            <VerificationBadge verification={displayVerification(result)} />
           </div>
         </div>
         <ResultBoard result={result} />

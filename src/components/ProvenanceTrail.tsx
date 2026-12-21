@@ -1,9 +1,8 @@
 import type { CSSProperties } from "react";
 import type { Result } from "../api/types";
-import { displayVerification, unapprovedBasisCount } from "../domain/drawView";
+import { unapprovedBasisCount } from "../domain/drawView";
 import { AUTHORITY_COPY, ESTABLISHED_BY_COPY, LEVEL_COPY, MEDIUM_COPY } from "../domain/labels";
 import { formatDateTime } from "../domain/time";
-import { VerificationBadge } from "./Badges";
 
 /**
  * Animated path from sources to the published verification, drawn only from
@@ -14,7 +13,6 @@ export function ProvenanceTrail({ result }: { result: Result }) {
   const p = result.provenance;
   const unapproved = unapprovedBasisCount(result);
   const earlier = p.version - 1;
-  const verification = displayVerification(result);
   return (
     <ol className="trail" aria-label="Provenance trail" data-testid="provenance-trail">
       <li className="trail__step" style={{ "--s": 0 } as CSSProperties}>
@@ -54,7 +52,7 @@ export function ProvenanceTrail({ result }: { result: Result }) {
       <li className="trail__step trail__step--end" style={{ "--s": 3 } as CSSProperties}>
         <span className="trail__label">Published as</span>
         <span className="trail__value">
-          <VerificationBadge verification={verification} /> <small>{LEVEL_COPY[p.verification_level]}</small>
+          <small>{LEVEL_COPY[p.verification_level]}</small>
         </span>
       </li>
     </ol>

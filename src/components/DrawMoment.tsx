@@ -3,10 +3,9 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { useApiRuntime } from "../api/context";
 import type { Result } from "../api/types";
-import { displayVerification } from "../domain/drawView";
 import { numberPath } from "../domain/numberHistory";
 import { formatDrawDate, formatTime } from "../domain/time";
-import { MockBadge, VerificationBadge } from "./Badges";
+import { MockBadge } from "./Badges";
 import { IconClose } from "./icons";
 import { LiveNumber } from "./LiveNumber";
 
@@ -86,7 +85,6 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
               </Link>
             ))}
             <div className="badge-row" style={{ justifyContent: "center" }}>
-              <VerificationBadge verification={displayVerification(result)} />
               {mode === "mock" ? <MockBadge /> : null}
             </div>
           </div>

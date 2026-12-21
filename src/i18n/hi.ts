@@ -7,7 +7,7 @@ export const hi: Record<Key, string> = {
   "lang.note": "अनुवाद जारी है, इसलिए कुछ स्क्रीन अभी अंग्रेज़ी में हैं।",
 
   "shell.skip": "सामग्री पर जाएँ",
-  "shell.brandSub": "नागालैंड परिणाम",
+  "shell.brandSub": "नागालैंड और सिक्किम परिणाम",
   "shell.home": "Dear Draw, होम",
   "shell.groupResults": "परिणाम",
   "shell.groupExplore": "देखें",

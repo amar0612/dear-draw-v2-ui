@@ -1,10 +1,8 @@
 import { useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import { PageHead } from "../components/PageHead";
-import { VerificationBadge } from "../components/Badges";
 import { EmptyBlock, ErrorBlock } from "../components/StatusBlocks";
 import { IconBell, IconCrown, IconHourglass, IconStore, IconTrash } from "../components/icons";
-import { displayVerification } from "../domain/drawView";
 import { deleteAt, DURATIONS, remainingShare, type SavedNumber, type TallyRow } from "../domain/saved";
 import { splitDuration } from "../domain/schedule";
 import { formatDrawDate, formatTime } from "../domain/time";
@@ -52,7 +50,6 @@ function Row({ item, row, i }: { item: SavedNumber; row: TallyRow; i: number }) 
               {h.tierIndex === 0 ? <IconCrown aria-hidden="true" /> : null}HIT · {h.tierLabel} <small>{h.entry}</small>
             </span>
           ))}
-          <VerificationBadge verification={displayVerification(row.result)} compact />
         </Link>
       ) : (
         <Link to={href} className="tally__out">
@@ -63,7 +60,6 @@ function Row({ item, row, i }: { item: SavedNumber; row: TallyRow; i: number }) 
               {row.near.length > 3 ? ` +${row.near.length - 3} more` : ""}
             </span>
           ) : null}
-          <VerificationBadge verification={displayVerification(row.result)} compact />
         </Link>
       )}
     </li>

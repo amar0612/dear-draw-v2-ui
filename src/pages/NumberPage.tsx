@@ -1,13 +1,11 @@
 import { Link, useParams, useSearchParams } from "react-router";
 import { useResultsHistory } from "../api/queries";
-import { VerificationBadge } from "../components/Badges";
 import { HitTimeline } from "../components/HitTimeline";
 import { LiveNumber } from "../components/LiveNumber";
 import { NumberSearch } from "../components/NumberSearch";
 import { IndependenceNote } from "../components/IndependenceNote";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
 import { IconChevronLeft, IconChevronRight, IconCrown, IconHourglass } from "../components/icons";
-import { displayVerification } from "../domain/drawView";
 import { parseDrawId } from "../domain/drawId";
 import { countByTier, dueSummary, ENDING_RE, endingPath, ENTRY_RE, findEndingHits, findEntryHits, formatDays, hitGaps, numberPath, type HitGap } from "../domain/numberHistory";
 import { endingKey } from "../domain/warmth";
@@ -153,7 +151,6 @@ export function NumberPage() {
                       {h.position ? <small> · position {h.position}</small> : null}
                     </span>
                     <span className="result-row__badges">
-                      <VerificationBadge verification={displayVerification(h.result)} />
                     </span>
                     <IconChevronRight className="result-row__chev" />
                   </Link>

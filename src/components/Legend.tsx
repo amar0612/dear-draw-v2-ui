@@ -1,17 +1,9 @@
-import { DRAW_STATE_COPY, VERIFICATION_COPY } from "../domain/labels";
-import { DrawStateBadge, VerificationBadge } from "./Badges";
+import { DRAW_STATE_COPY } from "../domain/labels";
+import { DrawStateBadge } from "./Badges";
 
 export function Legend() {
   return (
     <div className="legend">
-      <div className="legend__item">
-        <VerificationBadge verification="verified" />
-        <p className="legend__text">{VERIFICATION_COPY.verified.detail}</p>
-      </div>
-      <div className="legend__item">
-        <VerificationBadge verification="provisional" />
-        <p className="legend__text">{VERIFICATION_COPY.provisional.detail} Never treat it as final.</p>
-      </div>
       <div className="legend__item">
         <div className="badge-row">
           <DrawStateBadge state="under_review" />

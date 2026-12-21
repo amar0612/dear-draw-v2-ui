@@ -2,7 +2,6 @@ import { Link } from "react-router";
 import { useDefinitions, useLatestResults, useResultsHistory } from "../api/queries";
 import { RELEASE_1_DRAWS } from "../app/release";
 import { DrawSpotlight } from "../components/DrawSpotlight";
-import { Legend } from "../components/Legend";
 import { LiveTicker } from "../components/LiveTicker";
 import { PageHead } from "../components/PageHead";
 import { ResultRow } from "../components/ResultRow";
@@ -22,8 +21,8 @@ export function DashboardPage() {
     <>
       <PageHead
         eyebrow={`Today · ${formatDrawDate(todayIn(tz))}`}
-        title="Nagaland Dear results"
-        lede="Published results for the 1 PM, 6 PM and 8 PM draws, each with its verification status and the sources it rests on."
+        title="Dear results"
+        lede="Published results for Nagaland Dear 1 PM and 8 PM, and Sikkim Dear 6 PM."
       />
 
       {ticker.data?.pages[0]?.data.length ? <LiveTicker results={ticker.data.pages[0].data} /> : null}
@@ -37,7 +36,7 @@ export function DashboardPage() {
         ) : defs.isError ? (
           <ErrorBlock error={defs.error} onRetry={() => void defs.refetch()} />
         ) : release.length === 0 ? (
-          <EmptyBlock title="No draws available">The results service lists no Nagaland Dear draws right now.</EmptyBlock>
+          <EmptyBlock title="No draws available">The results service lists no Dear draws right now.</EmptyBlock>
         ) : (
           <div className="grid-draws">
             {release.map((d) => (
@@ -69,13 +68,6 @@ export function DashboardPage() {
         )}
       </section>
 
-      <section className="section" aria-labelledby="legend-title">
-        <div className="section__head">
-          <h2 className="section__title" id="legend-title">Reading these results</h2>
-          <Link className="section__link" to="/about">How results work →</Link>
-        </div>
-        <Legend />
-      </section>
     </>
   );
 }

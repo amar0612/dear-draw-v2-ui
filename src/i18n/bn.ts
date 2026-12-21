@@ -7,7 +7,7 @@ export const bn: Record<Key, string> = {
   "lang.note": "অনুবাদ চলছে, তাই কিছু স্ক্রিন এখনও ইংরেজিতে।",
 
   "shell.skip": "মূল অংশে যান",
-  "shell.brandSub": "নাগাল্যান্ড ফলাফল",
+  "shell.brandSub": "নাগাল্যান্ড ও সিকিম ফলাফল",
   "shell.home": "Dear Draw, হোম",
   "shell.groupResults": "ফলাফল",
   "shell.groupExplore": "দেখুন",

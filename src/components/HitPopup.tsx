@@ -2,11 +2,9 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import type { Result } from "../api/types";
-import { displayVerification } from "../domain/drawView";
 import { endingPath } from "../domain/numberHistory";
 import { formatDrawDate, formatTime } from "../domain/time";
 import { endingKey, tierWeight, warmthOf, type PastHit, type WarmthLevel } from "../domain/warmth";
-import { VerificationBadge } from "./Badges";
 import { IconChevronRight, IconClose, IconCrown } from "./icons";
 import { Flames } from "./Flames";
 
@@ -123,7 +121,6 @@ export function HitPopup({ level, entry, tierLabel, current, hits, origin, onClo
                       {t ? ` · ${t}` : ""}
                     </span>
                   </span>
-                  <VerificationBadge verification={displayVerification(h.result)} compact />
                   <IconChevronRight className="popup__go" aria-hidden="true" />
                 </Link>
               </li>

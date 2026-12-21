@@ -13,7 +13,7 @@ import type { DrawSlot } from "../premium/receipt";
  * at a series prefix (78G). Unsold tickets are counted per number.
  */
 
-export const SLOT_DEF: Record<DrawSlot, string> = { "1pm": "nl-dear-1pm", "6pm": "nl-dear-6pm", "8pm": "nl-dear-8pm" };
+export const SLOT_DEF: Record<DrawSlot, string> = { "1pm": "nl-dear-1pm", "6pm": "sk-dear-6pm", "8pm": "nl-dear-8pm" };
 export const SELLER_KEEP_DAYS = 45;
 export const MAX_NUMBERS = 1000;
 

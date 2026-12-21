@@ -32,12 +32,11 @@ describe("draw page", () => {
     expect(screen.getByText(/1 from sources not currently approved/)).toBeInTheDocument();
   });
 
-  it("shows provisional results as provisional and never as verified", async () => {
+  it("shows no verified or provisional marks on a result", async () => {
     const result = makeResult({ verification: "provisional" });
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     await screen.findByTestId("result-board");
-    expect(document.querySelectorAll('[data-verification="provisional"]').length).toBeGreaterThan(0);
-    expect(document.querySelector('[data-verification="verified"]')).toBeNull();
+    expect(document.querySelector("[data-verification]")).toBeNull();
   });
 
   it("shows nothing for a published draw whose result is missing", async () => {
@@ -212,7 +211,6 @@ describe("number history", () => {
     const rows = screen.getAllByTestId("hit-row");
     expect(rows[0]).toHaveTextContent("Alpha tier");
     expect(rows[0]).toHaveTextContent(/Nagaland Dear 8 PM · 8:00\s?pm IST/i);
-    expect(rows[0]!.querySelector('[data-verification="verified"]')).not.toBeNull();
     expect(rows[1]).toHaveTextContent("5th prize"); // "33330" in the 1st prize is not an exact match
     const gaps = screen.getAllByTestId("hit-gap").map((g) => g.textContent);
     expect(gaps).toEqual(["Came after 8 days without a hit", "First hit in the searched results"]);

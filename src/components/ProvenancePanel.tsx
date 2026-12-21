@@ -2,7 +2,6 @@ import type { Result } from "../api/types";
 import { displayVerification, unapprovedBasisCount } from "../domain/drawView";
 import { ESTABLISHED_BY_COPY, LEVEL_COPY, VERIFICATION_COPY, versionNote } from "../domain/labels";
 import { formatDateTime } from "../domain/time";
-import { VerificationBadge } from "./Badges";
 import { ProvenanceTrail } from "./ProvenanceTrail";
 
 export function ProvenancePanel({ result }: { result: Result }) {
@@ -19,7 +18,6 @@ export function ProvenancePanel({ result }: { result: Result }) {
             Where this result comes from
           </h2>
         </div>
-        <VerificationBadge verification={verification} />
       </div>
       <p className="card__meta">{VERIFICATION_COPY[verification].detail}</p>
 

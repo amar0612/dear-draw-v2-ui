@@ -6,7 +6,7 @@ import type { DrawDefinition, Result } from "../api/types";
 import { useDraw } from "../api/queries";
 import { isApiError } from "../api/errors";
 import { makeDrawId } from "../domain/drawId";
-import { displayVerification, headlineTier, toDrawView } from "../domain/drawView";
+import { headlineTier, toDrawView } from "../domain/drawView";
 import { dayOfWeek, formatDrawDate, formatLocalTime, formatTime, todayIn, zonedToUtcIso } from "../domain/time";
 import { numberPath } from "../domain/numberHistory";
 import { PUBLICATION_WINDOW_MS, previousScheduled } from "../domain/schedule";
@@ -14,7 +14,7 @@ import { useNow } from "../hooks/useNow";
 import { AmbientNumber } from "./AmbientNumber";
 import { Countdown } from "./Countdown";
 import { LiveNumber } from "./LiveNumber";
-import { DrawStateBadge, VerificationBadge } from "./Badges";
+import { DrawStateBadge } from "./Badges";
 import { DrawStatePanel, InconsistentPanel } from "./DrawStatePanel";
 import { ErrorBlock, Skeleton } from "./StatusBlocks";
 import { IconChevronRight, IconCrown } from "./icons";
@@ -87,7 +87,6 @@ export function DrawSpotlight({ definition, latest, title, linkToDefinition = tr
         <div style={{ display: "grid", gap: 12 }}>
           <div className="badge-row">
             <DrawStateBadge state="published" />
-            <VerificationBadge verification={displayVerification(view.result)} />
           </div>
           {head ? (
             <div>
@@ -137,9 +136,6 @@ export function DrawSpotlight({ definition, latest, title, linkToDefinition = tr
             </span>
             <span className="result-row__num spotlight__latest-num">
               <AmbientNumber value={latestHead.entries.join(", ")} label={latestHead.label} testId="latest-number" />
-            </span>
-            <span className="result-row__badges">
-              <VerificationBadge verification={displayVerification(latest)} />
             </span>
             <IconChevronRight className="result-row__chev" />
           </Link>
