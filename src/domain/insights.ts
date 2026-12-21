@@ -34,13 +34,6 @@ const FIVE = /^[0-9]{5}$/;
 export const isFourDigit = (e: string) => FOUR.test(e);
 export const isFiveDigit = (e: string) => FIVE.test(e);
 
-/** Counts for 0000–9999, indexed by numeric value. */
-export function fourDigitGrid(stats: Map<string, EntryStat>): Uint32Array {
-  const g = new Uint32Array(10000);
-  for (const s of stats.values()) if (isFourDigit(s.entry)) g[Number(s.entry)] = s.count;
-  return g;
-}
-
 /** Most frequent entries matching `filter`; ties broken by most recent, then entry. */
 export function topEntries(stats: Map<string, EntryStat>, filter: (e: string) => boolean, n: number): EntryStat[] {
   return [...stats.values()]

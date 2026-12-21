@@ -1,12 +1,11 @@
 import { useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useDefinitions, useResultsHistory, type HistoryFilters } from "../api/queries";
-import { HeatGrid } from "../components/HeatGrid";
 import { IndependenceNote } from "../components/IndependenceNote";
 import { NumberSearch } from "../components/NumberSearch";
 import { PageHead } from "../components/PageHead";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
-import { consecutiveRepeats, entryStats, fourDigitGrid, isFiveDigit, isFourDigit, longestStreaks, topEntries } from "../domain/insights";
+import { consecutiveRepeats, entryStats, isFiveDigit, isFourDigit, longestStreaks, topEntries } from "../domain/insights";
 import { numberPath } from "../domain/numberHistory";
 import { addDays, formatDrawDate, todayIn } from "../domain/time";
 import { useNow } from "../hooks/useNow";
@@ -43,12 +42,10 @@ export function InsightsPage() {
 
   const results = useMemo(() => q.data?.pages.flatMap((p) => p.data) ?? [], [q.data]);
   const stats = useMemo(() => entryStats(results), [results]);
-  const grid = useMemo(() => fourDigitGrid(stats), [stats]);
   const top4 = useMemo(() => topEntries(stats, isFourDigit, 10), [stats]);
   const top5 = useMemo(() => topEntries(stats, isFiveDigit, 5), [stats]);
   const repeats = useMemo(() => consecutiveRepeats(results), [results]);
   const streaks = useMemo(() => longestStreaks(results, 5), [results]);
-  const unseen = grid.reduce((a, c) => a + (c === 0 ? 1 : 0), 0);
   const walking = q.hasNextPage && pages < MAX_PAGES && !q.isFetchNextPageError;
   const capped = q.hasNextPage && pages >= MAX_PAGES;
 
@@ -105,25 +102,9 @@ export function InsightsPage() {
             {q.isFetchNextPageError ? " Older results could not be loaded." : ""}
           </p>
 
-          <section className="insights">
-            <div className="card insights__grid">
-              <div className="card__head">
-                <div>
-                  <p className="hud-label">Heat grid</p>
-                  <h2 className="card__title">4-digit entries, 0000–9999</h2>
-                  <p className="card__meta">Rows are the first two digits, columns the last two. Tap a cell for its history.</p>
-                </div>
-              </div>
-              <HeatGrid counts={grid} label="Heat grid of 4-digit entries" />
-              <p className="card__meta">
-                {10000 - unseen} of 10,000 appeared at least once; {unseen.toLocaleString("en-IN")} did not appear in this range.
-              </p>
-            </div>
-
-            <div className="insights__side">
-              <RankList title="Most frequent 4-digit entries" items={top4.map((s) => ({ entry: s.entry, count: s.count, sub: s.tiers.join(", ") }))} />
-              <RankList title="Most frequent 5-digit entries" items={top5.map((s) => ({ entry: s.entry, count: s.count, sub: s.tiers.join(", ") }))} />
-            </div>
+          <section className="grid-2">
+            <RankList title="Most frequent 4-digit entries" items={top4.map((s) => ({ entry: s.entry, count: s.count, sub: s.tiers.join(", ") }))} />
+            <RankList title="Most frequent 5-digit entries" items={top5.map((s) => ({ entry: s.entry, count: s.count, sub: s.tiers.join(", ") }))} />
           </section>
 
           <section className="grid-2">

@@ -88,7 +88,7 @@ describe("insights", () => {
     expect(screen.getByTestId("independence-note")).toHaveTextContent(/every draw is independent/i);
     await waitFor(() => expect(screen.getByTestId("insights-coverage")).not.toHaveTextContent(/scanning/i));
     expect(screen.getByTestId("insights-coverage")).toHaveTextContent(/published results from/);
-    expect(screen.getByRole("img", { name: /heat grid/i })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /heat grid/i })).toBeNull();
     expect(screen.getByText("Most frequent 4-digit entries")).toBeInTheDocument();
     expect(screen.getByTestId("repeat-count")).toBeInTheDocument();
   });

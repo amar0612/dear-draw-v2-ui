@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeResult } from "../test/fixtures";
-import { consecutiveRepeats, entryStats, fourDigitGrid, isFourDigit, longestStreaks, topEntries } from "./insights";
+import { consecutiveRepeats, entryStats, isFourDigit, longestStreaks, topEntries } from "./insights";
 import { heatColor, HEAT_STEPS } from "./heat";
 import { normaliseEntry } from "./numberHistory";
 
@@ -19,9 +19,6 @@ describe("insights", () => {
   it("counts appearances and builds the 4-digit grid", () => {
     const stats = entryStats(results);
     expect(stats.get("1111")).toMatchObject({ count: 4, lastDate: "2026-12-05", tiers: ["5th prize"] });
-    const grid = fourDigitGrid(stats);
-    expect(grid[1111]).toBe(4);
-    expect(grid[0]).toBe(0);
     expect(topEntries(stats, isFourDigit, 2).map((s) => s.entry)).toEqual(["1111", "2222"]);
   });
 
