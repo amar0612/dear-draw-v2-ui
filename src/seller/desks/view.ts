@@ -4,10 +4,12 @@ import { formatDrawDate } from "../../domain/time";
 import { periodRange, type Period } from "../../ledger/domain";
 import { addDays } from "../../premium/draws";
 import { SELLER_KEEP_DAYS } from "../domain";
-import type { Draft } from "../edits";
+import type { SoldLine } from "../book";
+import type { Bundle } from "../domain";
+import { draftOf, type Op } from "../edits";
 
-/** Shows a correction and asks twice before it changes the record. */
-export const GuardContext = createContext<(d: Draft, done?: () => void) => void>((d, done) => { d.apply(); done?.(); });
+/** Shows a change and asks twice before it is made. A locked day goes to the admin instead. */
+export const GuardContext = createContext<(op: Op, done?: () => void) => void>((op, done) => { draftOf(op)?.apply(); done?.(); });
 export const useGuard = () => useContext(GuardContext);
 
 export type Span = Period | "all";
@@ -33,3 +35,11 @@ export function useView(today: string) {
 export type View = ReturnType<typeof useView>;
 
 export const toneOf = (n: number) => (n > 0 ? "sl-pos" : n < 0 ? "sl-neg" : "");
+
+export type Mark = "sold" | "returned" | "kept";
+export const MARK: Record<Mark, string> = { sold: "Sold", returned: "Unsold, returned", kept: "Unsold, not returned" };
+export type Show = "all" | Mark | "won";
+
+/** The tickets a buyer or price is being corrected for. */
+export interface SaleOf { bundle: Bundle; nums: number[]; tickets: number; who?: string; price: number; due: number }
+export const saleOf = (l: SoldLine): SaleOf => ({ bundle: l.bundle, nums: l.nums, tickets: l.tickets, price: l.price, due: l.due, ...(l.who ? { who: l.who } : {}) });

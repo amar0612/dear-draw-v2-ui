@@ -13,12 +13,12 @@ export function useBook(now: number) {
   useSettleDraws(now);
   const ledger = useShopLedger();
   const { seller } = usePremium();
-  const { bundles, credit, sellerPrizes } = ledger;
+  const { bundles, credit } = ledger;
   const { results, loading, error } = useShopResults(bundles);
   const rows = useMemo(() => {
     const prices = salePrices(seller.batches, bundles);
-    return bundles.map((b) => bundleOutcome(b, results.get(drawIdOfBundle(b)), prices.get(b.id), sellerPrizes));
-  }, [bundles, results, seller.batches, sellerPrizes]);
+    return bundles.map((b) => bundleOutcome(b, results.get(drawIdOfBundle(b)), prices.get(b.id)));
+  }, [bundles, results, seller.batches]);
   const sold = useMemo(() => soldLines(bundles, seller.batches, credit, now), [bundles, seller.batches, credit, now]);
   return { ledger, seller, rows, sold, loading, error };
 }

@@ -5,13 +5,8 @@ import type { StockBatch } from "../premium/receipt";
 import { heldIn, isPast, returnedIn } from "../premium/stock";
 import { premiumStore, usePremium } from "../premium/store";
 import { changeOf } from "./edits";
-import { isExpiredBundle, pad5, returnedMap, type Bundle } from "./domain";
+import { isExpiredBundle, ledgerTwin, pad5, returnedMap, type Bundle } from "./domain";
 import { shopLedgerStore } from "./store";
-
-/** The ledger bundle for the same tickets, whether brought in from the desk or read from a receipt. */
-export const ledgerTwin = (b: StockBatch, bundles: Bundle[]) =>
-  bundles.find((x) => x.deskId === b.id) ??
-  bundles.find((x) => !x.deskId && x.date === b.drawDate && x.slot === b.slot && x.series === b.series && x.from === b.from && x.to === b.to);
 
 export const NO_AGENCY = "Agency not written";
 

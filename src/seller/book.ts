@@ -1,9 +1,8 @@
 import { formatRupees, round2, type TierId } from "../ledger/domain";
 import { drawInstant } from "../premium/draws";
 import type { DrawSlot, Sale, StockBatch } from "../premium/receipt";
-import { claimKey, pad5, returnedCount, ticketsIn, type Bundle, type BundleOutcome, type CreditEntry, type SellerPrizes } from "./domain";
-import { rangeText, UNKNOWN } from "./sales";
-import { ledgerTwin } from "./settle";
+import { afterTax, claimKey, ledgerTwin, pad5, rangeText, returnedCount, sellerPrize, ticketsIn, type Bundle, type BundleOutcome, type CreditEntry } from "./domain";
+import { UNKNOWN } from "./sales";
 
 /** The ledger's desks, each worked out from the same bundles, sales and results. */
 
@@ -91,28 +90,43 @@ export interface PrizeLine {
   tickets: number;
   /** Ticket prize the shop gets, only on tickets it kept. */
   prize: number;
-  /** Seller prize; null while the shop has not set this tier's amount. */
-  seller: number | null;
+  /** Seller prize. */
+  seller: number;
+  /** What the shop earns: its seller prize, and the ticket prize when it kept the ticket. */
   total: number;
+  /** Winning tickets the shop paid the customer for. */
+  cashed: number;
+  cash: number;
+  /** All the agency has to pay the shop: what it earns plus what it paid out. */
+  claim: number;
+  /** The part of that still to come. */
+  due: number;
   collected: boolean;
   /** Who holds a sold winner. */
   sale?: SoldLine;
   buyerPrize: number;
 }
-export function prizeLines(rows: BundleOutcome[], sold: SoldLine[], rates: SellerPrizes): PrizeLine[] {
+export const prizeKey = (p: Pick<PrizeLine, "number" | "tierId" | "part">) => claimKey(p.number, p.tierId, p.part === "kept" ? "kept" : "sold");
+export function prizeLines(rows: BundleOutcome[], sold: SoldLine[]): PrizeLine[] {
   const holder = new Map<string, SoldLine>();
   for (const l of sold) for (const n of l.nums) holder.set(`${l.bundle.id}|${n}`, l);
   const out: PrizeLine[] = [];
   for (const { bundle: b, wins } of rows) for (const w of wins) for (const part of ["sold", "kept", "returned"] as const) {
     const tickets = part === "sold" ? w.sold : part === "kept" ? w.unsold : w.returned;
     if (!tickets) continue;
-    const rate = rates[w.tierId];
-    const seller = part === "returned" ? 0 : rate === undefined ? null : round2(tickets * rate);
-    const prize = part === "kept" ? tickets * w.each : 0;
+    const seller = part === "returned" ? 0 : round2(tickets * sellerPrize(w.tierId));
+    const prize = part === "kept" ? round2(tickets * afterTax(w.tierId, w.each)) : 0;
+    const total = round2(prize + seller);
+    const key = claimKey(w.number, w.tierId, part === "kept" ? "kept" : "sold");
+    // The lottery office pays a 1st prize itself, never the shop.
+    const cashed = part === "sold" && w.tierId !== "first" ? Math.min(tickets, b.cashed?.[key] ?? 0) : 0;
+    const back = Math.min(cashed, b.cashBack?.[key] ?? 0);
+    const got = part !== "returned" && !!b.collected?.includes(key);
+    const due = round2((got ? 0 : total) + (cashed - back) * w.each);
     const sale = part === "sold" ? holder.get(`${b.id}|${Number(w.number)}`) : undefined;
     out.push({
-      key: `${b.id}|${w.number}|${w.tierId}|${part}`, bundle: b, number: w.number, tierId: w.tierId, tierLabel: w.tierLabel, part, tickets, prize, seller, total: round2(prize + (seller ?? 0)),
-      collected: part !== "returned" && !!b.collected?.includes(claimKey(w.number, w.tierId, part)), buyerPrize: part === "sold" ? tickets * w.each : 0, ...(sale ? { sale } : {})
+      key: `${b.id}|${w.number}|${w.tierId}|${part}`, bundle: b, number: w.number, tierId: w.tierId, tierLabel: w.tierLabel, part, tickets, prize, seller, total,
+      cashed, cash: cashed * w.each, claim: round2(total + cashed * w.each), due, collected: part !== "returned" && due === 0, buyerPrize: part === "sold" ? tickets * w.each : 0, ...(sale ? { sale } : {})
     });
   }
   return out.sort((x, y) => latest(x.bundle, y.bundle) || y.total - x.total);

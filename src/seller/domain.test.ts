@@ -30,7 +30,7 @@ describe("shop ledger: bundles", () => {
     expect(o.wins).toEqual([expect.objectContaining({ number: "54653", tierId: "third", sold: 3, unsold: 2, each: 500 })]);
     expect(o.unsoldPrizes).toBe(1000);
     expect(o.soldPrizes).toBe(1500);
-    expect(o.profit).toBe(o.sales - o.cost + 1000);
+    expect(o.profit).toBe(o.sales - o.cost + 1000 + 5 * 50); // and ₹50 seller prize on each of the five
   });
 
   it("asks about the series when the 1st-prize number is in stock", () => {
@@ -139,7 +139,7 @@ describe("shop ledger: kept-unsold winners", () => {
     expect(o).toMatchObject({ unsoldWinners: 2, unsoldWinNet: 1000 - 2 * 6, unsoldLosers: 3, unsoldLoss: 18 });
     // Profit is consistent: sales on sold tickets − their cost + winners' net − losers' cost.
     const soldCost = o.sold * 6;
-    expect(o.profit).toBe(o.sales - soldCost + o.unsoldWinNet - o.unsoldLoss);
+    expect(o.profit).toBe(o.sales - soldCost + o.unsoldWinNet - o.unsoldLoss + 5 * 50);
     expect(unsoldLoss([o])).toBe(18);
     expect(shopTotals([o])).toMatchObject({ unsoldWinners: 2, unsoldWinNet: 988, unsoldLosers: 3, unsoldLoss: 18 });
   });

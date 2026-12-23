@@ -346,3 +346,12 @@ html[data-ledger="dark"] :is(.sl, .banked) {
 @keyframes card-light { from { transform: translateX(-100%); } 80% { transform: translateX(100%); opacity: 1; } 81% { opacity: 0; } }
 @keyframes pline-draw { from { clip-path: inset(-8px 100% -8px 0); } to { clip-path: inset(-8px 0 -8px 0); } }
 @keyframes bank-fade { from { opacity: 0; } }
+
+/* What was asked of the admin */
+.bank-asks { margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.bank-asks > li { padding: var(--s-3) 0; border-top: 1px solid var(--hair); }
+.bank-asks > li > p:first-child { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.bank-asks [data-status="waiting"] strong { color: var(--gold-text); }
+.bank-asks [data-status="approved"] strong { color: var(--up); }
+.bank-asks [data-status="declined"] strong { color: var(--down); }
+.bank-date.bank-date--all { display: block; padding: 12px 0; }

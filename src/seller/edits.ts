@@ -1,19 +1,32 @@
 import { formatDrawDate } from "../domain/time";
 import { formatRupees, PRIZES, round2, type TierId } from "../ledger/domain";
 import { istDate } from "../premium/draws";
-import { SLOT_LABEL } from "../premium/receipt";
+import { SLOT_LABEL, type StockBatch } from "../premium/receipt";
 import { premiumStore } from "../premium/store";
-import { claimKey, pad5, type Bundle, type BundleOutcome, type BundleWin, type CreditEntry, type Edit, type SellerPrizes } from "./domain";
-import { shopLedgerStore } from "./store";
-import type { SoldLine } from "./book";
+import { ledgerTwin, pad5, rangeText, refundOf, soldOf, ticketsIn, type Bundle, type BundleOutcome, type CreditEntry, type Edit } from "./domain";
+import { shopLedgerStore, type ShopLedger } from "./store";
 
 /**
- * The only ways to change something in the shop ledger. Each gives back a draft:
- * nothing changes until it is applied, so the page can show it and ask first.
- * Applying it also writes what it was before and what it is now in the history,
+ * The only ways to change something already in the book. Each is plain data, so
+ * a change to a locked day can wait for the admin and be worked out again
+ * against the book as it is then. Working one out changes nothing until it is
+ * applied, and applying it also writes what it was before in the history,
  * which nothing here can delete.
  */
-export interface Draft { edits: Edit[]; apply: () => void }
+export type Op =
+  /** Tickets of some numbers kept or returned; the rest of each number is sold. */
+  | { kind: "counts"; bundle: string; set: { num: string; kept: number; returned: number }[] }
+  | ({ kind: "purchase"; bundle: string } & Pick<Bundle, "supplier" | "buyPrice" | "sellPrice" | "paid">)
+  | { kind: "sale"; bundle: string; nums: number[]; who: string; price: number; credit: boolean }
+  | { kind: "first"; bundle: string; first: Bundle["first"] | null }
+  | { kind: "collect"; items: { bundle: string; key: string }[]; yes: boolean }
+  /** Winning tickets of one number the shop paid the customer for. */
+  | { kind: "cash"; bundle: string; key: string; tickets: number }
+  /** How much of one amount on credit has been paid by now. */
+  | { kind: "pay"; credit?: string; bundle?: string; amount: number }
+  | { kind: "refund"; bundle: string; yes: boolean };
+
+export interface Draft { op: Op; edits: Edit[]; apply: (admin?: boolean) => void }
 type Pair = [field: string, from: string, to: string];
 let n = 0;
 const stamp = () => `e${Date.now().toString(36)}${(n++).toString(36)}`;
@@ -21,7 +34,6 @@ const stamp = () => `e${Date.now().toString(36)}${(n++).toString(36)}`;
 export const rangeOf = (b: Pick<Bundle, "from" | "to">) => (b.to > b.from ? `${pad5(b.from)}–${pad5(b.to)}` : pad5(b.from));
 export const drawOf = (b: Pick<Bundle, "date" | "slot">) => `${SLOT_LABEL[b.slot]}, ${formatDrawDate(b.date, "short")}`;
 export const bundleLabel = (b: Pick<Bundle, "date" | "slot" | "series" | "from" | "to">) => `${b.series} ${rangeOf(b)} · ${drawOf(b)}`;
-
 export const askText = (r: BundleOutcome) => `Did you have ${r.firstToConfirm?.series} ${r.firstToConfirm?.number}, the 1st prize of ${drawOf(r.bundle)}?`;
 
 const write = (item: string, label: string, pairs: Pair[], paid?: Edit["paid"]): Edit[] => {
@@ -30,93 +42,229 @@ const write = (item: string, label: string, pairs: Pair[], paid?: Edit["paid"]):
 };
 export const changeOf = (b: Bundle, pairs: Pair[]) => write(b.id, bundleLabel(b), pairs);
 export const PAID = "Paid so far";
+/** A count is only kept when there is something to count. */
+const withCount = (m: Record<string, number> | undefined, key: string, v: number): Record<string, number> => {
+  const rest = Object.entries(m ?? {}).filter(([k]) => k !== key);
+  return Object.fromEntries(v ? [...rest, [key, v] as const] : rest);
+};
 const how = (p: "now" | "credit") => (p === "credit" ? "On credit" : "Cash");
-const setBundle = (b: Bundle, edits: Edit[], fn: (x: Bundle) => Bundle): Draft => ({
-  edits, apply: () => shopLedgerStore().edit(edits, (s) => ({ ...s, bundles: s.bundles.map((x) => (x.id === b.id ? fn(x) : x)) }))
+const book = () => shopLedgerStore().get();
+const bundleOf = (id: string) => book().bundles.find((b) => b.id === id);
+const batchOf = (b: Bundle): StockBatch | undefined => premiumStore().get().seller.batches.find((x) => ledgerTwin(x, book().bundles)?.id === b.id);
+const setBatch = (next: StockBatch) => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: s.seller.batches.map((b) => (b.id === next.id ? next : b)) } }));
+const swap = (s: ShopLedger, next: Bundle): ShopLedger => ({ ...s, bundles: s.bundles.map((b) => (b.id === next.id ? next : b)) });
+
+const draft = (op: Op, edits: Edit[], fn: (s: ShopLedger) => ShopLedger, also?: () => void): Draft => ({
+  op, edits,
+  apply: (admin) => {
+    if (!edits.length) return;
+    also?.();
+    shopLedgerStore().edit(admin ? edits.map((e) => ({ ...e, admin: true as const })) : edits, fn);
+  }
 });
+const ofBundle = (op: Op, edits: Edit[], next: Bundle) => draft(op, edits, (s) => swap(s, next));
 
-export type Purchase = Pick<Bundle, "supplier" | "buyPrice" | "sellPrice" | "paid"> & { paidSoFar: number; refundReceived: boolean };
-export function editPurchase(b: Bundle, p: Purchase) {
-  const was = b.paidSoFar ?? 0;
-  const now = p.paid === "credit" ? p.paidSoFar : 0;
-  return setBundle(b, write(b.id, bundleLabel(b), [
-    ["Agency", b.supplier, p.supplier], ["Price per ticket", formatRupees(b.buyPrice), formatRupees(p.buyPrice)], ["Usual selling price", formatRupees(b.sellPrice), formatRupees(p.sellPrice)],
-    ["Payment", how(b.paid), how(p.paid)], [PAID, formatRupees(was), formatRupees(now)], ["Refund received", b.refundReceived ? "Yes" : "No", p.refundReceived ? "Yes" : "No"]
-  ], { kind: "supplier", party: p.supplier, amount: round2(now - was) }), (x) => ({ ...x, ...p, paidSoFar: now }));
-}
-
-/** Tickets of one number kept or returned. Returns cannot change once the draw has happened. */
-export function editCounts(b: Bundle, num: string, next: { unsold: number; returned: number }, after: boolean) {
-  const had = { unsold: b.unsold[num] ?? 0, returned: b.returned?.[num] ?? 0 };
-  const back = after ? had.returned : Math.max(0, Math.min(next.returned, b.perNumber));
-  const kept = Math.max(0, Math.min(next.unsold, b.perNumber - back));
-  const put = (m: Record<string, number>, v: number) => {
-    const rest = Object.fromEntries(Object.entries(m).filter(([k]) => k !== num));
-    return v ? { ...rest, [num]: v } : rest;
-  };
-  const at = new Date().toISOString();
-  return setBundle(b, changeOf(b, [[`${num}, kept unsold`, `${had.unsold}`, `${kept}`], [`${num}, returned`, `${had.returned}`, `${back}`]]), (x) => ({
-    ...x, unsold: put(x.unsold, kept), returned: put(x.returned ?? {}, back), unsoldAt: at, ...(back === had.returned ? {} : { returnedAt: at })
-  }));
-}
-
-const firstText = (f: Bundle["first"]) => (!f ? "Not answered" : !f.held ? "Not held" : f.returned ? "Held, returned" : f.unsold ? "Held, kept unsold" : "Held, sold");
-export function editFirst(b: Bundle, first: Bundle["first"]) {
-  return setBundle(b, changeOf(b, [["1st prize series", firstText(b.first), firstText(first)]]), (x) => { const next = { ...x }; delete next.first; return first ? { ...next, first } : next; });
-}
-
-export function editCollected(b: Bundle, w: Pick<BundleWin, "number" | "tierId" | "tierLabel">, part: "sold" | "kept", yes: boolean) {
-  const key = claimKey(w.number, w.tierId, part);
-  const had = !!b.collected?.includes(key);
-  return setBundle(b, changeOf(b, [[`${w.number}, ${w.tierLabel} money`, had ? "Collected" : "Not collected", yes ? "Collected" : "Not collected"]]), (x) => ({ ...x, collected: [...(x.collected ?? []).filter((k) => k !== key), ...(yes ? [key] : [])] }));
-}
-
-export function editPrizes(next: SellerPrizes): Draft {
-  const old = shopLedgerStore().get().sellerPrizes;
-  const show = (v: number | undefined) => (v === undefined ? "Not set" : formatRupees(v));
-  const edits = write("rates", "Seller prize for one ticket", PRIZES.map((p) => [p.label, show(old[p.id as TierId]), show(next[p.id as TierId])]));
-  return { edits, apply: () => shopLedgerStore().edit(edits, (s) => { const own = { ...s, sellerPrizes: next }; delete own.samplePrizes; return own; }) };
-}
-
-/** How much of one credit entry has been paid. */
-export function editSettled(e: CreditEntry, amount: number): Draft {
-  const was = e.settled ?? 0;
-  const edits = write(e.id, `${e.party}${e.note ? ` · ${e.note}` : ""}`, [[PAID, formatRupees(was), formatRupees(amount)]], { kind: e.kind, party: e.party, amount: round2(amount - was) });
-  return { edits, apply: () => shopLedgerStore().edit(edits, (s) => ({ ...s, credit: s.credit.map((x) => (x.id === e.id ? { ...x, settled: amount } : x)) })) };
-}
-export const editBundlePaid = (b: Bundle, amount: number) => editPurchase(b, { supplier: b.supplier, buyPrice: b.buyPrice, sellPrice: b.sellPrice, paid: b.paid, paidSoFar: amount, refundReceived: !!b.refundReceived });
-
-export interface SaleEdit { who: string; price: number; credit: boolean; settled: number }
-/** Who bought these numbers, at what price, and whether they have paid. */
-export function editSale(l: SoldLine, next: SaleEdit): Draft {
-  const who = next.who.replace(/\s+/g, " ").trim().slice(0, 40);
-  const old = l.credit;
-  const amount = round2(l.tickets * next.price);
-  const at = Date.now();
-  const id = old?.id ?? (next.credit ? `cr${at.toString(36)}${l.nums[0] ?? 0}` : undefined);
-  const paidNow = next.credit ? Math.min(next.settled, amount) : amount;
-  const was = old?.settled ?? 0;
-  const label = `${l.series} ${l.text} · ${drawOf(l)}`;
-  const edits = write(l.bundle.id, label, [
-    ["Customer", l.who ?? "Unknown customer", who || "Unknown customer"], ["Price per ticket", formatRupees(l.price), formatRupees(next.price)],
-    ["Payment", old && l.due > 0 ? "On credit" : "Paid", next.credit && paidNow < amount ? "On credit" : "Paid"], ...(id ? [[PAID, formatRupees(old ? was : l.amount), formatRupees(paidNow)] as Pair] : [])
-  ], old ? { kind: "customer", party: who, amount: round2(paidNow - was) } : undefined);
-  const nums = new Set(l.nums);
-  return { edits, apply: () => {
-  premiumStore().update((s) => ({
-    ...s,
-    seller: {
-      ...s.seller,
-      batches: s.seller.batches.map((b) => (b.id !== l.batchId ? b : {
-        ...b,
-        sales: [...(b.sales ?? []).filter((x) => !nums.has(x.n)), ...l.nums.map((k) => ({ n: k, at: b.sales?.find((x) => x.n === k)?.at ?? at, price: next.price, ...(who ? { who } : {}), ...(id ? { credit: id } : {}) }))]
-      }))
-    }
-  }));
-  shopLedgerStore().edit(edits, (s) => {
-    if (!id) return s;
-    const entry: CreditEntry = { ...(old ?? { id, kind: "customer", type: "given", date: istDate(at), addedAt: new Date(at).toISOString(), note: `${l.series} ${l.text}, ${l.tickets} ${l.tickets === 1 ? "ticket" : "tickets"}` }), party: who, amount, settled: paidNow };
-    return { ...s, credit: old ? s.credit.map((e) => (e.id === id ? entry : e)) : [entry, ...s.credit] };
+/** Amounts on credit worked out again after the sales behind them changed. One with nothing left goes away. */
+function rebill(credit: CreditEntry[], ids: Set<string>, batch: StockBatch, b: Bundle): { credit: CreditEntry[]; pairs: Pair[] } {
+  const pairs: Pair[] = [];
+  const next = credit.flatMap((e) => {
+    if (!ids.has(e.id)) return [e];
+    const mine = (batch.sales ?? []).filter((s) => s.credit === e.id);
+    const tickets = mine.reduce((sum, s) => sum + soldOf(b, pad5(s.n)), 0);
+    const amount = round2(mine.reduce((sum, s) => sum + soldOf(b, pad5(s.n)) * (s.price ?? b.sellPrice), 0));
+    pairs.push([`${e.party}, on credit`, formatRupees(e.amount), formatRupees(amount)]);
+    if (!amount) return [];
+    return [{ ...e, amount, ...(e.settled ? { settled: Math.min(e.settled, amount) } : {}), note: noteOf(b, mine.map((s) => s.n), tickets) }];
   });
-  } };
+  return { credit: next, pairs };
+}
+const noteOf = (b: Bundle, nums: number[], tickets: number) => `${b.series} ${rangeText(nums)}, ${tickets} ${tickets === 1 ? "ticket" : "tickets"}`;
+
+const stateText = (b: Bundle, num: string) => {
+  const parts = [[soldOf(b, num), "sold"], [b.returned?.[num] ?? 0, "returned"], [b.unsold[num] ?? 0, "not returned"]] as const;
+  return parts.filter(([k]) => k).map(([k, w]) => `${k} ${w}`).join(", ");
+};
+function counts(op: Extract<Op, { kind: "counts" }>, b: Bundle): Draft {
+  let unsold = { ...b.unsold };
+  let returned = { ...b.returned };
+  const nums = op.set.filter((x) => Number(x.num) >= b.from && Number(x.num) <= b.to);
+  for (const x of nums) {
+    const back = Math.max(0, Math.min(x.returned, b.perNumber));
+    returned = withCount(returned, x.num, back);
+    unsold = withCount(unsold, x.num, Math.max(0, Math.min(x.kept, b.perNumber - back)));
+  }
+  const at = new Date().toISOString();
+  const moved = nums.some((x) => (b.returned?.[x.num] ?? 0) !== (returned[x.num] ?? 0));
+  const next: Bundle = { ...b, unsold, returned, unsoldAt: at, ...(moved ? { returnedAt: at } : {}) };
+  // Numbers that change in the same way are one line.
+  const same = new Map<string, { from: string; to: string; nums: number[] }>();
+  for (const { num } of nums) {
+    const [from, to] = [stateText(b, num), stateText(next, num)];
+    if (from === to) continue;
+    const g = same.get(`${from}|${to}`) ?? { from, to, nums: [] };
+    g.nums.push(Number(num));
+    same.set(`${from}|${to}`, g);
+  }
+  const pairs: Pair[] = [...same.values()].map((g) => [rangeText(g.nums), g.from, g.to]);
+  const batch = batchOf(b);
+  if (!batch) return ofBundle(op, changeOf(b, pairs), next);
+  const touched = new Set(nums.map((x) => Number(x.num)));
+  const isSold = (k: number) => soldOf(next, pad5(k)) > 0;
+  const after: StockBatch = {
+    ...batch,
+    sold: [...batch.sold.filter((k) => !touched.has(k)), ...[...touched].filter(isSold)].sort((x, y) => x - y),
+    returned: [...(batch.returned ?? []).filter((k) => !touched.has(k)), ...[...touched].filter((k) => returned[pad5(k)] === b.perNumber)].sort((x, y) => x - y),
+    sales: (batch.sales ?? []).filter((s) => !touched.has(s.n) || isSold(s.n))
+  };
+  const ids = new Set((batch.sales ?? []).filter((s) => touched.has(s.n) && s.credit).map((s) => s.credit as string));
+  const bill = rebill(book().credit, ids, after, next);
+  return draft(op, changeOf(b, [...pairs, ...bill.pairs]), (s) => ({ ...swap(s, next), credit: bill.credit }), () => setBatch(after));
+}
+
+function purchase(op: Extract<Op, { kind: "purchase" }>, b: Bundle): Draft {
+  const { supplier, buyPrice, sellPrice, paid } = op;
+  const most = Math.max(0, round2(ticketsIn(b) * buyPrice));
+  const paidSoFar = paid === "credit" ? Math.min(b.paidSoFar ?? 0, most) : 0;
+  const pairs: Pair[] = [["Agency", b.supplier, supplier], ["Price per ticket", formatRupees(b.buyPrice), formatRupees(buyPrice)], ["Usual selling price", formatRupees(b.sellPrice), formatRupees(sellPrice)], ["Payment", how(b.paid), how(paid)]];
+  return ofBundle(op, changeOf(b, pairs), { ...b, supplier, buyPrice, sellPrice, paid, paidSoFar });
+}
+
+/** Who bought these numbers, at what price, and whether they have paid. */
+function sale(op: Extract<Op, { kind: "sale" }>, b: Bundle): Draft | null {
+  const batch = batchOf(b);
+  const nums = op.nums.filter((k) => soldOf(b, pad5(k)) > 0);
+  if (!batch || !nums.length) return null;
+  const { price, credit } = op;
+  const who = op.who.replace(/\s+/g, " ").trim().slice(0, 40);
+  if (credit && !who) return null;
+  const mine = new Set(nums);
+  const had = new Map((batch.sales ?? []).map((s) => [s.n, s]));
+  const entryOf = (k: number) => book().credit.find((e) => e.id === had.get(k)?.credit);
+  const tickets = nums.reduce((s, k) => s + soldOf(b, pad5(k)), 0);
+  const amount = round2(tickets * price);
+  const now = Date.now();
+  // The whole of one earlier credit stays that credit; part of one becomes its own.
+  const first = entryOf(nums[0] ?? -1);
+  const whole = first && nums.every((k) => had.get(k)?.credit === first.id) && (batch.sales ?? []).every((s) => s.credit !== first.id || mine.has(s.n)) ? first : undefined;
+  const wasDue = (e: CreditEntry | undefined) => !!e && (e.settled ?? 0) < e.amount;
+  const settled = !whole ? 0 : !credit ? amount : wasDue(whole) ? Math.min(whole.settled ?? 0, amount) : 0;
+  const id = whole?.id ?? (credit ? `cr${now.toString(36)}${nums[0] ?? 0}` : undefined);
+  const after: StockBatch = {
+    ...batch,
+    sold: [...new Set([...batch.sold, ...nums])].sort((x, y) => x - y),
+    sales: [...(batch.sales ?? []).filter((s) => !mine.has(s.n)), ...nums.map((k) => ({ n: k, at: had.get(k)?.at ?? now, price, ...(who ? { who } : {}), ...(id ? { credit: id } : {}) }))]
+  };
+  const others = new Set(nums.map((k) => had.get(k)?.credit).filter((x): x is string => !!x && x !== whole?.id));
+  const bill = rebill(book().credit, others, after, b);
+  const entry: CreditEntry | null = id ? { ...(whole ?? { id, kind: "customer", type: "given", date: istDate(now), addedAt: new Date(now).toISOString() }), party: who || (whole?.party ?? ""), amount, settled, note: noteOf(b, nums, tickets) } : null;
+  const each = (f: (k: number) => string) => [...new Set(nums.map(f))].join(", ");
+  const edits = write(b.id, `${b.series} ${rangeText(nums)} · ${drawOf(b)}`, [
+    ["Customer", each((k) => had.get(k)?.who ?? "Unknown customer"), who || "Unknown customer"],
+    ["Price per ticket", each((k) => formatRupees(had.get(k)?.price ?? b.sellPrice)), formatRupees(price)],
+    ["Payment", each((k) => (wasDue(entryOf(k)) ? "On credit" : "Paid")), credit && settled < amount ? "On credit" : "Paid"],
+    ...(whole ? [[PAID, formatRupees(whole.settled ?? 0), formatRupees(settled)] as Pair] : []), ...bill.pairs
+  ], whole ? { kind: "customer", party: who || whole.party, amount: round2(settled - (whole.settled ?? 0)) } : undefined);
+  return draft(op, edits, (s) => ({ ...s, credit: !entry ? bill.credit : whole ? bill.credit.map((e) => (e.id === whole.id ? entry : e)) : [entry, ...bill.credit] }), () => setBatch(after));
+}
+
+const firstText = (f: Bundle["first"] | null) => (!f ? "Not answered" : !f.held ? "Not held" : f.returned ? "Held, returned" : f.unsold ? "Held, not sold" : "Held, sold");
+const tierText = (key: string) => { const [num = "", tier] = key.split("|"); return `${num}, ${PRIZES.find((p) => p.id === (tier as TierId))?.label ?? "prize"}`; };
+
+function collect(op: Extract<Op, { kind: "collect" }>): Draft {
+  const by = new Map<string, Bundle>();
+  const edits: Edit[] = [];
+  for (const { bundle, key } of op.items) {
+    const b = by.get(bundle) ?? bundleOf(bundle);
+    if (!b) continue;
+    const [paid, back, got] = [b.cashed?.[key] ?? 0, b.cashBack?.[key] ?? 0, !!b.collected?.includes(key)];
+    const text = (yes: boolean, of: number) => (!yes ? "Not collected" : of < paid ? "Partly collected" : "Collected");
+    edits.push(...changeOf(b, [[`${tierText(key)} money`, text(got, back), text(op.yes, paid)]]));
+    const cashBack = withCount(b.cashBack, key, op.yes ? paid : 0);
+    by.set(bundle, { ...b, collected: [...(b.collected ?? []).filter((k) => k !== key), ...(op.yes ? [key] : [])], cashBack });
+  }
+  return draft(op, edits, (s) => ({ ...s, bundles: s.bundles.map((b) => by.get(b.id) ?? b) }));
+}
+
+function cash(op: Extract<Op, { kind: "cash" }>, b: Bundle): Draft {
+  const [num = ""] = op.key.split("|");
+  const most = soldOf(b, num);
+  const now = Math.max(0, Math.min(op.tickets, most));
+  const text = (k: number) => (k ? `${k} of ${most} tickets` : "Not paid");
+  const cashed = withCount(b.cashed, op.key, now);
+  const cashBack = withCount(b.cashBack, op.key, Math.min(now, b.cashBack?.[op.key] ?? 0));
+  return ofBundle(op, changeOf(b, [[`${tierText(op.key)} paid to customer`, text(b.cashed?.[op.key] ?? 0), text(now)]]), { ...b, cashed, cashBack });
+}
+
+function pay(op: Extract<Op, { kind: "pay" }>): Draft | null {
+  const e = op.credit ? book().credit.find((x) => x.id === op.credit) : undefined;
+  if (e) {
+    const [was, now] = [e.settled ?? 0, Math.max(0, Math.min(op.amount, e.amount))];
+    const edits = write(e.id, `${e.party}${e.note ? ` · ${e.note}` : ""}`, [[PAID, formatRupees(was), formatRupees(now)]], { kind: e.kind, party: e.party, amount: round2(now - was) });
+    return draft(op, edits, (s) => ({ ...s, credit: s.credit.map((x) => (x.id === e.id ? { ...x, settled: now } : x)) }));
+  }
+  const b = op.bundle ? bundleOf(op.bundle) : undefined;
+  if (!b || b.paid !== "credit") return null;
+  const [was, now] = [b.paidSoFar ?? 0, Math.max(0, Math.min(op.amount, owedOn(b)))];
+  return ofBundle(op, write(b.id, bundleLabel(b), [[PAID, formatRupees(was), formatRupees(now)]], { kind: "supplier", party: b.supplier, amount: round2(now - was) }), { ...b, paidSoFar: now });
+}
+/** What stock on credit comes to once its returns are taken off. */
+export const owedOn = (b: Bundle) => Math.max(0, round2(ticketsIn(b) * b.buyPrice - refundOf(b)));
+
+/** Works a change out against the book as it is now. Nothing when the tickets are gone. */
+export function draftOf(op: Op): Draft | null {
+  if (op.kind === "collect") return collect(op);
+  if (op.kind === "pay") return pay(op);
+  const b = bundleOf(op.bundle);
+  if (!b) return null;
+  switch (op.kind) {
+    case "counts": return counts(op, b);
+    case "purchase": return purchase(op, b);
+    case "sale": return sale(op, b);
+    case "cash": return cash(op, b);
+    case "refund": return ofBundle(op, changeOf(b, [["Refund received", b.refundReceived ? "Yes" : "No", op.yes ? "Yes" : "No"]]), { ...b, refundReceived: op.yes });
+    case "first": {
+      const next = { ...b };
+      delete next.first;
+      return ofBundle(op, changeOf(b, [["1st prize series", firstText(b.first), firstText(op.first)]]), op.first ? { ...next, first: op.first } : next);
+    }
+  }
+}
+
+/* ---------------- What is still open, and what only the admin can change ---------------- */
+
+export const monthOf = (date: string) => date.slice(0, 7);
+/** Tickets, sales and purchases close at the end of their draw day; prizes at the end of the month of the draw. */
+export function isLocked(op: Op, now: number): boolean {
+  const today = istDate(now);
+  const dateOf = (id: string) => bundleOf(id)?.date ?? "";
+  const doneToday = (item: string, field: string) => book().history.some((e) => e.item === item && e.field === field && istDate(Date.parse(e.at)) === today);
+  switch (op.kind) {
+    case "counts": case "purchase": case "sale": return dateOf(op.bundle) < today;
+    case "first": case "cash": return monthOf(dateOf(op.bundle)) < monthOf(today);
+    case "collect": return op.items.some((x) => monthOf(dateOf(x.bundle)) < monthOf(today));
+    // Money still owed can always be paid. Once it is settled, a slip can be put right the same day.
+    case "pay": {
+      const e = book().credit.find((x) => x.id === op.credit);
+      const b = op.bundle ? bundleOf(op.bundle) : undefined;
+      const settled = e ? (e.settled ?? 0) >= e.amount : b ? (b.paidSoFar ?? 0) >= owedOn(b) : false;
+      return settled && !doneToday((e ?? b)?.id ?? "", PAID);
+    }
+    case "refund": return !!bundleOf(op.bundle)?.refundReceived && !doneToday(op.bundle, "Refund received");
+  }
+}
+
+export function askAdmin(d: Draft, why: string) {
+  const note = why.replace(/\s+/g, " ").trim().slice(0, 120);
+  shopLedgerStore().patch((s) => ({ ...s, requests: [{ id: `r${stamp()}`, at: new Date().toISOString(), op: d.op, edits: d.edits, status: "waiting", ...(note ? { why: note } : {}) }, ...s.requests] }));
+}
+export const takeBack = (id: string) => shopLedgerStore().patch((s) => ({ ...s, requests: s.requests.filter((r) => r.id !== id || r.status !== "waiting") }));
+/** The admin's answer. A yes makes the change against the book as it is now. */
+export function answerChange(id: string, ok: boolean, reason?: string) {
+  const r = book().requests.find((x) => x.id === id && x.status === "waiting");
+  if (!r) return;
+  const d = ok ? draftOf(r.op) : null;
+  const done = !!d?.edits.length;
+  if (done) d.apply(true);
+  const why = ok && !done ? "There was nothing left to change" : reason;
+  shopLedgerStore().patch((s) => ({ ...s, requests: s.requests.map((x) => (x.id === id ? { ...x, status: done ? "approved" : "declined", answeredAt: new Date().toISOString(), ...(why ? { reason: why } : {}) } : x)) }));
 }

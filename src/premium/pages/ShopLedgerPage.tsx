@@ -35,7 +35,7 @@ const DESKS: Record<string, { label: string; tool?: boolean; Icon: ComponentType
   edits: { label: "Edits", tool: true, Icon: () => <IconHistory strokeWidth={1.5} />, Desk: EditsDesk }
 };
 
-/** The shop's book: an overview and a desk for each part of the trade. The last stop: it is written by the seller desk, Tickets and Prizes, and here it is only read or, after a warning, corrected. */
+/** The shop's book: an overview and a desk for each part of the trade. The last stop: it is written by the seller desk, Tickets, Today, Prizes and Credit, and here it is only read. A locked day is changed by asking the admin. */
 export function ShopLedgerPage() {
   const { desk } = useParams();
   const now = useNow(60_000).getTime();
@@ -77,13 +77,15 @@ export function ShopLedgerPage() {
     }
   }
   function clearSample() {
-    shopLedgerStore().replaceSample(SHOP_SAMPLE_PREFIX, { bundles: [], credit: [], history: [], sellerPrizes: {} });
+    shopLedgerStore().replaceSample(SHOP_SAMPLE_PREFIX, { bundles: [], credit: [], history: [], requests: [] });
     setSampleStock([]);
     setNote("The demo month is gone. Your own tickets are still here.");
   }
 
   const hasSample = bundles.some((b) => b.id.startsWith(SHOP_SAMPLE_PREFIX));
   const noPrice = bundles.filter((b) => !b.buyPrice);
+  const openPrice = noPrice.some((b) => b.date >= today);
+  const priceText = `${noPrice.length} ${noPrice.length === 1 ? "bundle has" : "bundles have"} no buying price yet, so your profit looks too high.`;
   const empty = !bundles.length && !credit.length;
 
   const said = note ? <p className="bank-warn" role="status">{note}</p> : null;
@@ -108,7 +110,7 @@ export function ShopLedgerPage() {
                 <h2 id="sl-start">Your ledger writes itself</h2>
                 {said}
                 <ol>
-                  {[["Add tickets at your desk", "Photograph the receipt. The total is checked against the paper there."], ["Sell and return on Tickets", "Mark numbers sold, with a name if you like, and those you gave back."], ["Collect on Prizes", "Winning tickets are found for you after each draw."], ["Read it here", "Everything is added up. Nothing is typed in, and a correction asks you twice."]].map(([a, b], i) => (
+                  {[["Add tickets at your desk", "Photograph the receipt. The total is checked against the paper there."], ["Sell and return on Tickets", "Mark numbers sold, with a name if you like, and those you gave back."], ["Check the day, then collect", "After each draw, look over today's summary. Prizes and Credit keep what is still to come."], ["Read it here", "Everything is added up and locked at the end of each day. After that, only the admin can change it."]].map(([a, b], i) => (
                     <li key={a}><span className="bank-ring" aria-hidden="true">{i + 1}</span><div><h3>{a}</h3><p>{b}</p></div></li>
                   ))}
                 </ol>
@@ -120,7 +122,7 @@ export function ShopLedgerPage() {
                 asks={<>
                   {said}
                   {rows.filter((r) => r.firstToConfirm).map((r) => <Link key={r.bundle.id} className="bank-ask" to="/premium/prizes" data-testid="sl-confirm">{askText(r)} <b>Answer</b></Link>)}
-                  {noPrice.length ? <button type="button" className="bank-ask" onClick={() => setOpen(noPrice[0]?.id ?? null)} data-testid="sl-price">{noPrice.length} {noPrice.length === 1 ? "bundle has" : "bundles have"} no buying price yet, so your profit looks too high. <b>Add the price</b></button> : null}
+                  {openPrice ? <Link className="bank-ask" to="/premium/today" data-testid="sl-price">{priceText} <b>Add the price</b></Link> : noPrice.length ? <button type="button" className="bank-ask" onClick={() => setOpen(noPrice[0]?.id ?? null)} data-testid="sl-price">{priceText} <b>Ask the admin to add it</b></button> : null}
                 </>}
                 foot={mode === "mock" ? (
                   <div className="bank-do__more">
@@ -135,7 +137,7 @@ export function ShopLedgerPage() {
         <p className="sl-keep">Kept on this phone only. Tickets are deleted 90 days after their draw. Edit history stays.</p>
         <DemoNotice />
         {openRow ? <BundleSheet r={openRow} now={now} ledger={ledger} onClose={() => setOpen(null)} /> : null}
-        {openSale ? <SaleSheet key={openSale.key} l={openSale} ledger={ledger} onClose={() => setSale(null)} /> : null}
+        {openSale ? <SaleSheet key={openSale.key} l={openSale} now={now} ledger={ledger} onClose={() => setSale(null)} /> : null}
       </div>
     </Guard>
   );

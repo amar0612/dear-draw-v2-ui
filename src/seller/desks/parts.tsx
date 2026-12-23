@@ -100,10 +100,10 @@ export function Statement({ t }: { t: ShopTotals }) {
 export function Trail({ edits, label }: { edits: Edit[]; label?: boolean }) {
   return (
     <ol className="bank-trail">
-      {edits.map((e) => (
+      {edits.map((e, i) => (
         <li key={e.id} data-testid="edit">
-          <small>{whenText(e.at)}</small>
-          {label ? <b>{e.label}</b> : null}
+          <small>{whenText(e.at)}{e.admin ? " · approved by the admin" : ""}</small>
+          {label && edits[i - 1]?.label !== e.label ? <b>{e.label}</b> : null}
           <p>{e.field}: <s>{e.from}</s> <span aria-hidden="true">→</span><span className="visually-hidden">changed to</span> <strong>{e.to}</strong></p>
         </li>
       ))}

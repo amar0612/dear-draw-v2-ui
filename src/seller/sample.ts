@@ -2,7 +2,7 @@ import type { Result } from "../api/types";
 import { formatRupees, round2 } from "../ledger/domain";
 import { addDays, drawInstant, istDate, SLOTS } from "../premium/draws";
 import type { DrawSlot, Sale, StockBatch } from "../premium/receipt";
-import { bundleWins, claimKey, drawIdOfBundle, numbersIn, pad5, refundOf, ticketsIn, type Bundle, type CreditEntry, type Edit, type SellerPrizes } from "./domain";
+import { bundleWins, claimKey, drawIdOfBundle, numbersIn, pad5, refundOf, ticketsIn, type Bundle, type CreditEntry, type Edit } from "./domain";
 import { bundleLabel, PAID } from "./edits";
 import type { ShopLedger } from "./store";
 
@@ -15,8 +15,6 @@ import type { ShopLedger } from "./store";
 export const SHOP_SAMPLE_PREFIX = "sample-shop-";
 export const DEMO_DAYS = 30;
 const AGENCIES = [{ name: "Sample: Agency One", buy: 6.62, paid: "credit" }, { name: "Sample: Agency Two", buy: 6.5, paid: "now" }] as const;
-/** For the demo only: amounts as printed on some 2023 result sheets. The real ones differ by scheme, so a shop sets its own. */
-export const DEMO_SELLER_PRIZES: SellerPrizes = { first: 500_000, second: 500, third: 50, fourth: 20, fifth: 10 };
 const REGULARS = [
   { who: "Ravi (sample)", price: 7, credit: true }, { who: "Mina (sample)", price: 8, credit: false }, { who: "Tea stall (sample)", price: 7.5, credit: true },
   { who: "Bapi (sample)", price: 7.5, credit: false }, { who: "Hawker group (sample)", price: 6.9, credit: true }
@@ -107,7 +105,10 @@ export function demoMonth(results: Result[], now: number, seed = 11): DemoMonth 
         b.collected = [];
         for (const w of bundleWins(b, r).wins) for (const [part, count] of [["sold", w.sold], ["kept", w.unsold]] as const) {
           if (!count || k % 7 === 3) continue;
-          b.collected.push(claimKey(w.number, w.tierId, part));
+          const key = claimKey(w.number, w.tierId, part);
+          b.collected.push(key);
+          // Every other buyer took the prize money from the shop, and the agency paid it back.
+          if (part === "sold" && k % 2) { b.cashed = { ...b.cashed, [key]: count }; b.cashBack = { ...b.cashBack, [key]: count }; }
           log({ at: iso(at + 40 * 3600e3), item: id, label: bundleLabel(b), field: `${w.number}, ${w.tierLabel} money`, from: "Not collected", to: "Collected" });
         }
       }
@@ -139,5 +140,5 @@ export function demoMonth(results: Result[], now: number, seed = 11): DemoMonth 
       }
     }
   }
-  return { bundles, credit: credit.reverse(), batches, history: history.reverse(), sellerPrizes: DEMO_SELLER_PRIZES };
+  return { bundles, credit: credit.reverse(), batches, history: history.reverse(), requests: [] };
 }

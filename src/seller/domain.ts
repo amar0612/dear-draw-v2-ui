@@ -1,8 +1,8 @@
 import type { Result } from "../api/types";
 import { makeDrawId } from "../domain/drawId";
-import { PRIZES, round2, type TierId } from "../ledger/domain";
+import { FIRST_PRIZE_TAX, PRIZES, round2, type TierId } from "../ledger/domain";
 import { addDays } from "../domain/time";
-import type { DrawSlot } from "../premium/receipt";
+import type { DrawSlot, StockBatch } from "../premium/receipt";
 
 /**
  * Shop ledger: what a seller received, what was left unsold at draw time,
@@ -56,10 +56,14 @@ export interface Bundle {
   paidSoFar?: number;
   /** Prizes the shop has received, by `claimKey`. */
   collected?: string[];
+  /** Winning tickets whose prize the shop paid to the customer itself, by `claimKey`. The agency owes that money back. */
+  cashed?: Record<string, number>;
+  /** How many of those the agency has paid back. */
+  cashBack?: Record<string, number>;
+  /** Stock on credit: the day to be reminded of it again (YYYY-MM-DD). */
+  remindAt?: string;
 }
 
-/** The seller's own prize for one winning ticket, by tier, in rupees. A tier without a rate is not known yet. */
-export type SellerPrizes = Partial<Record<TierId, number>>;
 /** One change made in the ledger. These are only ever added, never changed or deleted. */
 export interface Edit {
   id: string;
@@ -70,8 +74,26 @@ export interface Edit {
   field: string;
   from: string;
   to: string;
+  /** Made after the day was locked, with the admin's approval. */
+  admin?: true;
   /** Money that changed hands with this edit. */
   paid?: { kind: PartyKind; party: string; amount: number };
+}
+/** The ledger bundle for the same tickets, whether brought in from the desk or read from a receipt. */
+export const ledgerTwin = (b: StockBatch, bundles: Bundle[]) =>
+  bundles.find((x) => x.deskId === b.id) ??
+  bundles.find((x) => !x.deskId && x.date === b.drawDate && x.slot === b.slot && x.series === b.series && x.from === b.from && x.to === b.to);
+/** 12101–12105, 12107 */
+export function rangeText(nums: number[]): string {
+  const s = [...nums].sort((a, b) => a - b);
+  const out: string[] = [];
+  for (let i = 0; i < s.length; ) {
+    let j = i;
+    while (s[j + 1] === (s[j] ?? 0) + 1) j++;
+    out.push(i === j ? pad5(s[i] ?? 0) : `${pad5(s[i] ?? 0)}–${pad5(s[j] ?? 0)}`);
+    i = j + 1;
+  }
+  return out.join(", ");
 }
 export const claimKey = (number: string, tier: TierId, part: "sold" | "kept") => `${number}|${tier}|${part}`;
 /** Numbers given back on the Tickets page, as ticket counts. */
@@ -87,6 +109,13 @@ export const refundPriceOf = (b: Pick<Bundle, "refundPrice" | "buyPrice">) => b.
 /** Refund owed for returned tickets. */
 export const refundOf = (b: Pick<Bundle, "returned" | "refundPrice" | "buyPrice">) => round2(returnedCount(b) * refundPriceOf(b));
 export const isExpiredBundle = (b: Pick<Bundle, "date">, today: string) => addDays(b.date, SELLER_KEEP_DAYS) <= today;
+
+/** What one winning ticket brings the shop as the seller. */
+export const sellerPrize = (id: TierId) => prize(id).seller;
+/** A ticket prize as it is paid out: the 1st prize comes after tax. */
+export const afterTax = (id: TierId, amount: number) => (id === "first" ? round2(amount * (1 - FIRST_PRIZE_TAX)) : amount);
+/** Tickets of one number that were sold: neither returned nor kept. */
+export const soldOf = (b: Pick<Bundle, "perNumber" | "returned" | "unsold">, num: string) => Math.max(0, b.perNumber - (b.returned?.[num] ?? 0) - (b.unsold[num] ?? 0));
 
 const prize = (id: TierId) => PRIZES.find((p) => p.id === id) ?? PRIZES[0];
 
@@ -182,7 +211,7 @@ export function bundleWins(b: Pick<Bundle, "from" | "to" | "perNumber" | "unsold
 }
 
 /** `prices`: rupees per ticket for numbers sold at their own price; the rest went at the bundle's selling price. */
-export function bundleOutcome(b: Bundle, r: Result | undefined, prices?: Map<string, number>, rates: SellerPrizes = {}): BundleOutcome {
+export function bundleOutcome(b: Bundle, r: Result | undefined, prices?: Map<string, number>): BundleOutcome {
   const tickets = ticketsIn(b);
   const returned = Math.min(returnedCount(b), tickets);
   const unsold = Math.min(unsoldCount(b), tickets - returned);
@@ -193,15 +222,15 @@ export function bundleOutcome(b: Bundle, r: Result | undefined, prices?: Map<str
   for (const [num, price] of prices ?? []) extra += Math.max(0, b.perNumber - (b.returned?.[num] ?? 0) - (b.unsold[num] ?? 0)) * (price - b.sellPrice);
   const sales = round2(sold * b.sellPrice + extra);
   const { wins, firstToConfirm } = r ? bundleWins(b, r) : { wins: [], firstToConfirm: null };
-  const unsoldPrizes = wins.reduce((s, w) => s + w.unsold * w.each, 0);
+  const unsoldPrizes = wins.reduce((s, w) => s + w.unsold * afterTax(w.tierId, w.each), 0);
   // A kept-unsold ticket that wins earns its prize minus the price paid for it; one that doesn't is a loss.
   const unsoldWinners = Math.min(unsold, wins.reduce((s, w) => s + w.unsold, 0));
   const unsoldWinNet = round2(unsoldPrizes - unsoldWinners * b.buyPrice);
   const unsoldLosers = unsold - unsoldWinners;
   const unsoldLoss = round2(unsoldLosers * b.buyPrice);
   const soldPrizes = wins.reduce((s, w) => s + w.sold * w.each, 0);
-  const sellerSold = round2(wins.reduce((s, w) => s + w.sold * (rates[w.tierId] ?? 0), 0));
-  const sellerKept = round2(wins.reduce((s, w) => s + w.unsold * (rates[w.tierId] ?? 0), 0));
+  const sellerSold = round2(wins.reduce((s, w) => s + w.sold * sellerPrize(w.tierId), 0));
+  const sellerKept = round2(wins.reduce((s, w) => s + w.unsold * sellerPrize(w.tierId), 0));
   return {
     bundle: b, tickets, returned, unsold, sold, cost, refund, sales, unsoldPrizes, unsoldWinners, unsoldWinNet, unsoldLosers, unsoldLoss, soldPrizes, sellerSold, sellerKept,
     // Kept-unsold tickets are a loss (cost, no sale); returned ones are refunded.
@@ -321,6 +350,8 @@ export interface CreditEntry {
   addedAt: string;
   /** How much of an amount on credit has been paid back. */
   settled?: number;
+  /** The day to be reminded of it again (YYYY-MM-DD). */
+  remindAt?: string;
 }
 
 export interface PartyBalance {

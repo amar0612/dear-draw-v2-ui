@@ -3,7 +3,7 @@ import { formatRupees, round2 } from "../ledger/domain";
 import { drawInstant, istDate } from "../premium/draws";
 import type { StockBatch } from "../premium/receipt";
 import { boughtLines, prizeLines, soldLines, unsoldLines, type PrizeLine } from "./book";
-import { shopTotals, type BundleOutcome, type SellerPrizes, type ShopTotals } from "./domain";
+import { shopTotals, type BundleOutcome, type ShopTotals } from "./domain";
 import { drawOf, rangeOf } from "./edits";
 import type { ShopLedger } from "./store";
 
@@ -39,7 +39,7 @@ const shortDraw = (b: Parameters<typeof drawOf>[0]) => drawOf(b).replace("Dear "
 const num = (n: number) => n.toLocaleString("en-IN");
 const sum = <T,>(xs: T[], f: (x: T) => number) => round2(xs.reduce((s, x) => s + f(x), 0));
 
-export function reportTables(which: Report[], d: { rows: BundleOutcome[]; ledger: ShopLedger; batches: StockBatch[]; rates: SellerPrizes; first: string; last: string; now: number }): Table[] {
+export function reportTables(which: Report[], d: { rows: BundleOutcome[]; ledger: ShopLedger; batches: StockBatch[]; first: string; last: string; now: number }): Table[] {
   const { first, last, now } = d;
   const rows = d.rows.filter((r) => r.bundle.date >= first && r.bundle.date <= last);
   const bundles = rows.map((r) => r.bundle);
@@ -63,10 +63,10 @@ export function reportTables(which: Report[], d: { rows: BundleOutcome[]; ledger
         total: ["Total", "", "", num(sum([...back, ...kept], (x) => x.tickets)), "", rs(sum(back, (x) => x.amount)), rs(sum(kept, (x) => x.amount))] };
     },
     prizes: () => {
-      const l = prizeLines(rows, sold, d.rates);
-      return { title: "Prize money", head: ["Number", "Draw", "Prize", "Ticket was", "Count", "Ticket prize", "Seller prize", "Yours", "Status"], widths: [9, 15, 12, 17, 7, 12, 12, 12, 12], right: [4, 5, 6, 7],
-        rows: l.map((p) => [p.number, shortDraw(p.bundle), p.tierLabel, p.part === "sold" ? `Sold to ${p.sale?.who ?? "unknown"}` : p.part === "kept" ? "Kept unsold" : "Returned", num(p.tickets), p.part === "kept" ? rs(p.prize) : "–", p.seller === null ? "Not set" : rs(p.seller), rs(p.total), prizeState(p)]),
-        total: ["Total", "", "", "", num(sum(l, (p) => p.tickets)), rs(sum(l, (p) => p.prize)), rs(sum(l, (p) => p.seller ?? 0)), rs(sum(l, (p) => p.total)), ""] };
+      const l = prizeLines(rows, sold);
+      return { title: "Prize money", head: ["Number", "Draw", "Prize", "Ticket was", "Count", "Ticket prize", "Seller prize", "Paid to customer", "Agency pays", "Status"], widths: [9, 13, 11, 16, 7, 11, 11, 11, 12, 11], right: [4, 5, 6, 7, 8],
+        rows: l.map((p) => [p.number, shortDraw(p.bundle), p.tierLabel, p.part === "sold" ? `Sold to ${p.sale?.who ?? "unknown"}` : p.part === "kept" ? "Kept unsold" : "Returned", num(p.tickets), p.part === "kept" ? rs(p.prize) : "–", rs(p.seller), p.cash ? rs(p.cash) : "–", rs(p.claim), prizeState(p)]),
+        total: ["Total", "", "", "", num(sum(l, (p) => p.tickets)), rs(sum(l, (p) => p.prize)), rs(sum(l, (p) => p.seller)), rs(sum(l, (p) => p.cash)), rs(sum(l, (p) => p.claim)), ""] };
     },
     profit: () => {
       const l = profitRows(rows.filter((r) => drawInstant(r.bundle.date, r.bundle.slot) <= now), "draw");

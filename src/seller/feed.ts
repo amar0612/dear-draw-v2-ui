@@ -1,8 +1,7 @@
 import { formatRupees, round2 } from "../ledger/domain";
 import type { StockBatch } from "../premium/receipt";
-import { ledgerTwin } from "./settle";
 import { drawInstant } from "../premium/draws";
-import { returnedCount, refundOf, ticketsIn, type Bundle, type BundleOutcome, type CreditEntry, type Edit } from "./domain";
+import { ledgerTwin, returnedCount, refundOf, ticketsIn, type Bundle, type BundleOutcome, type CreditEntry, type Edit } from "./domain";
 
 export type FeedKind = "win" | "sale" | "credit" | "paid" | "return" | "stock" | "loss" | "close";
 export interface FeedItem { id: string; at: number; kind: FeedKind; text: string; amount: string; bundle?: string }

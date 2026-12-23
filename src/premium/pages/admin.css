@@ -19,6 +19,14 @@
 .adm__checks li[data-ok] { font-weight: 400; color: #174d32; }
 .adm__checks svg { width: 22px; height: 22px; }
 .adm__checks b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #b3261c; color: #fff; }
+.adm__card h3 { font-size: 1.125rem; text-align: center; text-wrap: balance; }
+.adm__diff { display: grid; margin: 0; padding: 4px var(--s-3); border-radius: 14px; background: #fffdf6; list-style: none; }
+.adm__diff li { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: 2px 6px; padding: 10px 0; border-top: 1px solid #e3d2a8; overflow-wrap: anywhere; }
+.adm__diff li:first-child { border-top: 0; }
+.adm__diff b { grid-column: 1 / -1; font-size: var(--fs-sm); font-weight: 500; color: #55401c; }
+.adm__diff i { font-style: normal; text-align: center; }
+.adm__diff s { color: #6b5228; }
+.adm__said { margin: 0; text-align: center; color: #4a3410; overflow-wrap: anywhere; }
 .adm__do { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
 .adm__do .btn { min-height: 52px; }
 .paper .btn.adm__yes { border-color: #0f5233; background: linear-gradient(180deg, #1f8f57, #17663f); color: #fff; }

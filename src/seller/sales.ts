@@ -4,8 +4,7 @@ import type { StockBatch } from "../premium/receipt";
 import { heldIn, markLeft, recordSales, returnedIn } from "../premium/stock";
 import { premiumStore } from "../premium/store";
 import { shopLedgerStore } from "./store";
-import { ledgerTwin } from "./settle";
-import { pad5, type Bundle } from "./domain";
+import { ledgerTwin, pad5, rangeText, type Bundle } from "./domain";
 
 export const UNKNOWN = "Unknown customer";
 export interface SaleInput { who: string; price: number; credit: boolean }
@@ -13,18 +12,6 @@ export interface SaleInput { who: string; price: number; credit: boolean }
 const batchNow = (id: string) => premiumStore().get().seller.batches.find((b) => b.id === id);
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 40);
 
-/** 12101–12105, 12107 */
-export function rangeText(nums: number[]): string {
-  const s = [...nums].sort((a, b) => a - b);
-  const out: string[] = [];
-  for (let i = 0; i < s.length; ) {
-    let j = i;
-    while (s[j + 1] === (s[j] ?? 0) + 1) j++;
-    out.push(i === j ? pad5(s[i] ?? 0) : `${pad5(s[i] ?? 0)}–${pad5(s[j] ?? 0)}`);
-    i = j + 1;
-  }
-  return out.join(", ");
-}
 const noteFor = (b: StockBatch, nums: number[]) => `${b.series} ${rangeText(nums)}, ${nums.length * b.perNumber} ${nums.length * b.perNumber === 1 ? "ticket" : "tickets"}`;
 
 /** Numbers in a row that can still be sold. Those on hold are promised to someone and those returned are gone, so both are left alone. */

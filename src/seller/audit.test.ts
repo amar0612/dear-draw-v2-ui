@@ -27,8 +27,8 @@ function prizeFor(num: string, r: Result): number {
   return 0;
 }
 
-/** What the demo seller gets for one winning ticket. The consolation amount is not set in the demo. */
-const MINE: Record<number, number> = { 1_000: 0, 10_000: 500, 500: 50, 250: 20, 120: 10 };
+/** What the seller gets for one winning ticket, from the owner's table. */
+const MINE: Record<number, number> = { 1_000: 500, 10_000: 500, 500: 50, 250: 20, 120: 10 };
 
 function ticketByTicket(bundles: Bundle[], batches: StockBatch[], results: Map<string, Result>) {
   const t = { tickets: 0, sold: 0, returned: 0, kept: 0, spent: 0, taken: 0, back: 0, mine: 0, buyers: 0, seller: 0 };
@@ -61,7 +61,7 @@ describe("a month in the demo shop", () => {
   });
   const outcomes = () => {
     const prices = salePrices(demo.batches, demo.bundles);
-    return demo.bundles.map((b) => bundleOutcome(b, results.get(drawIdOfBundle(b)), prices.get(b.id), demo.sellerPrizes));
+    return demo.bundles.map((b) => bundleOutcome(b, results.get(drawIdOfBundle(b)), prices.get(b.id)));
   };
 
   it("covers every case the ledger has a rule for", () => {
@@ -104,7 +104,7 @@ describe("a month in the demo shop", () => {
     expect(add(customers(sold))).toEqual([t.sold, paise(t.sales)]);
     expect(add(unsoldLines(bundles, "returned", NOW))).toEqual([t.returned, paise(t.refund)]);
     expect(add(unsoldLines(bundles, "kept", NOW))[0]).toBe(t.unsold);
-    const prizes = prizeLines(rows, sold, demo.sellerPrizes);
+    const prizes = prizeLines(rows, sold);
     const of = (part: string) => prizes.filter((p) => p.part === part);
     expect(paise(of("sold").reduce((n, p) => n + p.total, 0))).toBe(paise(t.sellerSold));
     expect(paise(of("kept").reduce((n, p) => n + p.total, 0))).toBe(paise(t.unsoldPrizes + t.sellerKept));
@@ -124,7 +124,7 @@ describe("a month in the demo shop", () => {
   it("exports the same totals, as numbers a spreadsheet can add", () => {
     const rows = outcomes();
     const t = shopTotals(rows.filter((r) => drawInstant(r.bundle.date, r.bundle.slot) <= NOW));
-    const tables = reportTables(REPORTS.map((x) => x.id), { rows, ledger: demo, batches: demo.batches, rates: demo.sellerPrizes, first: "2026-11-01", last: "2026-12-31", now: NOW });
+    const tables = reportTables(REPORTS.map((x) => x.id), { rows, ledger: demo, batches: demo.batches, first: "2026-11-01", last: "2026-12-31", now: NOW });
     expect(tables).toHaveLength(6);
     for (const x of tables) for (const row of [...x.rows, ...(x.total ? [x.total] : [])]) expect([x.title, row.length, x.widths.length]).toEqual([x.title, x.head.length, x.head.length]);
     const csv = tablesCsv(tables);

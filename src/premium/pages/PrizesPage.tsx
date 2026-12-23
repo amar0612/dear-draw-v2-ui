@@ -1,38 +1,75 @@
 import { useState } from "react";
-import { Link } from "react-router";
-import { IconCheck } from "../../components/icons";
+import { Link, useSearchParams } from "react-router";
+import { IconLock } from "../../components/icons";
+import { formatDrawDate, isCalendarDate } from "../../domain/time";
 import { useNow } from "../../hooks/useNow";
 import { formatRupees, round2 } from "../../ledger/domain";
-import { plural, prizeLines, type PrizeLine } from "../../seller/book";
+import { prizeKey, prizeLines, type PrizeLine } from "../../seller/book";
 import { Guard } from "../../seller/desks/Guard";
-import { PrizesSheet } from "../../seller/desks/sheets";
-import { askText, drawOf, editCollected, editFirst } from "../../seller/edits";
+import { DayGazette, PrizeChart, PrizeMonth, WinCard } from "../../seller/desks/PrizeDay";
+import { useGuard } from "../../seller/desks/view";
+import { askText, monthOf } from "../../seller/edits";
+import type { BundleOutcome } from "../../seller/domain";
 import { useBook } from "../../seller/useBook";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
-import type { DrawSlot } from "../receipt";
+import { addDays, drawInstant, istDate } from "../draws";
 import "../desk/paper.css";
 import "../desk/prizes.css";
 import "../../seller/shop-ledger.css";
 import "../../seller/bank.css";
 
-const TONE: Record<DrawSlot, string> = { "1pm": "sun", "6pm": "dusk", "8pm": "night" };
 const PAGE = 20;
-const sum = (xs: PrizeLine[]) => round2(xs.reduce((s, p) => s + p.total, 0));
+/** Tickets are kept in the ledger this long, so there is nothing of the shop's to show before it. */
+const DAYS_KEPT = 90;
+type Show = "day" | "due" | "in";
 
-/** Every winning ticket of the shop, found by itself after each draw. What is collected here is written in the ledger. */
+function FirstAsk({ r }: { r: BundleOutcome }) {
+  const guard = useGuard();
+  const say = (held: boolean, unsold = false, returned = false) => guard({ kind: "first", bundle: r.bundle.id, first: { held, unsold, ...(returned ? { returned } : {}) } });
+  return (
+    <section className="paper wins__ask" data-testid="wins-ask">
+      <h2>{askText(r)}</h2>
+      <p>Look at the series on the ticket itself, then answer.</p>
+      <div>
+        <button type="button" className="btn btn--primary" onClick={() => say(true)}>Yes, sold it</button>
+        <button type="button" className="btn" onClick={() => say(true, true)}>Yes, kept it</button>
+        <button type="button" className="btn" onClick={() => say(true, false, true)}>Yes, returned it</button>
+        <button type="button" className="btn" onClick={() => say(false)}>No</button>
+      </div>
+    </section>
+  );
+}
+
+function GotAll({ xs }: { xs: PrizeLine[] }) {
+  const guard = useGuard();
+  if (xs.length < 2) return null;
+  return <button type="button" className="btn btn--primary wins__all" onClick={() => guard({ kind: "collect", yes: true, items: xs.map((p) => ({ bundle: p.bundle.id, key: prizeKey(p) })) })}>I got all of it, {formatRupees(round2(xs.reduce((s, p) => s + p.due, 0)))}</button>;
+}
+
+/** Every day's winning numbers, what the shop's own tickets won, and what the agency still has to pay. */
 export function PrizesPage() {
   const now = useNow(60_000).getTime();
-  const { ledger, rows, sold, loading, error } = useBook(now);
-  const [show, setShow] = useState<"due" | "in">("due");
+  const today = istDate(now);
+  const { rows, sold, loading, error } = useBook(now);
+  const [params, setParams] = useSearchParams();
   const [more, setMore] = useState(1);
-  const [rates, setRates] = useState(false);
-  const all = prizeLines(rows, sold, ledger.sellerPrizes).filter((p) => p.part !== "returned");
-  const due = all.filter((p) => !p.collected);
-  const got = all.filter((p) => p.collected);
-  const list = show === "due" ? due : got;
+  const first = addDays(today, -DAYS_KEPT);
+  const latest = drawInstant(today, "1pm") <= now ? today : addDays(today, -1);
+  const wanted = params.get("day") ?? "";
+  const day = isCalendarDate(wanted) && wanted <= today && wanted >= first ? wanted : latest;
+  const asked = params.get("show");
+  const show: Show = asked === "due" || asked === "in" ? asked : "day";
+  const go = (next: { day?: string; show?: Show }) => { setMore(1); setParams({ day: next.day ?? day, ...((next.show ?? show) === "day" ? {} : { show: next.show ?? show }) }, { replace: true, preventScrollReset: true }); };
+
+  const all = prizeLines(rows, sold).filter((p) => p.part !== "returned");
+  const due = all.filter((p) => p.due > 0);
+  const got = all.filter((p) => !p.due);
+  const sum = (f: (p: PrizeLine) => number) => formatRupees(round2(all.reduce((s, p) => s + f(p), 0)));
+  const mine = all.filter((p) => p.bundle.date === day);
+  const list = show === "day" ? mine : show === "due" ? due : got;
+  const locked = monthOf(day) < monthOf(today);
   const asks = rows.filter((r) => r.firstToConfirm);
-  const unset = !Object.keys(ledger.sellerPrizes).length;
 
   return (
     <Guard>
@@ -48,52 +85,29 @@ export function PrizesPage() {
           </svg>
           <h1 id="wins-title">Your prizes</h1>
           <dl>
-            <div><dt>To collect</dt><dd data-testid="wins-due">{formatRupees(sum(due))}</dd></div>
-            <div><dt>Collected</dt><dd data-testid="wins-in">{formatRupees(sum(got))}</dd></div>
+            <div><dt>To collect</dt><dd data-testid="wins-due">{sum((p) => p.due)}</dd></div>
+            <div><dt>Collected</dt><dd data-testid="wins-in">{sum((p) => p.claim - p.due)}</dd></div>
           </dl>
         </section>
 
-        {asks.map((r) => (
-          <section key={r.bundle.id} className="paper wins__ask" data-testid="wins-ask">
-            <h2>{askText(r)}</h2>
-            <p>The number matches one of your bundles. Look at the series on the ticket.</p>
-            <div>
-              <button type="button" className="btn btn--primary" onClick={() => editFirst(r.bundle, { held: true, unsold: false }).apply()}>Yes, sold it</button>
-              <button type="button" className="btn" onClick={() => editFirst(r.bundle, { held: true, unsold: true }).apply()}>Yes, kept it</button>
-              <button type="button" className="btn" onClick={() => editFirst(r.bundle, { held: true, unsold: false, returned: true }).apply()}>Yes, returned it</button>
-              <button type="button" className="btn" onClick={() => editFirst(r.bundle, { held: false, unsold: false }).apply()}>No</button>
-            </div>
-          </section>
-        ))}
-
-        <section className="paper wins__rates">
-          <p>{unset ? "Set what the agency pays you when a ticket you sold wins." : ledger.samplePrizes ? "Seller prizes are sample amounts for now. Put in your own." : "Worked out with the seller prizes you set."}</p>
-          <button type="button" className="btn" onClick={() => setRates(true)} data-testid="open-rates">Seller prizes</button>
-        </section>
+        {asks.map((r) => <FirstAsk key={r.bundle.id} r={r} />)}
 
         <div className="wins__tabs" role="group" aria-label="Which prizes">
-          {([["due", "To collect", due.length], ["in", "Collected", got.length]] as const).map(([id, label, n]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => { setShow(id); setMore(1); }}>{label} <span>{n}</span></button>)}
+          {([["day", "By day", null], ["due", "To collect", due.length], ["in", "Collected", got.length]] as const).map(([id, label, n]) => <button key={id} type="button" aria-pressed={show === id} onClick={() => go({ show: id })}>{label}{n === null ? null : <span> {n}</span>}</button>)}
         </div>
+        {show === "day" ? <PrizeMonth day={day} today={today} first={first} prizes={all} onPick={(d) => go({ day: d })} /> : null}
+        {show === "day" ? <h2 className="wins__day">{formatDrawDate(day)}</h2> : null}
+        {show !== "day" ? null : locked ? <p className="wins__lock"><IconLock aria-hidden="true" /><span>This month is locked in your ledger. A change goes to the admin.</span></p> : null}
         {error ? <p className="field__error">Results could not be loaded. Trying again.</p> : null}
         {list.length ? (
-          <ul className="wins__list">
-            {list.slice(0, more * PAGE).map((p) => (
-              <li key={p.key} data-tone={TONE[p.bundle.slot]} data-testid="win">
-                <div className="wins__num"><small>{p.tierLabel}</small><b>{p.number}</b><small>{drawOf(p.bundle).replace("Dear ", "")}</small></div>
-                <div className="wins__money">
-                  <strong>{p.seller === null && p.part === "sold" ? "Not set" : formatRupees(p.total)}</strong>
-                  <p>{plural(p.tickets)}, {p.part === "sold" ? `sold to ${p.sale?.who ?? "unknown customer"}` : "kept by you"}</p>
-                  {p.part === "kept" ? <p>Ticket prize {formatRupees(p.prize)}{p.seller ? ` + seller prize ${formatRupees(p.seller)}` : ""}</p> : null}
-                </div>
-                {p.total > 0 ? <button type="button" aria-pressed={p.collected} aria-label={`${p.number} ${p.tierLabel} collected`} onClick={() => editCollected(p.bundle, p, p.part as "sold" | "kept", !p.collected).apply()}><i aria-hidden="true">{p.collected ? <IconCheck /> : null}</i>{p.collected ? "Collected" : "I got this money"}</button> : null}
-              </li>
-            ))}
-          </ul>
-        ) : <p className="wins__none">{loading ? "Checking results…" : show === "in" ? "Prize money you collect is listed here." : "No prize money waiting. Winning tickets show here by themselves after a draw."}</p>}
+          <ul className="wins__list">{list.slice(0, more * PAGE).map((p) => <WinCard key={p.key} p={p} />)}</ul>
+        ) : <p className="wins__none">{loading ? "Checking results…" : show === "in" ? "Prize money you collect is listed here." : show === "due" ? "No prize money waiting. Winning tickets show here by themselves after a draw." : rows.some((r) => r.bundle.date === day) ? "None of your numbers have won on this day." : "You had no tickets on this day."}</p>}
+        {show === "day" ? <GotAll xs={mine.filter((p) => p.due > 0)} /> : null}
         {list.length > more * PAGE ? <button type="button" className="btn wins__more" onClick={() => setMore(more + 1)}>Show {Math.min(PAGE, list.length - more * PAGE)} more</button> : null}
-        <p className="card__meta wins__foot">Matched by digits. Always check the ticket with the official result. Returned tickets have no prize for you. All of this goes into your <Link to="/premium/shop-ledger/prizes">ledger</Link>.</p>
+        {show === "day" ? <><h2 className="wins__day">All winning numbers</h2><DayGazette key={day} day={day} now={now} prizes={mine} /></> : null}
+        <PrizeChart />
+        <p className="card__meta wins__foot">Matched by digits. Always check the ticket with the official result. All of this goes into your <Link to="/premium/shop-ledger/prizes">ledger</Link>, and a month can be changed here until its last day.</p>
         <DemoNotice />
-        {rates ? <PrizesSheet ledger={ledger} onClose={() => setRates(false)} /> : null}
       </div>
     </Guard>
   );

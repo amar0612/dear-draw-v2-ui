@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { IconCheck, IconChevronDown, IconChevronLeft } from "../../components/icons";
+import { IconChevronDown, IconChevronLeft } from "../../components/icons";
 import { formatRupees, round2 } from "../../ledger/domain";
 import { addDays, drawInstant } from "../../premium/draws";
 import type { StockBatch } from "../../premium/receipt";
 import { agencies, boughtLines, customers, plural, plusMinus, prizeLines, unsoldLines, type PrizeLine, type SoldLine } from "../book";
 import { balances, SELLER_KEEP_DAYS, shopTotals, type BundleOutcome } from "../domain";
 import { downloadBlob, downloadText } from "../download";
-import { askText, drawOf, editCollected, rangeOf } from "../edits";
+import { askText, drawOf, rangeOf, takeBack } from "../edits";
 import { tablesPdf } from "../pdf";
 import { ProfitLine } from "../ProfitLine";
 import type { ShopLedger } from "../store";
 import { paidText, profitRows, REPORTS, reportTables, tablesCsv, type ProfitUnit, type Report } from "../tables";
 import { Chips, DeskHead, Figures, LineRow, None, PartyRow, PeriodBar, Statement, Tabs, Trail } from "./parts";
-import { toneOf, useGuard, type View } from "./view";
+import { toneOf, type View } from "./view";
 import { PartySheet } from "./sheets";
 
 export interface DeskProps {
@@ -102,49 +102,43 @@ export function SoldDesk({ v, now, today, inPeriod, sold, openBundle, openSale }
 }
 
 function PrizeRow({ p }: { p: PrizeLine }) {
-  const guard = useGuard();
-  const part = p.part;
   return (
     <li className="bank-win" data-testid="prize">
       <div>
         <b>{p.number} <span>{p.tierLabel}</span></b>
         <small>{drawOf(p.bundle)} · {plural(p.tickets)}</small>
-        {part === "sold" ? <small>Sold to {p.sale?.who ?? "unknown customer"} · {(p.sale?.due ?? 0) > 0 ? <em>on credit</em> : "paid"}</small> : part === "returned" ? <small>Returned before the draw</small> : (
-          <small>Ticket prize {formatRupees(p.prize)} + seller prize {p.seller === null ? "not set" : formatRupees(p.seller)}</small>
-        )}
+        {p.part === "sold" ? (
+          <><small>Sold to {p.sale?.who ?? "unknown customer"} · {(p.sale?.due ?? 0) > 0 ? <em>on credit</em> : "paid"}</small>
+            <small>Seller prize {formatRupees(p.seller)}{p.cash ? ` + ${formatRupees(p.cash)} you paid the customer` : ""}</small></>
+        ) : <small>{p.part === "returned" ? "Returned before the draw" : `Ticket prize ${formatRupees(p.prize)} + seller prize ${formatRupees(p.seller)}`}</small>}
       </div>
       <div className="bank-row__end">
-        <strong>{part === "returned" ? "No prize" : p.seller === null && part === "sold" ? "Not set" : formatRupees(p.total)}</strong>
-        {part !== "returned" && p.total > 0 ? (
-          <button type="button" aria-pressed={p.collected} onClick={() => guard(editCollected(p.bundle, p, part, !p.collected))} aria-label={`${p.number} ${p.tierLabel} collected`}>
-            <i aria-hidden="true">{p.collected ? <IconCheck /> : null}</i>{p.collected ? "Collected" : "Not yet"}
-          </button>
-        ) : null}
+        <strong>{p.part === "returned" ? "No prize" : formatRupees(p.claim)}</strong>
+        {p.part === "returned" ? null : <small data-due={!p.collected || undefined}>{p.collected ? "Collected" : p.due < p.claim ? `${formatRupees(p.due)} to come` : "Not collected"}</small>}
       </div>
     </li>
   );
 }
 
-export function PrizesDesk({ v, today, inPeriod, sold, ledger }: DeskProps) {
+export function PrizesDesk({ v, today, inPeriod, sold }: DeskProps) {
   const tab = v.tab === "unsold" ? "unsold" : "sold";
   const state = v.part ?? "all";
-  const all = prizeLines(inPeriod, sold, ledger.sellerPrizes).filter((p) => (tab === "sold") === (p.part === "sold"));
+  const all = prizeLines(inPeriod, sold).filter((p) => (tab === "sold") === (p.part === "sold"));
   const list = all.filter((p) => state === "all" || (p.part !== "returned" && p.collected === (state === "yes")));
   const ask = inPeriod.filter((r) => r.firstToConfirm);
-  const none = !Object.keys(ledger.sellerPrizes).length;
   return (
     <section className="bank" data-testid="desk-prizes">
       <DeskHead title="Prize money">Written by your Prizes page: what your winning tickets brought, and whether it came in.</DeskHead>
       <PeriodBar v={v} today={today} />
       <Tabs label="Which tickets" value={tab} items={[["sold", "On sold tickets"], ["unsold", "On unsold tickets"]]} onPick={(x) => v.set({ tab: x === "sold" ? null : x, part: null })} />
-      <Figures items={[{ label: "Collected", value: formatRupees(sum(all, (p) => (p.collected ? p.total : 0))), id: "prize-in" }, { label: "Not collected", value: formatRupees(sum(all, (p) => (p.collected ? 0 : p.total))), id: "prize-due" }]} />
+      <Figures items={[{ label: "Collected", value: formatRupees(sum(all, (p) => (p.claim - p.due))), id: "prize-in" }, { label: "Not collected", value: formatRupees(sum(all, (p) => (p.due))), id: "prize-due" }]} />
       <div className="bank-note">
-        <p>{none ? "Set what you get as the seller on your Prizes page, and it is added here." : ledger.samplePrizes ? "Seller prizes here are sample amounts. Check yours with your agency." : "Worked out with the seller prizes you set."}</p>
+        <p>What the agency owes you: your seller prize, and the prize money you paid customers yourself.</p>
         <Link className="btn" to="/premium/prizes">Open Prizes</Link>
       </div>
-{ask.map((r) => <Link key={r.bundle.id} className="bank-ask" to="/premium/prizes">{askText(r)} <b>Answer</b></Link>)}
+      {ask.map((r) => <Link key={r.bundle.id} className="bank-ask" to="/premium/prizes">{askText(r)} <b>Answer</b></Link>)}
       <Chips label="Collected or not" value={state} items={[["all", "All"], ["no", "Not collected"], ["yes", "Collected"]]} onPick={(x) => v.set({ part: x === "all" ? null : x })} />
-      <p className="bank__small">{tab === "sold" ? "The ticket prize is your buyer's. The seller prize is yours." : "Kept tickets bring you both prizes. Returned tickets bring you none."}</p>
+      <p className="bank__small">{tab === "sold" ? "The seller prize is yours. The ticket prize is your customer's, unless you paid it to them." : "Kept tickets bring you both prizes. Returned tickets bring you none."}</p>
       {list.length ? <ul className="sl-list">{list.map((p) => <PrizeRow key={p.key} p={p} />)}</ul> : <None>No winning tickets here for these dates.</None>}
     </section>
   );
@@ -193,6 +187,7 @@ export function DuesDesk({ v, ledger }: DeskProps) {
       {list.length ? (
         <ul className="sl-list">{list.map((p) => <li key={p.party}><PartyRow name={p.party} sub={`${formatRupees(p.given)} on credit · ${formatRupees(p.paid)} paid`} amount={Math.abs(p.balance)} due={0} dueText="" onOpen={() => v.set({ who: p.party }, true)} />{p.balance < 0 ? <p className="bank__small">This is due to you.</p> : null}</li>)}</ul>
       ) : <None>{kind === "customer" ? "No customer owes you anything." : "You owe no agency anything."}</None>}
+      <div className="bank-note"><p>Write payments on your Credit page. They are added here.</p><Link className="btn" to="/premium/credit">Open Credit</Link></div>
       {open ? <PartySheet p={open} ledger={ledger} onClose={() => v.set({ who: null })} /> : null}
     </section>
   );
@@ -202,7 +197,7 @@ export function ExportDesk({ v, now, today, rows, ledger, batches, shop }: DeskP
   const [which, setWhich] = useState<Report[]>(REPORTS.filter((r) => r.id !== "edits").map((r) => r.id));
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const tables = () => reportTables(REPORTS.map((r) => r.id).filter((r) => which.includes(r)), { rows, ledger, batches, rates: ledger.sellerPrizes, first: v.first, last: v.last, now });
+  const tables = () => reportTables(REPORTS.map((r) => r.id).filter((r) => which.includes(r)), { rows, ledger, batches, first: v.first, last: v.last, now });
   const name = `shop-ledger-${v.first}-to-${v.last < today || v.span !== "all" ? v.last : today}`;
   const done = (ok: boolean, what: string) => setNote(ok ? `${what} made. Look in your phone's downloads.` : "This browser could not save the file.");
   const pdf = async () => {
@@ -234,15 +229,32 @@ export function ExportDesk({ v, now, today, rows, ledger, batches, shop }: DeskP
   );
 }
 
+const ANSWER = { waiting: "Waiting for the admin", approved: "Approved", declined: "Not approved" } as const;
 export function EditsDesk({ ledger }: DeskProps) {
   const [more, setMore] = useState(1);
   const all = ledger.history;
   return (
-    <section className="bank" data-testid="desk-edits">
-      <DeskHead title="Edit history">Every correction, with what it was before. Nothing here can be changed or deleted.</DeskHead>
-      {all.length ? <Trail edits={all.slice(0, more * 25)} label /> : <None>No corrections yet.</None>}
-      {all.length > more * 25 ? <button type="button" className="btn bank-more" onClick={() => setMore(more + 1)}>Show older</button> : null}
-    </section>
+    <>
+      {ledger.requests.length ? (
+        <section className="bank" aria-labelledby="ed-asks">
+          <h2 id="ed-asks">Sent to the admin</h2>
+          <ul className="bank-asks">
+            {ledger.requests.slice(0, 20).map((r) => (
+              <li key={r.id} data-testid="change-request" data-status={r.status}>
+                <p><strong>{ANSWER[r.status]}</strong>{r.status === "waiting" ? <button type="button" className="sl-link" onClick={() => takeBack(r.id)}>Take back</button> : null}</p>
+                <Trail edits={r.edits} label />
+                {r.reason ? <p className="bank__small">Admin: {r.reason}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <section className="bank" data-testid="desk-edits">
+        <DeskHead title="Edit history">Every correction, with what it was before. Nothing here can be changed or deleted.</DeskHead>
+        {all.length ? <Trail edits={all.slice(0, more * 25)} label /> : <None>No corrections yet.</None>}
+        {all.length > more * 25 ? <button type="button" className="btn bank-more" onClick={() => setMore(more + 1)}>Show older</button> : null}
+      </section>
+    </>
   );
 }
 

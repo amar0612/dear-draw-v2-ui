@@ -64,9 +64,9 @@ export function OverviewDesk(p: DeskProps & { allSold: SoldLine[]; feed: FeedIte
   const dues = balances(ledger.credit, ledger.bundles);
   const add = (kind: string, f: (x: (typeof dues)[number]) => number) => round2(dues.reduce((s, x) => s + (x.kind === kind ? f(x) : 0), 0));
   const owe = (kind: string) => add(kind, (x) => Math.max(0, x.balance));
-  const prizes = prizeLines(rows, p.allSold, ledger.sellerPrizes);
-  const won = round2(prizes.reduce((s, x) => s + x.total, 0));
-  const got = round2(prizes.reduce((s, x) => s + (x.collected ? x.total : 0), 0));
+  const prizes = prizeLines(rows, p.allSold);
+  const won = round2(prizes.reduce((s, x) => s + x.claim, 0));
+  const got = round2(prizes.reduce((s, x) => s + x.claim - x.due, 0));
   const prizeNow = round2(t.unsoldPrizes + t.sellerSold + t.sellerKept);
   const { items, unit } = bars(drawn, v);
   const since = v.span === "all" ? "in 90 days" : `on the ${v.span} before`;

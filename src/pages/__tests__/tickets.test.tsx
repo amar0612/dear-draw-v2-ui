@@ -12,7 +12,7 @@ import { goLive } from "../../premium/shopOpen";
 import { ownTheme, themeOf } from "../../premium/storefront/themes";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
 import type { Bundle } from "../../seller/domain";
-import { editPurchase } from "../../seller/edits";
+import { draftOf } from "../../seller/edits";
 import { changedAfterDraw } from "../../seller/domain";
 import { openInRow, sellNumbers, undoSale } from "../../seller/sales";
 import { settleDraws, syncDesk } from "../../seller/settle";
@@ -34,7 +34,7 @@ beforeEach(() => {
   localStorage.clear();
   resetPremiumStore(localStorage);
   ledger().bundles.forEach((b) => shopLedgerStore().removeBundle(b.id));
-  shopLedgerStore().replaceSample("", { bundles: [], credit: [], history: [], sellerPrizes: {} });
+  shopLedgerStore().replaceSample("", { bundles: [], credit: [], history: [], requests: [] });
 });
 
 describe("tickets page", () => {
@@ -136,7 +136,7 @@ describe("the ledger follows the desk", () => {
   it("does not call a returned ticket unsold at draw time, and never undoes a correction", () => {
     give(batch({ buy, returned: [54654], sold: [54650] }));
     syncDesk(now);
-    editPurchase(ledger().bundles[0] as Bundle, { supplier: "Agency Two", buyPrice: 6, sellPrice: 7, paid: "now", paidSoFar: 0, refundReceived: false }).apply();
+    draftOf({ kind: "purchase", bundle: (ledger().bundles[0] as Bundle).id, supplier: "Agency Two", buyPrice: 6, sellPrice: 7, paid: "now" })?.apply();
     const later = drawInstant(tomorrow, "1pm") + 60_000;
     settleDraws(later);
     syncDesk(later);

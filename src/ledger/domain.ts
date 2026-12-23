@@ -24,15 +24,17 @@ export const MAX_SET = 1000;
 export const COUNTER_NAME_MAX = 40;
 export const DEFAULT_PRICE = 7;
 
-/** Fixed prize schedule, Nagaland Dear (owner's prize table, 19 Dec 2026), in rupees. */
+/** Fixed prize schedule (owner's prize tables, 19 and 23 Dec 2026), in rupees for one ticket. `seller` is what the shop that sold or held it gets. */
 export const PRIZES = [
-  { id: "first", label: "1st prize", amount: 10_000_000, rule: "Series and full 5-digit number" },
-  { id: "consolation", label: "Consolation", amount: 1_000, rule: "1st-prize number in any other series" },
-  { id: "second", label: "2nd prize", amount: 10_000, rule: "Full 5-digit number" },
-  { id: "third", label: "3rd prize", amount: 500, rule: "Last 4 digits" },
-  { id: "fourth", label: "4th prize", amount: 250, rule: "Last 4 digits" },
-  { id: "fifth", label: "5th prize", amount: 120, rule: "Last 4 digits" }
+  { id: "first", label: "1st prize", amount: 10_000_000, seller: 500_000, rule: "Series and full 5-digit number" },
+  { id: "consolation", label: "Consolation", amount: 1_000, seller: 500, rule: "1st-prize number in any other series" },
+  { id: "second", label: "2nd prize", amount: 10_000, seller: 500, rule: "Full 5-digit number" },
+  { id: "third", label: "3rd prize", amount: 500, seller: 50, rule: "Last 4 digits" },
+  { id: "fourth", label: "4th prize", amount: 250, seller: 20, rule: "Last 4 digits" },
+  { id: "fifth", label: "5th prize", amount: 120, seller: 10, rule: "Last 4 digits" }
 ] as const;
+/** Income tax cut from a 1st prize before it is paid (section 194B). The others are paid in full. */
+export const FIRST_PRIZE_TAX = 0.3;
 export type TierId = (typeof PRIZES)[number]["id"];
 const prize = (id: TierId) => PRIZES.find((p) => p.id === id) as (typeof PRIZES)[number];
 
