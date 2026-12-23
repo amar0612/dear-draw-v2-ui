@@ -1,5 +1,26 @@
-/* A shop's front. A theme is one block of colours; add premium ones below Basic. */
+/* A shop's front. A theme is one block of colours here and one scene in scenes.tsx. */
 .sf[data-theme="basic"] { --sf-brass: #d9ab4e; --sf-sign: #6d1826; --sf-sign2: #4a0f1a; --sf-ink: #ffe3a1; --sf-cloth: #a83f2a; --sf-cloth2: #cf5c42; --sf-stripe: #dfc994; --sf-stripe2: #fbeecb; --sf-post: #4c2817; }
+.sf[data-theme="diwali"] { --sf-brass: #ffc93c; --sf-sign: #b3124f; --sf-sign2: #6b0a3c; --sf-ink: #fff0b3; --sf-cloth: #e8670c; --sf-cloth2: #ff9a24; --sf-stripe: #c2185b; --sf-stripe2: #f0468a; --sf-post: #8c1449; }
+.sf[data-theme="christmas"] { --sf-brass: #f4d27a; --sf-sign: #14623d; --sf-sign2: #0a3d25; --sf-ink: #fff; --sf-cloth: #b3151f; --sf-cloth2: #de2f38; --sf-stripe: #dfe9f2; --sf-stripe2: #fff; --sf-post: #c81e2b; }
+.sf[data-theme="palace"] { --sf-brass: #e6b84a; --sf-sign: #7a1239; --sf-sign2: #4d0824; --sf-ink: #ffe9a8; --sf-cloth: #8f1237; --sf-cloth2: #c22355; --sf-stripe: #cf9a33; --sf-stripe2: #ffe08a; --sf-post: #d99a6c; }
+.sf[data-theme="neon"] { --sf-brass: #35f0ff; --sf-sign: #120a33; --sf-sign2: #0a0520; --sf-ink: #ffd9ef; --sf-cloth: #1a0f45; --sf-cloth2: #2c1768; --sf-stripe: #12092e; --sf-stripe2: #1d1050; --sf-post: #150b38; }
+/* These looks are made for the evening, so they bring their own sky. */
+.shopfront:has(.sf[data-theme="diwali"]), .sf-stage:has(.sf[data-theme="diwali"]) { --s1: #1a0836; --s2: #7a2a5c; background: linear-gradient(180deg, #1a0836, #7a2a5c 74%, #55493f 74.2%, #2d2723); }
+.shopfront:has(.sf[data-theme="christmas"]), .sf-stage:has(.sf[data-theme="christmas"]) { --s1: #0f2c55; --s2: #6f9fc9; background: linear-gradient(180deg, #0f2c55, #6f9fc9 74%, #eef6fc 74.2%, #b9d0e2); }
+.shopfront:has(.sf[data-theme="palace"]), .sf-stage:has(.sf[data-theme="palace"]) { --s1: #46307c; --s2: #f7b27a; background: linear-gradient(180deg, #46307c, #f7b27a 74%, #a3654a 74.2%, #6a3a2c); }
+.shopfront:has(.sf[data-theme="neon"]), .sf-stage:has(.sf[data-theme="neon"]) { --s1: #050214; --s2: #3b0f63; background: linear-gradient(180deg, #050214, #3b0f63 74%, #17092f 74.2%, #0a0418); }
+.sf__crown { position: relative; z-index: 3; display: block; width: 100%; margin-bottom: -7px; overflow: visible; }
+.sf[data-theme="christmas"] .sf__window { border-image: repeating-linear-gradient(135deg, #d3222c 0 8px, #fff 8px 16px) 9; }
+.sf[data-theme="palace"] .sf__window { border-image: linear-gradient(180deg, #ffe9b0, #c98a2c) 9; }
+.sf[data-theme="neon"] .sf__sign { box-shadow: 0 0 18px #35f0ff, inset 0 0 16px rgb(53 240 255 / 0.45); }
+.sf[data-theme="neon"] .sf__sign span { text-shadow: 0 0 6px #ff3fa4, 0 0 18px #ff3fa4; }
+.sf[data-theme="neon"] .sf__awning i { border-bottom: 3px solid #ff3fa4; }
+.sf[data-theme="neon"] .sf__awning i:nth-child(even) { border-color: #35f0ff; }
+.sf[data-theme="neon"] .sf__line span { background: #140a38; color: #9ff8ff; box-shadow: inset 0 0 0 2px #35f0ff, 0 0 10px rgb(53 240 255 / 0.6); }
+.sf[data-theme="neon"] .sf__line { border-color: #ff3fa4; }
+.sf[data-theme="diwali"] .sf__line span { border-top: 5px solid #ff8412; }
+.sf[data-theme="christmas"] .sf__line span { border-top: 5px solid #c81e2b; }
+.sf[data-theme="palace"] .sf__line span { background: #fff6da; box-shadow: inset 0 0 0 2px #dca63a, 0 4px 6px rgb(0 0 0 / 0.35); }
 .sf { width: min(92%, 460px); filter: drop-shadow(0 18px 20px rgb(0 0 0 / 0.45)); }
 .sf__sign { position: relative; z-index: 2; display: grid; place-items: center; min-height: 58px; padding: 8px 18px; border: 3px solid var(--sf-brass); border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, var(--sf-sign), var(--sf-sign2)); box-shadow: inset 0 0 0 3px var(--sf-sign2), inset 0 0 0 4px rgb(235 205 138 / 0.5); text-align: center; }
 .sf__sign span { font-family: var(--font-display); font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; color: var(--sf-ink); text-shadow: 0 2px 0 #2b060d; overflow-wrap: anywhere; }
@@ -11,7 +32,8 @@
 .sf__line { position: absolute; inset: 20px 4px auto; display: flex; justify-content: space-between; border-top: 2px solid #d9ab4e; }
 .sf__line span { padding: 6px 7px; border-radius: 2px 2px 5px 5px; background: #fbf1d8; color: #2b1804; font: 700 clamp(0.6875rem, 3vw, 0.875rem) var(--font-mono); white-space: nowrap; transform-origin: 50% 0; box-shadow: 0 4px 6px rgb(0 0 0 / 0.35); }
 .sf__line span:nth-child(2):nth-last-child(2) { margin-top: 5px; }
-.sf__line .is-empty { margin: 0 auto; font-family: var(--font-body, inherit); }
+.sf__line span:only-child { margin: 0 auto; }
+.sf__line .is-empty { font-family: var(--font-body, inherit); }
 .sf__out { position: absolute; left: 50%; bottom: 26px; padding: 4px 16px; border: 3px solid #c3291d; border-radius: 6px; background: #fff6e2; color: #c3291d; font: 800 1.25rem var(--font-display); transform: translateX(-50%) rotate(-7deg); }
 .sf__shutter { position: absolute; inset: 0; display: grid; place-items: center; border-bottom: 8px solid #6a7282; background: repeating-linear-gradient(180deg, #aab2c0 0 3px, #8790a1 3px 12px, #6a7282 12px 14px); transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1); }
 .sf__shutter b { padding: 6px 18px; border-radius: 8px; background: #4a0f1a; color: #ffe3a1; font: 700 1.125rem var(--font-display); }
@@ -21,26 +43,51 @@
 .sf-stage[data-sky="dusk"] { background: linear-gradient(180deg, #46307c, #f29a6b 74%, #55493f 74.2%, #2d2723); }
 .sf-stage[data-sky="night"] { background: linear-gradient(180deg, #070b26, #2c3272 74%, #55493f 74.2%, #2d2723); }
 .sf-stage .sf { margin-bottom: var(--s-3); }
-.themes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
-.themes li { display: grid; }
-.theme { display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 148px; padding: var(--s-3); border: 2px solid transparent; border-radius: 20px; background: #fff6df; color: #2b1804; text-align: center; font: inherit; }
-button.theme { cursor: pointer; }
-.theme[aria-pressed="true"] { border-color: #1f8f57; box-shadow: 0 0 0 3px rgb(31 143 87 / 0.35); }
-.theme svg { width: 92px; height: 64px; }
-.theme b { font: 700 1.125rem var(--font-display); }
-.theme small { font-size: var(--fs-sm); color: #55401c; text-wrap: balance; }
-.theme em { padding: 2px 12px; border-radius: 99px; background: #17663f; color: #fff; font: 700 var(--fs-sm) var(--font-ui); }
-.theme--soon { border: 2px dashed rgb(235 205 138 / 0.6); background: rgb(235 205 138 / 0.1); color: #ffe3a1; }
-.theme--soon small { color: #e4e0f5; }
+.themes-now { text-align: center; font-size: var(--fs-md); text-wrap: balance; }
+.themes-now b { display: block; font: 700 1.375rem var(--font-display); }
+.themes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.themes li { display: grid; flex: 0 1 calc((100% - 16px) / 3); min-width: 0; }
+.theme { display: grid; justify-items: center; align-content: start; min-width: 0; padding: 5px 5px 8px; border: 0; border-radius: 16px; background: #fff6df; color: #2b1804; text-align: center; font: inherit; cursor: pointer; }
+.theme[aria-pressed="true"] { box-shadow: 0 0 0 4px #ffd05c; }
+.theme__art { display: block; width: 100%; aspect-ratio: 1.25; overflow: hidden; border-top: 8px solid #a83f2a; border-radius: 12px; }
+.theme__art[data-theme="diwali"] { border-color: #ff9a24; }
+.theme__art[data-theme="christmas"] { border-color: #fff; background: #fff; }
+.theme__art[data-theme="palace"] { border-color: #e6b84a; }
+.theme__art[data-theme="neon"] { border-color: #ff3fa4; }
+.theme__art svg { display: block; width: 100%; height: 100%; }
+.theme b { margin-top: 6px; font: 700 var(--fs-sm)/1.2 var(--font-display); }
+.theme small { font-size: var(--fs-xs); color: #55401c; }
 .themes-note { text-align: center; font-size: var(--fs-sm); text-wrap: balance; }
 @media (prefers-reduced-motion: no-preference) {
   .sf__line span { animation: tk-sway 3.6s calc(var(--i, 0) * -1.1s) ease-in-out infinite alternate; }
   .sf[data-open] .sf-keeper { animation: keeper-bow 5s 1.2s ease-in-out infinite; transform-origin: 180px 176px; }
+  .sf .sf-flame { animation: sf-flame 0.7s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+  .sf .sf-turn { animation: sf-turn 40s linear infinite; transform-origin: 180px 96px; }
+  .sf .sf-hang { animation: sf-hang 3.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+  .sf .sf-bulb:nth-of-type(odd) { animation: sf-bulb 1.4s ease-in-out infinite alternate; }
+  .sf .sf-bulb:nth-of-type(even) { animation: sf-bulb 1.4s -1.4s ease-in-out infinite alternate; }
+  .sf .sf-snow { animation: sf-snow 9s linear infinite; }
+  .sf .sf-fan { animation: sf-fan 4s ease-in-out infinite alternate; transform-origin: 76px 156px; }
+  .sf .sf-flag { animation: sf-flag 1.2s ease-in-out infinite alternate; }
+  .sf .sf-glow { animation: sf-glow 5s linear infinite; }
+  .sf .sf-run { animation: sf-run 1.6s linear infinite; }
+  .sf .sf-burst { animation: sf-burst 2.8s ease-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+  .sf .sf-burst:nth-child(even) { animation-delay: -1.4s; }
   .sf-eyes { animation: sf-blink 4.4s infinite; transform-origin: 180px 90px; }
 }
 @media (prefers-reduced-motion: reduce) { .sf__shutter { transition: none; } }
 @keyframes tk-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 @keyframes keeper-bow { 0%, 22%, 100% { transform: none; } 9%, 14% { transform: translateY(5px) scaleY(0.975); } }
+@keyframes sf-flame { from { transform: scale(0.9, 0.88) skewX(-4deg); } to { transform: scale(1.05, 1.12) skewX(5deg); } }
+@keyframes sf-turn { to { transform: rotate(360deg); } }
+@keyframes sf-hang { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes sf-bulb { from { opacity: 0.45; } }
+@keyframes sf-snow { to { transform: translateY(190px); } }
+@keyframes sf-fan { from { transform: scale(0.92, 0.95); } to { transform: scale(1.04); } }
+@keyframes sf-flag { from { transform: scaleX(0.75); } }
+@keyframes sf-glow { 0%, 90%, 94%, 100% { opacity: 1; } 92% { opacity: 0.55; } }
+@keyframes sf-run { to { stroke-dashoffset: -76; } }
+@keyframes sf-burst { 0% { transform: scale(0.2); opacity: 0; } 30% { opacity: 1; } 65% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
 @keyframes sf-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.1); } }
 .sf-stage ~ .shop-facts { justify-items: center; text-align: center; }
 .sf-stage ~ .call-actions { justify-content: center; }

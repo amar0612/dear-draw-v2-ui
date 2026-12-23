@@ -1,3 +1,4 @@
+import { ownTheme } from "./storefront/themes";
 import { useMemo } from "react";
 import { addDays, istDate } from "./draws";
 import { LIVE_REFRESH_MS, liveShop } from "./live";
@@ -33,7 +34,7 @@ export function useDemoWorld(now: number): DemoWorld {
       updatedMinutesAgo: seller.updatedAt ? Math.max(0, Math.floor((tick - seller.updatedAt) / 60_000)) : 0,
       // "Out of stock" shows every number as sold to customers, without changing the seller's records.
       batches: seller.outOfStock ? seller.batches.map((b) => ({ ...b, sold: Array.from({ length: b.to - b.from + 1 }, (_, k) => b.from + k) })) : seller.batches,
-      ...(seller.theme ? { theme: seller.theme } : {}),
+      theme: ownTheme(seller.theme).id,
       own: true
     };
     return [own, ...live];

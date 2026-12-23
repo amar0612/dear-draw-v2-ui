@@ -9,7 +9,7 @@ import type { StockBatch } from "../../premium/receipt";
 import { nearestInStock } from "../../premium/sellerFind";
 import { markLeft, markSold, putOnHold } from "../../premium/stock";
 import { goLive } from "../../premium/shopOpen";
-import { themeOf } from "../../premium/storefront/themes";
+import { ownTheme, themeOf } from "../../premium/storefront/themes";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
 import type { Bundle } from "../../seller/domain";
 import { changedAfterDraw } from "../../seller/domain";
@@ -182,8 +182,17 @@ describe("opening the shop", () => {
     await userEvent.click(await screen.findByTestId("open-themes"));
     const sheet = await screen.findByTestId("theme-sheet");
     expect(within(sheet).getByRole("button", { name: /Basic/ })).toHaveAttribute("aria-pressed", "true");
-    expect(within(sheet).queryByRole("button", { name: /Premium|Buy/ })).toBeNull();
-    expect(themeOf("something-paid").id).toBe("basic");
+    expect(within(sheet).queryByRole("button", { name: /Buy/ })).toBeNull();
+    // A premium look can be tried on, but the shop and its customers keep Basic.
+    for (const name of ["Diwali", "Christmas", "Royal palace", "Neon night"]) {
+      await userEvent.click(within(sheet).getByRole("button", { name: new RegExp(name) }));
+      expect(within(sheet).getByRole("status")).toHaveTextContent(`${name}Only you can see this. Customers still see Basic.`);
+      expect(premiumStore().get().seller.theme ?? "basic").toBe("basic");
+    }
+    await userEvent.click(within(sheet).getByRole("button", { name: /Basic/ }));
+    expect(within(sheet).getByRole("status")).toHaveTextContent("Customers see this on your shop.");
+    expect(themeOf("something-unknown").id).toBe("basic");
+    expect(ownTheme("palace").id).toBe("basic");
   });
 });
 

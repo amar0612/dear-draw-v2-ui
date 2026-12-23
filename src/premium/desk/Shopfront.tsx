@@ -7,6 +7,7 @@ import { istDate } from "../draws";
 import { closeShop, goLive } from "../shopOpen";
 import { istHour, skyAt } from "../storefront/sky";
 import { StoreFront } from "../storefront/StoreFront";
+import { ownTheme } from "../storefront/themes";
 
 const greeting = (h: number) => (h < 4 || h >= 17 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon");
 const pad = (n: number) => String(n).padStart(5, "0");
@@ -27,7 +28,7 @@ export function Shopfront({ seller, now, upcoming, openNumbers, onRename, onThem
         <h1 id="desk-title">{greeting(h)}{name ? "," : ""} {name || "and welcome"}{name ? <RenameButton seller={seller} onClick={onRename} /> : null}</h1>
         {seller.nameRequest?.status === "waiting" ? <p className="shopfront__wait">New name “{seller.nameRequest.name}” is waiting for the admin</p> : seller.nameRequest ? <p className="shopfront__wait">The admin declined “{seller.nameRequest.name}”{seller.nameRequest.reason ? `: ${seller.nameRequest.reason}` : ""}</p> : null}
       </header>
-      <StoreFront name={name} theme={seller.theme} open={sharing} soldOut={out} tickets={hanging} empty="Your tickets hang here" />
+      <StoreFront name={name} theme={ownTheme(seller.theme).id} open={sharing} soldOut={out} tickets={hanging} empty="Your tickets hang here" />
       <div className="shopfront__control">
         <p role="status" className="shopfront__state"><i aria-hidden="true" />{state}</p>
         <div role="group" aria-label="Shop status">

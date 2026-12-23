@@ -85,6 +85,9 @@ export function makeBatches(r: () => number, date: string, slot: DrawSlot, n: nu
   return out;
 }
 
+/** Demo shops wear every look, so customers can see how each theme appears. */
+const DEMO_THEMES = ["diwali", "basic", "palace", "neon", "basic", "christmas"];
+
 export function buildWorld(dates: string[], seed = 20261214): Shop[] {
   const r = rng(seed);
   const shops: Shop[] = [];
@@ -95,6 +98,7 @@ export function buildWorld(dates: string[], seed = 20261214): Shop[] {
     for (const date of dates) for (const slot of ["1pm", "6pm", "8pm"] as const) batches.push(...makeBatches(r, date, slot, 1 + Math.floor(r() * 4), id));
     shops.push({
       id,
+      theme: DEMO_THEMES[i % DEMO_THEMES.length] ?? "basic",
       name: `${pick(r, NAME_A)} ${pick(r, NAME_B)}`,
       phone: `Demo 00000 ${String(10000 + i).slice(1)}`,
       loc,

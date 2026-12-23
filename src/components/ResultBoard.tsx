@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { Result } from "../api/types";
 import { tierMetals } from "../domain/tierStyle";
 import { useApiRuntime } from "../api/context";
 import { MockBadge } from "./Badges";
 import { useHitIndex } from "../hooks/useHitIndex";
+import { useReading } from "../hooks/useReading";
 import { endingKey, levelsByRank, pastHits, warmthOf, type PastHit } from "../domain/warmth";
 import { ENDING_RE } from "../domain/numberHistory";
 import { displayVerification } from "../domain/drawView";
@@ -13,7 +14,6 @@ import { formatDrawDate } from "../domain/time";
 import { Flames } from "./Flames";
 import { SheetSearch } from "./SheetSearch";
 import { NumberTiles } from "./home/NumberTiles";
-import { IconCrown } from "./icons";
 import "./sheet/sheet.css";
 
 interface Open {
@@ -21,6 +21,36 @@ interface Open {
   tierLabel: string;
   hits: PastHit[];
 }
+
+/** Tells people which part of their ticket to hold against a prize. */
+function compareWith(entries: string[]): string {
+  if (entries.every((e) => /^\d{4}$/.test(e))) return "Check the last 4 digits of your ticket";
+  if (entries.every((e) => /^\d{5}$/.test(e))) return "Check all 5 digits of your ticket";
+  return "Check the series and all 5 digits";
+}
+
+/** A long sorted prize is split by first digit, so a number is quick to find. Nothing is reordered. */
+function groupsOf(tier: Result["tiers"][number]): { from: number; starts: string | null; entries: string[] }[] {
+  const { entries } = tier;
+  const sorted = entries.every((e, i) => i === 0 || (entries[i - 1] ?? "") <= e);
+  if (tier.ordered || !sorted || entries.length < 50) return [{ from: 0, starts: null, entries }];
+  const out: { from: number; starts: string; entries: string[] }[] = [];
+  entries.forEach((e, i) => {
+    const last = out[out.length - 1];
+    if (last && last.starts === e[0]) last.entries.push(e);
+    else out.push({ from: i, starts: e[0] ?? "", entries: [e] });
+  });
+  return out;
+}
+
+const Rosette = () => (
+  <svg viewBox="0 0 40 50" aria-hidden="true"><path d="M12 26 6 48l8-4 5 5 3-19zM28 26l6 22-8-4-5 5-3-19z" fill="var(--m-deep)" /><path d="M20 1l4.500 3.200 5.500-.2 1.600 5.200 4.600 3-1.900 5.200 1.900 5.200-4.600 3-1.600 5.200-5.500-.2L20 33.800l-4.500-3.200-5.500.2-1.600-5.200-4.600-3 1.900-5.200-1.900-5.200 4.600-3L10 4l5.500.2z" fill="var(--m1)" stroke="var(--m-deep)" strokeWidth="1.500" /><circle cx="20" cy="17.400" r="9.500" fill="var(--m2)" /><path d="M20 10.500l2.100 4.400 4.800.6-3.500 3.300.9 4.800-4.300-2.300-4.300 2.300.9-4.800-3.500-3.300 4.800-.6z" fill="#fff" /></svg>
+);
+
+/** Paper flags across the top of the board. */
+const Bunting = () => (
+  <svg className="bunting" viewBox="0 0 360 44" aria-hidden="true"><path d="M0 4Q90 26 180 12T360 4" fill="none" stroke="#3b2110" strokeWidth="2" />{[[18, 9], [52, 14.500], [86, 16.500], [120, 16], [154, 13.500], [206, 9.500], [240, 8], [274, 8], [308, 7.500], [342, 6]].map(([x, y], i) => <path key={x} d={`M${(x ?? 0) - 13} ${y}h26l-13 24z`} fill={["#c3291d", "#f3c451", "#1f7a55", "#fff6e2", "#2c5fb3"][i % 5]} />)}</svg>
+);
 
 /** Key to the colours; the swatches use the same styles as the numbers. The full rule opens on request. */
 function WarmthLegend({ scanned, oldest, loading, capped }: { scanned: number; oldest: string | null; loading: boolean; capped: boolean }) {
@@ -68,15 +98,9 @@ export function ResultBoard({ result }: { result: Result }) {
     return new Map(entries.map((e, i) => [e, ranked[i] ?? 0]));
   }, [byEntry]);
 
-  // The ribbon marks the prize being read. Without an observer it simply stays on the first.
-  const [reading, setReading] = useState(result.tiers[0]?.id);
-  useEffect(() => {
-    const board = boardRef.current;
-    if (!board || typeof IntersectionObserver === "undefined") return;
-    const seen = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) setReading((e.target as HTMLElement).dataset.tier); }, { rootMargin: "-170px 0px -70% 0px" });
-    board.querySelectorAll("[data-tier]").forEach((el) => seen.observe(el));
-    return () => seen.disconnect();
-  }, [result]);
+  // The tabs mark the prize being read.
+  const tabsRef = useRef<HTMLElement>(null);
+  const [reading, holdTab] = useReading(boardRef, tabsRef, result.tiers[0]?.id, result);
 
   // Arriving from a pop-up or history row: bring the highlighted number into view.
   useEffect(() => {
@@ -88,19 +112,25 @@ export function ResultBoard({ result }: { result: Result }) {
   const onPick = (entry: string, tierLabel: string, hits: PastHit[]) => () => setOpen({ entry, tierLabel, hits });
 
   const metals = tierMetals(result);
-  const jump = (id: string) => boardRef.current?.querySelector(`#tier-${CSS.escape(`${result.draw_id}-${id}`)}`)?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  const jump = (id: string) => {
+    holdTab(id);
+    boardRef.current?.querySelector(`[data-tier="${CSS.escape(id)}"]`)?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  };
 
   return (
     <div className="board" data-testid="result-board" ref={boardRef}>
-      {mode === "mock" ? (
-        <p className="board__mock">
-          <MockBadge /> Generated for development. Not a real lottery result.
-        </p>
-      ) : null}
-      {displayVerification(result) === "provisional" ? <p className="board__prov" data-testid="provisional">Provisional. This result may still change.</p> : null}
-      <SheetSearch result={result} />
-      <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
-      <nav className="ribbon" aria-label="Jump to a prize">
+      <Bunting />
+      <div className="pinned pinned--key">
+        {mode === "mock" ? (
+          <p className="board__mock">
+            <MockBadge /> Generated for development. Not a real lottery result.
+          </p>
+        ) : null}
+        {displayVerification(result) === "provisional" ? <p className="board__prov" data-testid="provisional">Provisional. This result may still change.</p> : null}
+        <SheetSearch result={result} />
+        <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
+      </div>
+      <nav className="ribbon" ref={tabsRef} aria-label="Jump to a prize">
         {result.tiers.map((t, i) => metals[i] === "echo" ? null : (
           <button key={t.id} type="button" data-metal={metals[i]} aria-label={`Go to ${t.label}`} aria-current={reading === t.id || undefined} onClick={() => jump(t.id)}>
             {t.label.split(" ")[0]}
@@ -110,18 +140,21 @@ export function ResultBoard({ result }: { result: Result }) {
       {result.tiers.map((tier, i) => {
         const headline = i === 0;
         return (
-          <section key={tier.id} className="prize" data-metal={metals[i]} data-tier={metals[i] === "echo" ? result.tiers[0]?.id : tier.id} aria-labelledby={`tier-${result.draw_id}-${tier.id}`}>
+          <section key={tier.id} className="pinned prize" data-metal={metals[i]} data-tier={metals[i] === "echo" ? result.tiers[0]?.id : tier.id} aria-labelledby={`tier-${result.draw_id}-${tier.id}`}>
             <h3 id={`tier-${result.draw_id}-${tier.id}`}>
-              {headline ? <IconCrown aria-hidden="true" /> : null}
+              {metals[i] === "echo" ? null : <Rosette />}
               <span>{tier.label}</span>
             </h3>
-            {tier.entries.length > 1 ? (
-              <p className="prize__count">
-                {tier.entries.length} numbers{tier.ordered ? "" : ", low to high"}
-              </p>
-            ) : null}
-            <ol>
-              {tier.entries.map((entry, idx) => {
+            <p className="prize__count">
+              {tier.entries.length > 1 ? <b>{tier.entries.length} numbers{tier.ordered ? "" : ", low to high"}</b> : null}
+              {compareWith(tier.entries)}
+            </p>
+            {groupsOf(tier).map((group) => (
+            <Fragment key={group.from}>
+            {group.starts ? <p className="prize__starts"><span>Starts with <b>{group.starts}</b></span></p> : null}
+            <ol start={group.from + 1}>
+              {group.entries.map((entry, at) => {
+                const idx = group.from + at;
                 const hits = byEntry.get(entry) ?? [];
                 const w = { fire: warmthOf(hits).fire, level: levels.get(entry) ?? 0 };
                 const lit = highlight !== null && endingKey(entry) === highlight;
@@ -156,6 +189,8 @@ export function ResultBoard({ result }: { result: Result }) {
                 );
               })}
             </ol>
+            </Fragment>
+            ))}
           </section>
         );
       })}
