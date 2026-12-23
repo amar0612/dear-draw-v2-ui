@@ -53,7 +53,9 @@ describe("login screens", () => {
 describe("login popup", () => {
   it("opens over the sign-in page, switches role, and closes with Escape", async () => {
     renderApp("/premium", api(), "mock");
-    await userEvent.click(await screen.findByTestId("role-customer"));
+    expect(await screen.findByTestId("role-customer")).toHaveAccessibleName("Find my ticket Customer login");
+    expect(screen.getByTestId("role-seller")).toHaveAccessibleName("Open my shop Seller login");
+    await userEvent.click(screen.getByTestId("role-customer"));
     expect(await screen.findByRole("dialog", { name: "Login" })).toBeInTheDocument();
     expect(screen.getByTestId("role-customer")).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("login-as-seller"));
