@@ -1,4 +1,5 @@
 import { AccountError } from "./errors";
+import type { AdminCase, ProofWanted } from "./proof";
 import type { ShopCheck, ShopRequests } from "./shopCheck";
 import { type Account, type AdminList, type AdminMe, type Next, type Page, type Saved } from "./client";
 import { forget, session, setSession } from "./session";
@@ -87,6 +88,9 @@ export function createHttpAccount({ api, auth, key, fetch: f = (u, i) => globalT
     throw e;
   }
   const waiting = () => { if (!otp) throw new AccountError("signed_out"); return otp; };
+  const JPEG = "data:image/jpeg;base64,";
+  const bare = (picture: string) => picture.startsWith(JPEG) ? picture.slice(JPEG.length) : picture;
+  const photoAt = async (path: string, body: Record<string, unknown>) => JPEG + (await own<{ photo: string }>(path, body)).photo;
   /** The session being signed in with a password, while the email is checked for a new phone. */
   let fresh: { t: Tokens; phone: string } | null = null;
 
@@ -150,15 +154,22 @@ export function createHttpAccount({ api, auth, key, fetch: f = (u, i) => globalT
     async takeBack(id) { await own("/v1/ledger/take-back", { client_id: id }); },
     me: () => own<AdminMe>("/v1/admin/me"),
     requests: () => own<AdminList>("/v1/admin/ledger/requests"),
-    async decide(r, approve, reason) { return (await own<{ result: "approved" | "declined" | "moved_on" }>("/v1/admin/ledger/decide", { request_id: r.id, sha256: r.sha256, approve, ...(reason ? { reason } : {}) })).result; },
+    async decide(r, approve, reason, checks) { return (await own<{ result: "approved" | "declined" | "moved_on" }>("/v1/admin/ledger/decide", { request_id: r.id, sha256: r.sha256, approve, ...(reason ? { reason } : {}), ...(checks ? { checks } : {}) })).result; },
+    proof: {
+      open: (id) => own<AdminCase>("/v1/admin/ledger/case", { request_id: id }),
+      async ask(id, item) { await own("/v1/admin/ledger/ask-proof", { request_id: id, item }); },
+      picture: (id) => photoAt("/v1/admin/ledger/proof", { proof_id: id }),
+      async wanted() { return (await own<{ wanted: ProofWanted[] }>("/v1/ledger/proofs")).wanted; },
+      async send(id, picture) { await own("/v1/ledger/proof", { proof_id: id, photo: bare(picture) }); }
+    },
     shop: {
       mine: () => own<ShopCheck>("/v1/shop/check"),
       save: (d) => own<ShopCheck>("/v1/shop/check/save", { ...d }),
-      photo: (kind, picture, at) => own<ShopCheck>("/v1/shop/check/photo", { kind, photo: picture.replace(/^data:image\/jpeg;base64,/, ""), ...(at ?? {}) }),
+      photo: (kind, picture, at) => own<ShopCheck>("/v1/shop/check/photo", { kind, photo: bare(picture), ...(at ?? {}) }),
       send: () => own<ShopCheck>("/v1/shop/check/send"),
       takeBack: () => own<ShopCheck>("/v1/shop/check/take-back"),
       requests: () => own<ShopRequests>("/v1/admin/shops/requests"),
-      async picture(id) { return `data:image/jpeg;base64,${(await own<{ photo: string }>("/v1/admin/shops/photo", { photo_id: id })).photo}`; },
+      picture: (id) => photoAt("/v1/admin/shops/photo", { photo_id: id }),
       async decide(r, answer, reason) { await own("/v1/admin/shops/decide", { request_id: r.id, sha256: r.sha256, answer, ...(reason ? { reason } : {}) }); }
     }
   };

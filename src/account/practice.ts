@@ -55,6 +55,8 @@ export function createPracticeAccount(): Account {
     takeBack: async () => undefined,
     me: async () => ({ roles: ["operations_admin"], ready: true, can_answer: true }),
     requests: async () => ({ waiting: [], answered: [], waiting_total: 0 }),
-    decide: async () => "approved"
+    decide: async () => "approved",
+    // The practice office keeps its own proof (premium/admin/office.ts).
+    proof: { open: () => Promise.reject(new AccountError("request_not_found")), ask: async () => undefined, picture: () => Promise.reject(new AccountError("photo_not_found")), wanted: async () => [], send: async () => undefined }
   };
 }

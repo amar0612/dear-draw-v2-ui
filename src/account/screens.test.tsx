@@ -6,6 +6,8 @@ import { renderApp } from "../test/render";
 import { BackupCard } from "./BackupCard";
 import { AccountError, setAccount, type Account, type AdminList, type AdminMe } from "./client";
 import { createPracticeAccount } from "./practice";
+import type { AdminCase } from "./proof";
+import { premiumStore } from "../premium/store";
 import { resetBackup } from "./backup";
 import { resetSession, session, setSession } from "./session";
 
@@ -57,7 +59,13 @@ describe("the real admin office", () => {
 
   it("shows the server's change, sends the answer, and gives no buttons for the admin's own shop", async () => {
     const decide = vi.fn<Account["decide"]>(() => Promise.resolve("approved"));
-    setAccount(office({ decide }));
+    const SENT = { id: "p1", item: "agency_receipt" as const, asked_at: "", sent_at: "2026-12-23T05:00:00.000Z", opened: false };
+    const now: AdminCase = { id: "r1", what: "ledger", sha256: "a", own: false, checks: ["proven", "no_hidden_win", "money_right"], can_skip: false, with_us_since: "2026-05-01T00:00:00.000Z", other_requests: 0, declined_before: 0, name: null, proof: [],
+      items: [{ about: {}, was: { tickets: 20, sold: 15, returned: 0, kept: 5, bill: 120, sales: 105 }, becomes: { tickets: 20, sold: 15, returned: 0, kept: 5, bill: 110, sales: 105 }, numbers: ["00102"], result: "provisional",
+        wins: [{ number: "00102", tier: "fifth", asked: true, sold: 5, returned: 0, kept: 0 }], buyers: ["Bimal|credit"], changed_before: 0 }] };
+    const proof = { ...createPracticeAccount().proof, open: () => Promise.resolve({ ...now }), ask: vi.fn(() => { now.proof = [{ ...SENT, sent_at: null }]; return Promise.resolve(); }),
+      picture: () => { now.proof = [{ ...SENT, opened: true }]; return Promise.resolve("data:image/jpeg;base64,AAAA"); } };
+    setAccount(office({ decide, proof }));
     setSession({ signedIn: true, phone: "+919800000000" });
     admin();
     const [one, own] = await screen.findAllByTestId("admin-request");
@@ -65,8 +73,45 @@ describe("the real admin office", () => {
     expect(own).toHaveTextContent("Another admin must answer");
     expect(own).toHaveTextContent("Another shop already has this name");
     expect(within(own as HTMLElement).queryByRole("button")).toBeNull();
-    await userEvent.click(within(one as HTMLElement).getByRole("button", { name: /Approve/ }));
-    await waitFor(() => expect(decide).toHaveBeenCalledWith(LIST.waiting[0], true, undefined));
+    await userEvent.click(within(one as HTMLElement).getByTestId("open-case"));
+    const box = within(await screen.findByTestId("real-case"));
+    const facts = async (t: string) => (await box.findByText(t)).closest("li") as HTMLElement;
+    expect(await facts("00102 is a winning number")).toHaveTextContent("5th prize");
+    expect(await facts("Agency bill")).toHaveTextContent("₹120 → ₹110");
+    expect(await facts("Sold to, in the book now")).toHaveTextContent("Bimal, on credit");
+    const yes = () => box.getByRole("button", { name: "Approve" });
+    for (const b of box.getAllByRole("button", { name: "Yes" })) await userEvent.click(b);
+    expect(yes()).toBeEnabled();
+    // A photo is asked for and comes: it must be opened before a yes.
+    await userEvent.click(box.getByTestId("ask-proof"));
+    await userEvent.click(box.getByRole("button", { name: "Photo of the agency receipt" }));
+    expect(await box.findByText(/Waiting for the seller/)).toBeInTheDocument();
+    expect(proof.ask).toHaveBeenCalledWith("r1", "agency_receipt");
+    now.proof = [{ ...SENT, opened: false }];
+    await userEvent.click(box.getByRole("button", { name: "See if it has come" }));
+    await waitFor(() => expect(yes()).toBeDisabled());
+    await userEvent.click(box.getByRole("button", { name: "Open" }));
+    const view = within(await screen.findByTestId("photo-viewer"));
+    expect(view.getByAltText("Photo of the agency receipt")).toHaveAttribute("src", "data:image/jpeg;base64,AAAA");
+    await userEvent.click(view.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(yes()).toBeEnabled());
+    await userEvent.click(yes());
+    await waitFor(() => expect(decide).toHaveBeenCalledWith(LIST.waiting[0], true, undefined, { proven: true, no_hidden_win: true, money_right: true }));
+    await waitFor(() => expect(screen.queryByTestId("real-case")).toBeNull());
+  });
+
+  it("asks the seller for the photo on their desk, only while a request waits", async () => {
+    const wanted = vi.fn(() => Promise.resolve([{ id: "p1", item: "shop_sign" as const, client_id: "n1", what: "shop_name" as const, asked_at: "" }]));
+    setAccount(office({ proof: { ...createPracticeAccount().proof, wanted } }));
+    setSession({ signedIn: true, phone: "+919800000000" });
+    const desk = () => { premiumStore().update((s) => ({ ...s, role: "seller", seller: { ...s.seller, name: "Joy", hasOpened: true } })); renderApp("/premium/seller", createMockClient(), "mock"); };
+    desk();
+    expect(await screen.findByTestId("shop-status")).toBeInTheDocument();
+    expect(wanted).not.toHaveBeenCalled();
+    cleanup();
+    premiumStore().update((s) => ({ ...s, seller: { ...s.seller, nameRequest: { name: "Joy Star", at: 1, status: "waiting" } } }));
+    desk();
+    expect(await screen.findByTestId("proof-ask")).toHaveTextContent("The admin needs: Photo of your shop's sign");
   });
 
   it("asks to sign in again when the 12 hours are over", async () => {

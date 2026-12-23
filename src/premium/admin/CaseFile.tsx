@@ -8,7 +8,8 @@ import { checkName } from "../desk/nameChecks";
 import { usePremium } from "../store";
 import type { Shop } from "../world";
 import { allChecked, answer, askProof, deskName, look, mark, OWN_CHECK, ranTool, remove, REPLY_MS, sendProof, TWO_PEOPLE, useOffice, workOf, type Case, type Dept, type Desk } from "./office";
-import { ASK_FOR, CHECKS, sampleProof, type Fact, type Paper, type Proof } from "./proof";
+import { Checks, Facts, Reason } from "./caseParts";
+import { ASK_FOR, CHECKS, sampleProof, type Paper, type Proof } from "./proof";
 import { useLedgerProof } from "./useLedgerProof";
 import "./case.css";
 
@@ -22,18 +23,6 @@ const REASONS: Record<Dept, string[]> = {
 };
 const REMOVE = ["Sent twice", "Fake or abusive", "Sent by mistake"];
 
-function Reason({ ask, reasons, button, onDone, onBack }: { ask: string; reasons: string[]; button: string; onDone: (why: string) => void; onBack: () => void }) {
-  const [why, setWhy] = useState("");
-  return (
-    <form className="adm__why" onSubmit={(e) => { e.preventDefault(); if (why.trim()) onDone(why.trim()); }}>
-      <p>{ask}</p>
-      <div className="chips">{reasons.map((x) => <button type="button" className="chip" key={x} aria-pressed={why === x} onClick={() => setWhy(x)}>{x}</button>)}</div>
-      <label className="field"><span className="field__label">Or write it yourself</span><input className="input" maxLength={80} value={why} onChange={(e) => setWhy(e.target.value)} data-testid="decline-reason" /></label>
-      <div className="adm__do"><button type="submit" className="btn choices__sold" disabled={!why.trim()}>{button}</button><button type="button" className="btn" onClick={onBack}>Go back</button></div>
-    </form>
-  );
-}
-
 export function CaseDiff({ c }: { c: Case }) {
   if (!c.lines.length) return null;
   if (c.dept === "names") return <div className="adm__names"><span className="name-board is-old">{c.lines[0]?.from}</span><i aria-hidden="true">↓</i><span className="visually-hidden">wants to be</span><span className="name-board">{c.lines[0]?.to}</span></div>;
@@ -43,14 +32,6 @@ export function CaseDiff({ c }: { c: Case }) {
       {c.lines.length > 12 ? <p className="adm__meta">And {c.lines.length - 12} more.</p> : null}
       {c.why ? <p className="adm__said">“{c.why}”</p> : null}
     </>
-  );
-}
-
-function Facts({ facts }: { facts: Fact[] }) {
-  return (
-    <ul className="case-facts">
-      {facts.map((f, i) => <li key={`${f.text}${i}`} data-ok={f.ok}><span>{f.text}</span><strong>{f.value}</strong>{f.ok === undefined ? null : f.ok ? <IconCheck aria-label="Fine" /> : <b aria-label="Look at this">!</b>}</li>)}
-    </ul>
   );
 }
 
@@ -130,20 +111,7 @@ export function CaseFile({ c, who, shops, onClose }: { c: Case; who: Desk; shops
 
         <section className="paper">
           <h3>Your checks</h3>
-          <ul className="case-checks">
-            {CHECKS[c.dept].map((q, i) => {
-              const m = w.marks[i];
-              return (
-                <li key={q}>
-                  <span id={`case-q${i}`}>{q}{m && m.by !== who ? <small>Answered by {deskName(m.by)}</small> : null}</span>
-                  <div role="group" aria-labelledby={`case-q${i}`}>
-                    <button type="button" aria-pressed={m?.yes === true} onClick={() => mark(c, i, true)}>Yes</button>
-                    <button type="button" aria-pressed={m?.yes === false} data-no onClick={() => mark(c, i, false)}>No</button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <Checks list={CHECKS[c.dept].map((q, i) => { const m = w.marks[i]; return { q, yes: m?.yes, ...(m && m.by !== who ? { by: deskName(m.by) } : {}) }; })} onMark={(i, yes) => mark(c, i, yes)} />
         </section>
 
         <section className="paper case-end">

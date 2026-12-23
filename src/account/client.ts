@@ -6,6 +6,7 @@
 import { AccountError } from "./errors";
 import { createHttpAccount } from "./http";
 import { createPracticeAccount } from "./practice";
+import type { ProofDesk } from "./proof";
 import type { ShopDesk } from "./shopCheck";
 
 export { AccountError };
@@ -44,9 +45,11 @@ export interface Account {
   takeBack(id: string): Promise<void>;
   me(): Promise<AdminMe>;
   requests(): Promise<AdminList>;
-  decide(r: AdminRequest, approve: boolean, reason?: string): Promise<"approved" | "declined" | "moved_on">;
+  decide(r: AdminRequest, approve: boolean, reason?: string, checks?: Record<string, boolean>): Promise<"approved" | "declined" | "moved_on">;
   /** The shop check, for the seller and the admin. */
   shop: ShopDesk;
+  /** Proof behind a request, for the admin and the seller. */
+  proof: ProofDesk;
 }
 
 const SAY: Record<string, string> = {
@@ -57,7 +60,7 @@ const SAY: Record<string, string> = {
   password_too_short: "Use at least 10 letters or numbers.", password_too_long: "That password is too long.", password_leaked: "That password is on a public list of stolen ones. Choose another.", password_rejected: "Choose a different password.", password_invalid: "Choose a different password.",
   account_locked: "This account is locked for safety. Contact us to open it.", signed_out: "Please sign in again.", step_up_required: "Please sign in again to do admin work.",
   not_an_admin: "This account isn't an admin.", own_shop: "Another admin must answer for your own shop.", already_answered: "Another admin has already answered this.", request_changed: "This request has changed. Look at it again.", check_already_sent: "This is already with the admin.", check_not_started: "Fill in your shop's details first.", already_checked: "This shop is already checked.", shop_suspended: "This shop is suspended. Please contact us.",
-  photo_not_readable: "That photo didn't work. Take it again.", too_large: "That photo is too big. Take it again.", too_many_photos: "Too many photos today. Try again tomorrow.", photos_needed: "Both photos are needed.", photo_not_found: "This photo can't be opened any more. Look for new requests.",
+  photo_not_readable: "That photo didn't work. Take it again.", too_large: "That photo is too big. Take it again.", too_many_photos: "Too many photos today. Try again tomorrow.", photos_needed: "Both photos are needed.", photo_not_needed: "This photo isn't needed any more.", too_much_proof: "Enough photos were asked for. Answer with what you have.", checks_needed: "Finish every check and open every photo first.", request_not_found: "This request is no longer here.", photo_not_found: "This photo can't be opened any more. Look for new requests.",
   bad_request: "Some details don't look right. Check them and try again.", email_unavailable: "We can't send emails right now. Try again later."
 };
 export const say = (e: unknown) => SAY[e instanceof AccountError ? e.code : ""] ?? "That didn't work. Try again in a moment.";

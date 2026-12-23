@@ -1,21 +1,18 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { about, describe } from "../../account/describe";
 import { account, AccountError, say, type AdminList, type AdminMe, type AdminRequest } from "../../account/client";
 import { useSession } from "../../account/session";
 import { SignIn } from "../../account/SignIn";
 import "../../account/account.css";
-import { IconCheck, IconClose } from "../../components/icons";
+import { IconSearchDoc } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { RealShopCards } from "../check/RealShopCards";
 import { useOffice } from "../admin/office";
+import { RealCase, RealDiff } from "../admin/RealCase";
 import { AdminDoors, PracticeOffice } from "../admin/PracticeOffice";
 import "../desk/desk.css";
 import "../desk/paper.css";
 import "./admin.css";
-
-const REASONS = ["Another shop has this name", "This is not a proper shop name", "Please call us first"];
-const CHANGE_REASONS = ["Send a photo of the receipt", "The numbers do not match", "Please call us first"];
 
 const ago = (ms: number) => { const m = Math.max(0, Math.floor(ms / 60_000)); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`; };
 
@@ -29,29 +26,6 @@ function DeskArt() {
       <g className="adm__stamp"><g transform="translate(222 82)"><path d="M-8-58a8 8 0 0 1 16 0c0 12-3 14-2 28h-12c1-14-2-16-2-28z" fill="#8d2335" /><path d="M-22-30h44v12h-44z" fill="#5b1220" /><path d="M-19-18h38v5h-38z" fill="#17855a" /></g></g>
       <g transform="translate(306 92)"><path d="M-3-52h6v44h-6z" fill="#d9ab4e" /><path d="M-26-46a26 18 0 0 1 52 0z" fill="#17855a" /><path d="M-18-8h36v8h-36z" fill="#d9ab4e" /></g>
     </svg>
-  );
-}
-
-/** A yes, or a no with the reason the seller will read. */
-function Decide({ reasons, onAnswer }: { reasons: string[]; onAnswer: (ok: boolean, reason?: string) => void }) {
-  const [declining, setDeclining] = useState(false);
-  const [reason, setReason] = useState("");
-  return (
-    <>
-      {declining ? (
-        <form className="adm__why" onSubmit={(e) => { e.preventDefault(); onAnswer(false, reason.trim() || undefined); }}>
-          <p>Tell the seller why:</p>
-          <div className="chips">{reasons.map((x) => <button type="button" className="chip" key={x} aria-pressed={reason === x} onClick={() => setReason(x)}>{x}</button>)}</div>
-          <label className="field"><span className="field__label">Or write it yourself</span><input className="input" maxLength={80} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="decline-reason" /></label>
-          <div className="adm__do"><button type="submit" className="btn choices__sold">Decline</button><button type="button" className="btn" onClick={() => setDeclining(false)}>Go back</button></div>
-        </form>
-      ) : (
-        <div className="adm__do">
-          <button type="button" className="btn adm__yes" onClick={() => onAnswer(true)}><IconCheck aria-hidden="true" /> Approve</button>
-          <button type="button" className="btn" onClick={() => setDeclining(true)}><IconClose aria-hidden="true" /> Decline</button>
-        </div>
-      )}
-    </>
   );
 }
 
@@ -93,20 +67,15 @@ function RealDoor() {
   return <RealOffice who={out} me={me} onSignIn={() => setMe({ ...me, ready: false })} />;
 }
 
-const NO_REASON = "Type a short reason first.";
-
-/** One request, with the change as the server worked it out. */
-function RealCard({ r, now, onAnswer }: { r: AdminRequest; now: number; onAnswer: (ok: boolean, reason?: string) => void }) {
+/** One request, with the change as the server worked it out. It is answered in its case file. */
+function RealCard({ r, now, onOpen }: { r: AdminRequest; now: number; onOpen: () => void }) {
   return (
     <li className="paper adm__card" data-testid="admin-request">
       <p className="adm__meta">{r.shop || "Shop with no name yet"} · asked {ago(now - Date.parse(r.created_at))}</p>
-      {r.changes.map((d) => {
-        const lines = describe(d);
-        return <div key={`${d.kind}|${d.id}`}><h3>{about(d)}</h3><ul className="adm__diff">{lines.length ? lines.map((l) => <li key={l.field}><b>{l.field}</b><s>{l.from}</s><i aria-hidden="true">→</i><span className="visually-hidden">to</span><strong>{l.to}</strong></li>) : <li><b>Only times and marks change</b></li>}</ul></div>;
-      })}
+      <RealDiff changes={r.changes} />
       <p className="adm__said">{r.why ? `“${r.why}”` : "The seller gave no reason."}</p>
       {r.name_taken ? <p className="adm__warn">Another shop already has this name.</p> : null}
-      {r.own ? <p className="adm__warn">This is your own shop. Another admin must answer.</p> : <Decide reasons={r.what === "shop_name" ? REASONS : CHANGE_REASONS} onAnswer={onAnswer} />}
+      {r.own ? <p className="adm__warn">This is your own shop. Another admin must answer.</p> : <button type="button" className="btn btn--primary btn--block" onClick={onOpen} data-testid="open-case"><IconSearchDoc aria-hidden="true" /> Open and check</button>}
     </li>
   );
 }
@@ -116,16 +85,17 @@ function RealOffice({ who, me, onSignIn }: { who: ReactNode; me: AdminMe; onSign
   const [list, setList] = useState<AdminList | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<AdminRequest | null>(null);
   const failed = useCallback((e: unknown) => { if (e instanceof AccountError && e.code === "step_up_required") onSignIn(); else setNote(say(e)); }, [onSignIn]);
   const load = useCallback(() => account()?.requests().then(setList, failed), [failed]);
   useEffect(() => { void load(); }, [load]);
-  const answer = async (r: AdminRequest, ok: boolean, reason?: string) => {
+  const answer = async (r: AdminRequest, ok: boolean, reason: string | undefined, checks: Record<string, boolean>) => {
     if (busy) return;
-    if (!ok && !reason) { setNote(NO_REASON); return; }
     setBusy(true);
     setNote(null);
-    try { if ((await account()?.decide(r, ok, reason)) === "moved_on") setNote("Nothing was changed: these records had changed since the seller asked. The seller has been told to ask again."); } catch (e) { failed(e); }
+    try { if ((await account()?.decide(r, ok, reason, checks)) === "moved_on") setNote("Nothing was changed: these records had changed since the seller asked. The seller has been told to ask again."); } catch (e) { failed(e); }
     await load();
+    setOpen(null);
     setBusy(false);
   };
   return (
@@ -140,10 +110,11 @@ function RealOffice({ who, me, onSignIn }: { who: ReactNode; me: AdminMe; onSign
       </section>
       {who}
       {note ? <p className="adm__warn" role="alert">{note}</p> : null}
+      {open ? <RealCase key={open.id} r={open} busy={busy} onSignIn={onSignIn} onClose={() => setOpen(null)} onAnswer={(ok, why, checks) => void answer(open, ok, why, checks)} /> : null}
       {me.can_check ? <RealShopCards onSignIn={onSignIn} /> : null}
       <section aria-labelledby="adm-ask">
         <h2 id="adm-ask">Waiting for your answer</h2>
-        {!list ? <p className="adm__none">Loading…</p> : list.waiting.length ? <ul className="adm__list">{list.waiting.map((r) => <RealCard key={r.id} r={r} now={now} onAnswer={(ok, why) => void answer(r, ok, why)} />)}</ul> : <p className="adm__none">All done. New requests show here.</p>}
+        {!list ? <p className="adm__none">Loading…</p> : list.waiting.length ? <ul className="adm__list">{list.waiting.map((r) => <RealCard key={r.id} r={r} now={now} onOpen={() => setOpen(r)} />)}</ul> : <p className="adm__none">All done. New requests show here.</p>}
       </section>
       {list?.answered.length ? (
         <section aria-labelledby="adm-log"><h2 id="adm-log">Last 20 answers</h2>
