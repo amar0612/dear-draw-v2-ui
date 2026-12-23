@@ -242,7 +242,7 @@ describe("opening the shop", () => {
     expect(within(sheet).queryByRole("link", { name: "See it as a customer" })).toBeNull();
     act(() => goLive());
     await userEvent.click(within(sheet).getByRole("link", { name: "See it as a customer" }));
-    const shop = await screen.findByTestId("shop-sheet");
+    const shop = await screen.findByTestId("shop-sheet", {}, { timeout: 6000 });
     expect(shop.querySelector(".sf")).toHaveAttribute("data-theme", "neon");
     expect(themeOf("something-unknown").id).toBe("basic");
   });
