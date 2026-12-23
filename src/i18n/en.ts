@@ -49,7 +49,6 @@ export const en = {
   "role.foot": "Dear Draw does not sell tickets. Customers buy at the shop.",
 
   // Login
-  "login.back": "Back",
   "login.buyer": "Buyer",
   "login.seller": "Seller",
   "login.customerTitle": "Login",
@@ -57,15 +56,11 @@ export const en = {
   "login.customerId": "Phone number or user name",
   "login.customerSignupTitle": "Create account",
   "login.customerSignupLede": "Keep your ledger and get win alerts on any phone.",
-  "login.customerOther": "Sell tickets?",
-  "login.customerOtherLink": "Seller login",
   "login.sellerTitle": "Seller login",
   "login.sellerLede": "Welcome back. Log in to run your shop desk.",
   "login.sellerId": "Shop ID or phone number",
   "login.sellerSignupTitle": "Register your shop",
   "login.sellerSignupLede": "List your stock and let buyers nearby find you.",
-  "login.sellerOther": "Buying tickets?",
-  "login.sellerOtherLink": "Customer login",
   "login.yourName": "Your name",
   "login.shopName": "Shop name",
   "login.password": "Password",

@@ -44,9 +44,11 @@ describe("language switch", () => {
     expect(screen.getByText("नकली डेमो डेटा।")).toBeInTheDocument();
   });
 
-  it("shows the Bengali login screen", async () => {
+  it("shows the Bengali login popup", async () => {
     renderApp("/premium/login/customer", stubApi({ draw: drawOf("pending"), result: null }), "mock");
-    await userEvent.click(await screen.findByTestId("lang-button"));
+    await screen.findByTestId("login-customer");
+    // The language button is in the page header; the desktop sidebar has a second one.
+    await userEvent.click(screen.getAllByTestId("lang-button")[0] as HTMLElement);
     await userEvent.click(screen.getByTestId("lang-bn"));
     expect(screen.getByRole("heading", { name: "লগইন" })).toBeInTheDocument();
     expect(screen.getByLabelText("ফোন নম্বর বা ইউজার নেম")).toBeInTheDocument();

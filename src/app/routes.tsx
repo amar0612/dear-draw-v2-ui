@@ -1,5 +1,5 @@
 import { SavedPage } from "../pages/SavedPage";
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
 import { AboutPage } from "../pages/AboutPage";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -24,14 +24,14 @@ export const routes: RouteObject[] = [
       { path: "about", element: <AboutPage /> },
       // Premium demo: loaded only when opened, so the results app stays light.
       { path: "premium", lazy: async () => ({ Component: (await import("../premium/pages/PremiumHome")).PremiumHome }) },
+      // Login is a popup on that page; these addresses open it.
+      { path: "premium/login/customer", element: <Navigate to="/premium?login=customer" replace /> },
+      { path: "premium/login/seller", element: <Navigate to="/premium?login=seller" replace /> },
       { path: "premium/explore", lazy: async () => ({ Component: (await import("../premium/pages/ExplorePage")).ExplorePage }) },
       { path: "premium/ledger", lazy: async () => ({ Component: (await import("../pages/LedgerPage")).LedgerPage }) },
       { path: "premium/shop-ledger", lazy: async () => ({ Component: (await import("../premium/pages/ShopLedgerPage")).ShopLedgerPage }) },
       { path: "premium/seller", lazy: async () => ({ Component: (await import("../premium/pages/SellerPage")).SellerPage }) },
       { path: "*", element: <NotFoundPage /> }
     ]
-  },
-  // Full-screen login screens, outside the app frame. Demo only: not connected to accounts yet.
-  { path: "premium/login/customer", lazy: async () => ({ Component: (await import("../premium/auth/LoginPage")).CustomerLogin }) },
-  { path: "premium/login/seller", lazy: async () => ({ Component: (await import("../premium/auth/LoginPage")).SellerLogin }) }
+  }
 ];

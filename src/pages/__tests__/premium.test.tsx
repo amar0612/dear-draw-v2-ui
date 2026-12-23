@@ -50,6 +50,28 @@ describe("login screens", () => {
   });
 });
 
+describe("login popup", () => {
+  it("opens over the sign-in page, switches role, and closes with Escape", async () => {
+    renderApp("/premium", api(), "mock");
+    await userEvent.click(await screen.findByTestId("role-customer"));
+    expect(await screen.findByRole("dialog", { name: "Login" })).toBeInTheDocument();
+    expect(screen.getByTestId("role-customer")).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("login-as-seller"));
+    expect(await screen.findByRole("dialog", { name: "Seller login" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByTestId("role-seller")).toBeInTheDocument();
+  });
+
+  it("closes without signing in when opened from a link", async () => {
+    renderApp("/premium/login/seller", api(), "mock");
+    await screen.findByTestId("login-seller");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(premiumStore().get().role).toBeNull();
+  });
+});
+
 describe("premium demo", () => {
   it("signs in as a seller, reads the sample receipt, and lists the stock", async () => {
     renderApp("/premium", api(), "mock");
