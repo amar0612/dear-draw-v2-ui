@@ -66,14 +66,14 @@ describe("shop ledger: credit", () => {
 });
 
 describe("shop ledger: storage", () => {
-  it("keeps valid data, drops broken rows and purges after 45 days", () => {
+  it("keeps valid data, drops broken rows and purges after 90 days", () => {
     const m = new Map<string, string>();
     const storage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
     m.set("dd.shop.ledger.v1", JSON.stringify({ bundles: [bundle(), { id: "bad" }], credit: [{ nope: 1 }] }));
     const s = new ShopLedgerStore(storage);
     expect(s.get().bundles).toHaveLength(1);
     expect(s.get().credit).toHaveLength(0);
-    expect(s.purge("2027-02-02")).toBe(1);
+    expect(s.purge("2027-03-19")).toBe(1);
     expect(m.has("dd.shop.ledger.v1")).toBe(false);
   });
 });

@@ -7,6 +7,8 @@ import { nextDrawDate } from "../draws";
 import { readReceiptImage, type OcrProgress } from "../ocr";
 import { batchCount, parseReceipt, sampleReceipt, type ParsedReceipt, type StockBatch } from "../receipt";
 import { premiumStore } from "../store";
+import { readReceiptMeta } from "../../seller/receiptImport";
+import { lastPurchase, type PurchaseText } from "../purchase";
 
 export type AddWay = "scan" | "manual";
 
@@ -45,7 +47,7 @@ export function TicketArt() {
 /** Adding tickets, from a photo of the agency receipt or by typing them. */
 export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void }) {
   const [tab, setTab] = useState<AddWay>(way);
-  const [parsed, setParsed] = useState<ParsedReceipt | null>(null);
+  const [parsed, setParsed] = useState<(ParsedReceipt & { bought: PurchaseText }) | null>(null);
   const [progress, setProgress] = useState<OcrProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -55,14 +57,21 @@ export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void 
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
 
-  const show = (r: ParsedReceipt) => { setError(null); setSaved(null); setParsed(r); };
+  const show = (text: string) => {
+    setError(null);
+    setSaved(null);
+    // What the receipt does not say is taken from the last purchase.
+    const { agency, rate } = readReceiptMeta(text);
+    const last = lastPurchase(premiumStore().get().seller.batches);
+    setParsed({ ...parseReceipt(text), bought: { supplier: agency ?? last.supplier, price: rate ? String(rate) : last.price, paid: last.paid } });
+  };
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
     setSaved(null);
     setPhoto(URL.createObjectURL(file));
     try {
-      show(parseReceipt(await readReceiptImage(file, setProgress)));
+      show(await readReceiptImage(file, setProgress));
     } catch (e) {
       setError(e instanceof Error ? e.message : "The receipt could not be read.");
     } finally {
@@ -82,7 +91,7 @@ export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void 
     ) : null}>
       <div className="intake paper">
         {parsed ? (
-          <ReceiptReview rows={parsed.rows} unreadable={parsed.unreadable} onCancel={() => { setParsed(null); setLeaving(false); }} onSave={(b) => {
+          <ReceiptReview rows={parsed.rows} unreadable={parsed.unreadable} bought={parsed.bought} onCancel={() => { setParsed(null); setLeaving(false); }} onSave={(b) => {
             change((x) => [...x, ...b]);
             setSaved(b.reduce((n, x) => n + batchCount(x), 0));
             setParsed(null);
@@ -118,13 +127,13 @@ export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void 
                 </button>
                 {error ? <p className="field__error" role="alert">{error}</p> : null}
                 <div className="scan__alt">
-                  <button type="button" className="btn" onClick={() => show(parseReceipt(sampleReceipt((sl) => nextDrawDate(sl, Date.now()))))} data-testid="sample-receipt">
+                  <button type="button" className="btn" onClick={() => show(sampleReceipt((sl) => nextDrawDate(sl, Date.now())))} data-testid="sample-receipt">
                     Try a sample
                   </button>
                   <details className="scan__paste">
                     <summary>Paste text</summary>
                     <textarea className="input" rows={5} aria-label="Receipt text" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="1  M5  14/12  78G  54650-699  250  1655.00" />
-                    <button type="button" className="btn" disabled={!paste.trim()} onClick={() => show(parseReceipt(paste))}>Read text</button>
+                    <button type="button" className="btn" disabled={!paste.trim()} onClick={() => show(paste)}>Read text</button>
                   </details>
                 </div>
                 <ul className="codes" aria-label="Letters on the receipt">

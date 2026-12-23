@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { carryForward, isExpiredBundle, type Bundle, type CreditEntry } from "./domain";
+import { carryForward, isExpiredBundle, type Bundle, type CreditEntry, type Edit, type SellerPrizes } from "./domain";
 
 /** The shop ledger lives only in this browser's storage. Nothing is sent to a server. */
 const KEY = "dd.shop.ledger.v1";
@@ -9,9 +9,14 @@ type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 export interface ShopLedger {
   bundles: Bundle[];
   credit: CreditEntry[];
+  /** Every change made in the ledger, newest first. */
+  history: Edit[];
+  sellerPrizes: SellerPrizes;
+  /** The seller prizes above came with the demo month. */
+  samplePrizes?: boolean;
 }
 
-const EMPTY: ShopLedger = { bundles: [], credit: [] };
+const EMPTY: ShopLedger = { bundles: [], credit: [], history: [], sellerPrizes: {} };
 
 function openStorage(): Storage {
   try {
@@ -44,6 +49,8 @@ export function isBundle(x: unknown): x is Bundle {
     (o.returnedAt === undefined || typeof o.returnedAt === "string") &&
     (o.refundPrice === undefined || isNum(o.refundPrice)) &&
     (o.refundReceived === undefined || typeof o.refundReceived === "boolean") &&
+    (o.paidSoFar === undefined || isNum(o.paidSoFar)) &&
+    (o.collected === undefined || (Array.isArray(o.collected) && o.collected.every((k) => typeof k === "string"))) &&
     (o.deskId === undefined || typeof o.deskId === "string") &&
     (o.receipt === undefined || (typeof o.receipt === "object" && o.receipt !== null && Number.isInteger((o.receipt as { sn?: unknown }).sn))) &&
     (o.first === undefined || (typeof o.first === "object" && o.first !== null && typeof (o.first as { held?: unknown }).held === "boolean"))
@@ -55,9 +62,13 @@ export function isCredit(x: unknown): x is CreditEntry {
   const o = x as Record<string, unknown>;
   return (
     typeof o.id === "string" && (o.kind === "customer" || o.kind === "supplier") && typeof o.party === "string" && isDate(o.date) &&
-    (o.type === "given" || o.type === "paid") && isNum(o.amount) && typeof o.addedAt === "string" && (o.note === undefined || typeof o.note === "string")
+    (o.type === "given" || o.type === "paid") && isNum(o.amount) && typeof o.addedAt === "string" && (o.note === undefined || typeof o.note === "string") &&
+    (o.settled === undefined || isNum(o.settled))
   );
 }
+
+const isEdit = (x: unknown): x is Edit => !!x && typeof x === "object" && ["id", "at", "item", "label", "field", "from", "to"].every((k) => typeof (x as Record<string, unknown>)[k] === "string");
+const readPrizes = (x: unknown): SellerPrizes => Object.fromEntries(Object.entries(x && typeof x === "object" ? x : {}).filter(([, v]) => isNum(v)));
 
 export class ShopLedgerStore {
   private state: ShopLedger;
@@ -71,7 +82,10 @@ export class ShopLedgerStore {
       if (!raw || typeof raw !== "object") return EMPTY;
       return {
         bundles: Array.isArray(raw.bundles) ? raw.bundles.filter(isBundle) : [],
-        credit: Array.isArray(raw.credit) ? raw.credit.filter(isCredit) : []
+        credit: Array.isArray(raw.credit) ? raw.credit.filter(isCredit) : [],
+        history: Array.isArray(raw.history) ? raw.history.filter(isEdit) : [],
+        sellerPrizes: readPrizes(raw.sellerPrizes),
+        ...(raw.samplePrizes === true ? { samplePrizes: true } : {})
       };
     } catch {
       return EMPTY;
@@ -79,7 +93,7 @@ export class ShopLedgerStore {
   }
   private write(next: ShopLedger) {
     this.state = next;
-    if (next.bundles.length || next.credit.length) this.storage.setItem(KEY, JSON.stringify(next));
+    if (next.bundles.length || next.credit.length || next.history.length || Object.keys(next.sellerPrizes).length) this.storage.setItem(KEY, JSON.stringify(next));
     else this.storage.removeItem(KEY);
     this.listeners.forEach((l) => l());
   }
@@ -106,18 +120,26 @@ export class ShopLedgerStore {
   removeCredit(id: string) {
     this.write({ ...this.state, credit: this.state.credit.filter((e) => e.id !== id) });
   }
-  /** Replaces demo sample data (ids starting with `prefix`). */
+  /** Makes a change and writes it in the history in one go, so there is never one without the other. */
+  edit(edits: Edit[], fn: (s: ShopLedger) => ShopLedger = (s) => s) {
+    if (edits.length) this.write({ ...fn(this.state), history: [...edits, ...this.state.history] });
+  }
+  /** Replaces demo sample data (ids starting with `prefix`). Seller prizes the shop has set itself are kept. */
   replaceSample(prefix: string, next: ShopLedger) {
+    const own = Object.keys(this.state.sellerPrizes).length > 0 && !this.state.samplePrizes;
     this.write({
+      sellerPrizes: own ? this.state.sellerPrizes : next.sellerPrizes,
+      ...(!own && Object.keys(next.sellerPrizes).length ? { samplePrizes: true } : {}),
+      history: [...this.state.history.filter((e) => !e.item.startsWith(prefix)), ...next.history].sort((a, b) => b.at.localeCompare(a.at)),
       bundles: [...next.bundles, ...this.state.bundles.filter((b) => !b.id.startsWith(prefix))],
       credit: [...next.credit, ...this.state.credit.filter((e) => !e.id.startsWith(prefix))]
     });
   }
-  /** Deletes bundles whose draw was 45 or more days before `today`. Money still owed on them stays in the credit book. */
+  /** Deletes bundles whose draw was 90 or more days before `today`. Money still owed on them stays in the credit book. */
   purge(today: string): number {
     const keep = this.state.bundles.filter((b) => !isExpiredBundle(b, today));
     const gone = this.state.bundles.length - keep.length;
-    if (gone) this.write({ bundles: keep, credit: carryForward(this.state.bundles.filter((b) => isExpiredBundle(b, today)), this.state.credit, new Date().toISOString()) });
+    if (gone) this.write({ ...this.state, bundles: keep, credit: carryForward(this.state.bundles.filter((b) => isExpiredBundle(b, today)), this.state.credit, new Date().toISOString()) });
     return gone;
   }
 }

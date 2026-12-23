@@ -2,7 +2,7 @@ import { formatRupees, round2 } from "../ledger/domain";
 import type { StockBatch } from "../premium/receipt";
 import { ledgerTwin } from "./settle";
 import { drawInstant } from "../premium/draws";
-import { returnedCount, refundOf, ticketsIn, type Bundle, type BundleOutcome, type CreditEntry } from "./domain";
+import { returnedCount, refundOf, ticketsIn, type Bundle, type BundleOutcome, type CreditEntry, type Edit } from "./domain";
 
 export type FeedKind = "win" | "sale" | "credit" | "paid" | "return" | "stock" | "loss" | "close";
 export interface FeedItem { id: string; at: number; kind: FeedKind; text: string; amount: string; bundle?: string }
@@ -11,7 +11,7 @@ const tickets = (n: number) => `${n.toLocaleString("en-IN")} ${n === 1 ? "ticket
 const DRAW = { "1pm": "1 PM", "6pm": "6 PM", "8pm": "8 PM" } as const;
 
 /** The latest things that happened in the shop's book, newest first. Everything here is worked out from the ledger itself. */
-export function ledgerFeed(rows: BundleOutcome[], bundles: Bundle[], batches: StockBatch[], credit: CreditEntry[], now: number, max = 20): FeedItem[] {
+export function ledgerFeed(rows: BundleOutcome[], bundles: Bundle[], batches: StockBatch[], credit: CreditEntry[], now: number, max = 20, history: Edit[] = []): FeedItem[] {
   const out: FeedItem[] = [];
   const add = (i: FeedItem) => { if (Number.isFinite(i.at) && i.at <= now) out.push(i); };
   const drawn = new Map<string, BundleOutcome[]>();
@@ -49,6 +49,13 @@ export function ledgerFeed(rows: BundleOutcome[], bundles: Bundle[], batches: St
     const customer = e.kind === "customer";
     add({ id: e.id, at: Date.parse(e.addedAt), kind: e.type === "paid" ? "paid" : "credit", text: e.type === "paid" ? (customer ? `${e.party} paid you` : `You paid ${e.party}`) : customer ? `${e.party} took credit` : `Credit from ${e.party}`, amount: formatRupees(e.amount) });
   }
+  // Money paid at one time by one person is one line.
+  const paid = new Map<string, NonNullable<Edit["paid"]> & { at: string }>();
+  for (const e of history) if (e.paid?.amount) {
+    const key = `${e.at}|${e.paid.kind}|${e.paid.party}`;
+    paid.set(key, { ...e.paid, at: e.at, amount: round2((paid.get(key)?.amount ?? 0) + e.paid.amount) });
+  }
+  for (const [key, p] of paid) if (p.amount > 0) add({ id: `paid-${key}`, at: Date.parse(p.at), kind: "paid", text: p.kind === "customer" ? `${p.party} paid you` : `You paid ${p.party}`, amount: formatRupees(p.amount) });
   return out.sort((a, b) => b.at - a.at || a.id.localeCompare(b.id)).slice(0, max);
 }
 

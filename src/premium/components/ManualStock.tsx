@@ -2,6 +2,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { IconCheck, IconPlus } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { addDays, istDate, nextDrawDate, nextSlot, SLOTS } from "../draws";
+import { lastPurchase, readPurchase } from "../purchase";
+import { PurchaseBox } from "./PurchaseBox";
 import { codeForPerNumber, expandTo, SLOT_LABEL, SLOT_LETTER, type DrawSlot, type StockBatch } from "../receipt";
 
 const pad = (n: number) => String(n).padStart(5, "0");
@@ -20,6 +22,7 @@ export function ManualStock({ existing, onAdd, onUndo }: { existing: StockBatch[
   const [row, setRow] = useState(false);
   const [last, setLast] = useState("");
   const [hold, setHold] = useState(1);
+  const [buy, setBuy] = useState(() => lastPurchase(existing));
   const [err, setErr] = useState<string | null>(null);
   const [added, setAdded] = useState<{ id: string; text: string } | null>(null);
   const seriesBox = useRef<HTMLInputElement>(null);
@@ -54,11 +57,13 @@ export function ManualStock({ existing, onAdd, onUndo }: { existing: StockBatch[
     if (row && !last) return fail("Type the last number of the row.", lastBox);
     if (to < from) return fail("The last number is smaller than the first.", lastBox);
     if (count > MOST) return fail(`Add up to ${MOST} numbers at a time.`, lastBox);
+    const purchase = readPurchase(buy);
+    if (typeof purchase === "string") return setErr(purchase);
     const drawDate = otherDate || nextDrawDate(slot, Date.now());
     const twin = existing.find((b) => b.slot === slot && b.drawDate === drawDate && b.series === series && b.from <= to && b.to >= from);
     if (twin) return fail(`${series} ${pad(Math.max(from, twin.from))} is already in your stock for this draw.`, numBox);
     const id = `m${Date.now().toString(36)}${pad(from)}`;
-    onAdd({ id, slot, code: `${SLOT_LETTER[slot]}${codeForPerNumber(hold)}`, perNumber: hold, drawDate, series, from, to, qty: count * hold, sold: [] });
+    onAdd({ id, slot, code: `${SLOT_LETTER[slot]}${codeForPerNumber(hold)}`, perNumber: hold, drawDate, series, from, to, qty: count * hold, sold: [], ...(purchase ? { buy: purchase } : {}) });
     setErr(null);
     setAdded({ id, text: `${series} ${pad(from)}${to > from ? ` to ${pad(to)}` : ""}` });
     setNum("");
@@ -94,6 +99,8 @@ export function ManualStock({ existing, onAdd, onUndo }: { existing: StockBatch[
         <legend>How many tickets {row ? "of each number" : "with this number"}?</legend>
         {HOLD.map((n) => <button key={n} type="button" aria-pressed={hold === n} onClick={() => setHold(n)}>{n}</button>)}
       </fieldset>
+
+      <PurchaseBox value={buy} onChange={(v) => { setBuy(v); setErr(null); }} tickets={Math.max(1, count) * hold} />
 
       {err ? <p className="field__error" role="alert">{err}</p> : null}
       <button type="submit" className="btn btn--primary one__add" data-testid="one-add">

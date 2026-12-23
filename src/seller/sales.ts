@@ -1,7 +1,7 @@
 import { DEFAULT_PRICE, round2 } from "../ledger/domain";
 import { istDate } from "../premium/draws";
-import type { DrawSlot, Sale, StockBatch } from "../premium/receipt";
-import { heldIn, markLeft, recordSales } from "../premium/stock";
+import type { StockBatch } from "../premium/receipt";
+import { heldIn, markLeft, recordSales, returnedIn } from "../premium/stock";
 import { premiumStore } from "../premium/store";
 import { shopLedgerStore } from "./store";
 import { ledgerTwin } from "./settle";
@@ -27,9 +27,9 @@ export function rangeText(nums: number[]): string {
 }
 const noteFor = (b: StockBatch, nums: number[]) => `${b.series} ${rangeText(nums)}, ${nums.length * b.perNumber} ${nums.length * b.perNumber === 1 ? "ticket" : "tickets"}`;
 
-/** Numbers in a row that can still be sold. Those on hold are promised to someone, so they are left alone. */
+/** Numbers in a row that can still be sold. Those on hold are promised to someone and those returned are gone, so both are left alone. */
 export function openInRow(b: StockBatch, from: number, to: number): number[] {
-  const skip = new Set([...b.sold, ...heldIn(b).map((h) => h.n)]);
+  const skip = new Set([...b.sold, ...returnedIn(b), ...heldIn(b).map((h) => h.n)]);
   const out: number[] = [];
   for (let n = Math.max(from, b.from); n <= Math.min(to, b.to); n++) if (!skip.has(n)) out.push(n);
   return out;
@@ -73,33 +73,4 @@ export function salePrices(batches: StockBatch[], bundles: Bundle[]): Map<string
     if (twin) out.set(twin.id, new Map(priced.map((s) => [pad5(s.n), s.price ?? 0])));
   }
   return out;
-}
-
-export interface SaleLine { key: string; date: string; slot: DrawSlot; series: string; nums: number[]; tickets: number; amount: number; credit: boolean }
-export interface Buyer { name: string; unknown: boolean; tickets: number; amount: number; lines: SaleLine[] }
-
-/** Who bought what, by draw date. A number sold without a name belongs to the unknown customer. */
-export function buyers(batches: StockBatch[], first: string, last: string, bundles: Bundle[] = []): Buyer[] {
-  const by = new Map<string, Buyer>();
-  for (const b of batches) {
-    if (b.drawDate < first || b.drawDate > last) continue;
-    const usual = usualPrice(b, bundles);
-    const sales = new Map((b.sales ?? []).map((s) => [s.n, s]));
-    for (const n of b.sold) {
-      const s: Pick<Sale, "who" | "price" | "credit"> = sales.get(n) ?? {};
-      const price = s.price ?? usual;
-      const key = s.who?.toLowerCase() ?? "";
-      const buyer = by.get(key) ?? { name: s.who ?? UNKNOWN, unknown: !s.who, tickets: 0, amount: 0, lines: [] };
-      const id = `${b.id}|${price}|${s.credit ?? ""}`;
-      let line = buyer.lines.find((l) => l.key === id);
-      if (!line) buyer.lines.push((line = { key: id, date: b.drawDate, slot: b.slot, series: b.series, nums: [], tickets: 0, amount: 0, credit: !!s.credit }));
-      line.nums.push(n);
-      line.tickets += b.perNumber;
-      line.amount = round2(line.amount + b.perNumber * price);
-      buyer.tickets += b.perNumber;
-      buyer.amount = round2(buyer.amount + b.perNumber * price);
-      by.set(key, buyer);
-    }
-  }
-  return [...by.values()].sort((a, b) => Number(a.unknown) - Number(b.unknown) || b.amount - a.amount);
 }

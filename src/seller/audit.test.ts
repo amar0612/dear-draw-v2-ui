@@ -3,10 +3,12 @@ import { createMockClient } from "../api/mock/mockClient";
 import type { Result } from "../api/types";
 import { drawInstant } from "../premium/draws";
 import type { StockBatch } from "../premium/receipt";
+import { agencies, boughtLines, customers, prizeLines, soldLines, unsoldLines } from "./book";
 import { balances, bundleOutcome, carryForward, drawIdOfBundle, pad5, partyHistory, profitPath, shopTotals, type Bundle } from "./domain";
 import { ledgerFeed } from "./feed";
 import { demoMonth, type DemoMonth } from "./sample";
-import { buyers, salePrices } from "./sales";
+import { salePrices } from "./sales";
+import { profitRows, REPORTS, reportTables, tablesCsv } from "./tables";
 
 /**
  * Audits a month of the demo shop. The book below is written a second time in
@@ -25,8 +27,11 @@ function prizeFor(num: string, r: Result): number {
   return 0;
 }
 
+/** What the demo seller gets for one winning ticket. The consolation amount is not set in the demo. */
+const MINE: Record<number, number> = { 1_000: 0, 10_000: 500, 500: 50, 250: 20, 120: 10 };
+
 function ticketByTicket(bundles: Bundle[], batches: StockBatch[], results: Map<string, Result>) {
-  const t = { tickets: 0, sold: 0, returned: 0, kept: 0, spent: 0, taken: 0, back: 0, mine: 0, buyers: 0 };
+  const t = { tickets: 0, sold: 0, returned: 0, kept: 0, spent: 0, taken: 0, back: 0, mine: 0, buyers: 0, seller: 0 };
   for (const b of bundles) {
     const r = results.get(drawIdOfBundle(b));
     const desk = batches.find((x) => x.id === b.deskId);
@@ -37,8 +42,8 @@ function ticketByTicket(bundles: Bundle[], batches: StockBatch[], results: Map<s
         t.tickets++;
         t.spent += b.buyPrice * 100;
         if (ticket < (b.returned?.[num] ?? 0)) { t.returned++; t.back += b.buyPrice * 100; }
-        else if (ticket < (b.returned?.[num] ?? 0) + (b.unsold[num] ?? 0)) { t.kept++; t.mine += prize * 100; }
-        else { t.sold++; t.taken += (desk?.sales?.find((s) => s.n === n)?.price ?? b.sellPrice) * 100; t.buyers += prize * 100; }
+        else if (ticket < (b.returned?.[num] ?? 0) + (b.unsold[num] ?? 0)) { t.kept++; t.mine += prize * 100; t.seller += (MINE[prize] ?? 0) * 100; }
+        else { t.sold++; t.taken += (desk?.sales?.find((s) => s.n === n)?.price ?? b.sellPrice) * 100; t.buyers += prize * 100; t.seller += (MINE[prize] ?? 0) * 100; }
       }
     }
   }
@@ -56,7 +61,7 @@ describe("a month in the demo shop", () => {
   });
   const outcomes = () => {
     const prices = salePrices(demo.batches, demo.bundles);
-    return demo.bundles.map((b) => bundleOutcome(b, results.get(drawIdOfBundle(b)), prices.get(b.id)));
+    return demo.bundles.map((b) => bundleOutcome(b, results.get(drawIdOfBundle(b)), prices.get(b.id), demo.sellerPrizes));
   };
 
   it("covers every case the ledger has a rule for", () => {
@@ -80,20 +85,51 @@ describe("a month in the demo shop", () => {
     expect(paise(t.refund)).toBe(Math.round(book.back));
     expect(paise(t.unsoldPrizes)).toBe(Math.round(book.mine));
     expect(paise(t.soldPrizes)).toBe(Math.round(book.buyers));
-    expect(paise(t.profit)).toBe(Math.round(book.taken - book.spent + book.back + book.mine));
+    expect(paise(t.profit)).toBe(Math.round(book.taken - book.spent + book.back + book.mine + book.seller));
+    expect(book.seller).toBeGreaterThan(0);
+    expect(paise(t.sellerSold + t.sellerKept)).toBe(book.seller);
     // The owner's rule said the other way round: winners kept count as prize minus ticket price, the rest are lost.
     const soldCost = outcomes().reduce((s, r) => s + r.sold * r.bundle.buyPrice, 0);
-    expect(paise(t.sales - soldCost + t.unsoldWinNet - t.unsoldLoss)).toBe(paise(t.profit));
+    expect(paise(t.sales - soldCost + t.unsoldWinNet - t.unsoldLoss + t.sellerSold + t.sellerKept)).toBe(paise(t.profit));
   });
 
-  it("lists buyers whose tickets and money add up to the sales", () => {
-    const t = shopTotals(outcomes());
-    const list = buyers(demo.batches, "2026-11-01", "2026-12-31", demo.bundles);
-    const drawn = demo.bundles.filter((b) => drawInstant(b.date, b.slot) <= NOW).map((b) => b.id);
-    const past = shopTotals(outcomes().filter((r) => drawn.includes(r.bundle.id)));
-    expect(list.reduce((s, b) => s + b.tickets, 0)).toBe(past.sold);
-    expect(paise(list.reduce((s, b) => s + b.amount, 0))).toBe(paise(past.sales));
-    expect(t.sold).toBeGreaterThan(past.sold); // stock for the next draw is not a sale yet
+  it("gives every desk the same tickets and money as the statement", () => {
+    const rows = outcomes().filter((r) => drawInstant(r.bundle.date, r.bundle.slot) <= NOW);
+    const t = shopTotals(rows);
+    const bundles = rows.map((r) => r.bundle);
+    const sold = soldLines(bundles, demo.batches, demo.credit, NOW);
+    const add = (xs: { tickets: number; amount: number }[]) => [xs.reduce((n, x) => n + x.tickets, 0), paise(xs.reduce((n, x) => n + x.amount, 0))];
+    expect(add(boughtLines(bundles))).toEqual([t.tickets, paise(t.cost)]);
+    expect(add(agencies(boughtLines(bundles)))).toEqual([t.tickets, paise(t.cost)]);
+    expect(add(customers(sold))).toEqual([t.sold, paise(t.sales)]);
+    expect(add(unsoldLines(bundles, "returned", NOW))).toEqual([t.returned, paise(t.refund)]);
+    expect(add(unsoldLines(bundles, "kept", NOW))[0]).toBe(t.unsold);
+    const prizes = prizeLines(rows, sold, demo.sellerPrizes);
+    const of = (part: string) => prizes.filter((p) => p.part === part);
+    expect(paise(of("sold").reduce((n, p) => n + p.total, 0))).toBe(paise(t.sellerSold));
+    expect(paise(of("kept").reduce((n, p) => n + p.total, 0))).toBe(paise(t.unsoldPrizes + t.sellerKept));
+    expect(of("returned").every((p) => p.total === 0 && !p.collected)).toBe(true);
+    expect(of("sold").every((p) => p.sale)).toBe(true);
+    for (const yes of [true, false]) expect(prizes.some((p) => p.collected === yes && p.total > 0)).toBe(true);
+    for (const unit of ["draw", "day", "week", "month"] as const) expect(paise(profitRows(rows, unit).reduce((n, x) => n + x.t.profit, 0))).toBe(paise(t.profit));
+    // Tickets for the coming draw are not sold until they are marked.
+    expect(soldLines(demo.bundles, demo.batches, demo.credit, NOW)).toHaveLength(sold.length);
+  });
+
+  it("matches what customers still owe line by line to their balances", () => {
+    const dues = customers(soldLines(demo.bundles, demo.batches, demo.credit, NOW));
+    for (const p of balances(demo.credit, demo.bundles).filter((x) => x.kind === "customer")) expect(paise(dues.find((c) => c.name === p.party)?.due ?? 0)).toBe(paise(p.balance));
+  });
+
+  it("exports the same totals, as numbers a spreadsheet can add", () => {
+    const rows = outcomes();
+    const t = shopTotals(rows.filter((r) => drawInstant(r.bundle.date, r.bundle.slot) <= NOW));
+    const tables = reportTables(REPORTS.map((x) => x.id), { rows, ledger: demo, batches: demo.batches, rates: demo.sellerPrizes, first: "2026-11-01", last: "2026-12-31", now: NOW });
+    expect(tables).toHaveLength(6);
+    for (const x of tables) for (const row of [...x.rows, ...(x.total ? [x.total] : [])]) expect([x.title, row.length, x.widths.length]).toEqual([x.title, x.head.length, x.head.length]);
+    const csv = tablesCsv(tables);
+    expect(csv.split("Profit and loss by draw")[1]?.split("\r\n").find((l) => l.startsWith("Total"))?.split(",").at(-1)).toBe(t.profit.toFixed(Number.isInteger(t.profit) ? 0 : 2));
+    expect(tablesCsv([{ title: "x", head: ["a", "b"], rows: [["=1+1", "−₹1,234.50"]], widths: [1, 1], right: [1] }])).toContain("'=1+1,-1234.50");
   });
 
   it("shows a history that adds up to every balance", () => {
@@ -125,7 +161,7 @@ describe("a month in the demo shop", () => {
   });
 
   it("feeds the newest events first and never one from the future", () => {
-    const items = ledgerFeed(outcomes(), demo.bundles, demo.batches, demo.credit, NOW, 500);
+    const items = ledgerFeed(outcomes(), demo.bundles, demo.batches, demo.credit, NOW, 500, demo.history);
     expect(items.every((x, i) => x.at <= NOW && (i === 0 || (items[i - 1]?.at ?? 0) >= x.at))).toBe(true);
     expect(new Set(items.map((x) => x.id)).size).toBe(items.length);
     expect(new Set(items.map((x) => x.kind)).size).toBeGreaterThanOrEqual(7);

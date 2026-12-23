@@ -1,8 +1,9 @@
 import type { Result } from "../api/types";
-import { round2 } from "../ledger/domain";
+import { formatRupees, round2 } from "../ledger/domain";
 import { addDays, drawInstant, istDate, SLOTS } from "../premium/draws";
 import type { DrawSlot, Sale, StockBatch } from "../premium/receipt";
-import { drawIdOfBundle, numbersIn, pad5, refundOf, ticketsIn, type Bundle, type CreditEntry } from "./domain";
+import { bundleWins, claimKey, drawIdOfBundle, numbersIn, pad5, refundOf, ticketsIn, type Bundle, type CreditEntry, type Edit, type SellerPrizes } from "./domain";
+import { bundleLabel, PAID } from "./edits";
 import type { ShopLedger } from "./store";
 
 /**
@@ -14,6 +15,8 @@ import type { ShopLedger } from "./store";
 export const SHOP_SAMPLE_PREFIX = "sample-shop-";
 export const DEMO_DAYS = 30;
 const AGENCIES = [{ name: "Sample: Agency One", buy: 6.62, paid: "credit" }, { name: "Sample: Agency Two", buy: 6.5, paid: "now" }] as const;
+/** For the demo only: amounts as printed on some 2023 result sheets. The real ones differ by scheme, so a shop sets its own. */
+export const DEMO_SELLER_PRIZES: SellerPrizes = { first: 500_000, second: 500, third: 50, fourth: 20, fifth: 10 };
 const REGULARS = [
   { who: "Ravi (sample)", price: 7, credit: true }, { who: "Mina (sample)", price: 8, credit: false }, { who: "Tea stall (sample)", price: 7.5, credit: true },
   { who: "Bapi (sample)", price: 7.5, credit: false }, { who: "Hawker group (sample)", price: 6.9, credit: true }
@@ -35,6 +38,8 @@ export function demoMonth(results: Result[], now: number, seed = 11): DemoMonth 
   const bundles: Bundle[] = [];
   const batches: StockBatch[] = [];
   const credit: CreditEntry[] = [];
+  const history: Edit[] = [];
+  const log = (e: Omit<Edit, "id">) => void history.push({ id: `${SHOP_SAMPLE_PREFIX}h${history.length}`, ...e });
   const owed = new Map<string, number>();
   const iso = (ms: number) => new Date(ms).toISOString();
   const enter = (kind: CreditEntry["kind"], party: string, type: CreditEntry["type"], amount: number, at: number, note?: string) => {
@@ -97,8 +102,17 @@ export function demoMonth(results: Result[], now: number, seed = 11): DemoMonth 
           for (const n of nums) sales.push({ n, who: c.who, at: when, price: c.price, ...(cr ? { credit: cr } : {}) });
         });
       }
+      // Prize money is collected a few days after the draw.
+      if (r && day < -3) {
+        b.collected = [];
+        for (const w of bundleWins(b, r).wins) for (const [part, count] of [["sold", w.sold], ["kept", w.unsold]] as const) {
+          if (!count || k % 7 === 3) continue;
+          b.collected.push(claimKey(w.number, w.tierId, part));
+          log({ at: iso(at + 40 * 3600e3), item: id, label: bundleLabel(b), field: `${w.number}, ${w.tierLabel} money`, from: "Not collected", to: "Collected" });
+        }
+      }
       bundles.push(b);
-      batches.push({ id: deskId, slot, code: `${{ "1pm": "M", "6pm": "D", "8pm": "E" }[slot as DrawSlot]}${perNumber}`, perNumber, drawDate: date, series, from, to: b.to, qty: ticketsIn(b), sold, sales, holds: [], ...(past ? { settled: true } : {}) });
+      batches.push({ id: deskId, slot, code: `${{ "1pm": "M", "6pm": "D", "8pm": "E" }[slot as DrawSlot]}${perNumber}`, perNumber, drawDate: date, series, from, to: b.to, qty: ticketsIn(b), sold, sales, holds: [], returned: Object.keys(b.returned ?? {}).map(Number), buy: { supplier: agency.name, price: agency.buy, paid: agency.paid }, ...(past ? { settled: true } : {}) });
       if (past && agency.paid === "credit") owed.set(`supplier|${agency.name}`, (owed.get(`supplier|${agency.name}`) ?? 0) + ticketsIn(b) * b.buyPrice - refundOf(b));
       k++;
     }
@@ -108,9 +122,22 @@ export function demoMonth(results: Result[], now: number, seed = 11): DemoMonth 
       for (const [who, amount] of [...owed]) {
         const [kind = "customer", party = ""] = who.split("|");
         const pays = Math.floor((amount * (kind === "supplier" ? 0.9 : 0.75)) / 10) * 10;
-        if (pays > 0) enter(kind as CreditEntry["kind"], party, "paid", pays, at, "Weekly payment");
+        // The oldest is paid off first.
+        let left = pays;
+        const pay = (item: string, label: string, was: number, of: number) => {
+          const more = round2(Math.min(left, of - was));
+          left = round2(left - more);
+          log({ at: iso(at), item, label, field: PAID, from: formatRupees(was), to: formatRupees(round2(was + more)), paid: { kind: kind as CreditEntry["kind"], party, amount: more } });
+          return round2(was + more);
+        };
+        if (kind === "customer") {
+          for (const e of credit) if (left > 0 && e.party === party && (e.settled ?? 0) < e.amount) e.settled = pay(e.id, `${party} · ${e.note ?? ""}`, e.settled ?? 0, e.amount);
+        } else {
+          for (const b of bundles) if (left > 0 && b.supplier === party && b.paid === "credit" && (b.paidSoFar ?? 0) < round2(ticketsIn(b) * b.buyPrice)) b.paidSoFar = pay(b.id, bundleLabel(b), b.paidSoFar ?? 0, round2(ticketsIn(b) * b.buyPrice));
+        }
+        owed.set(who, round2(amount - pays + left));
       }
     }
   }
-  return { bundles, credit: credit.reverse(), batches };
+  return { bundles, credit: credit.reverse(), batches, history: history.reverse(), sellerPrizes: DEMO_SELLER_PRIZES };
 }

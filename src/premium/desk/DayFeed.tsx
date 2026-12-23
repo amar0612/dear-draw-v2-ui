@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import type { Result } from "../../api/types";
 import { IconChevronRight, IconCrown, IconMoon, IconSun, IconSunset } from "../../components/icons";
 import { headlineTier } from "../../domain/drawView";
-import { bundleWins, drawIdOfBundle, pad5 } from "../../seller/domain";
+import { bundleWins, drawIdOfBundle, pad5, returnedMap } from "../../seller/domain";
 import { useShopResults } from "../../seller/useShopResults";
 import { addDays, drawInstant, istDate, SLOTS, untilDraw } from "../draws";
 import { SLOT_LABEL, type DrawSlot, type StockBatch } from "../receipt";
@@ -16,8 +16,8 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 function winners(bs: StockBatch[], r: Result): { number: string; label: string }[] {
   const seen = new Map<string, string>();
   for (const b of bs) {
-    const { wins, firstToConfirm } = bundleWins({ ...b, unsold: {} }, r);
-    for (const w of wins) if (!seen.has(w.number)) seen.set(w.number, w.tierLabel);
+    const { wins, firstToConfirm } = bundleWins({ from: b.from, to: b.to, perNumber: b.perNumber, unsold: {}, returned: returnedMap(b) }, r);
+    for (const w of wins) if (w.sold + w.unsold > 0 && !seen.has(w.number)) seen.set(w.number, w.tierLabel);
     if (firstToConfirm) seen.set(firstToConfirm.number, "1st prize digits, check the series");
   }
   return [...seen].map(([number, label]) => ({ number: pad5(Number(number)), label }));

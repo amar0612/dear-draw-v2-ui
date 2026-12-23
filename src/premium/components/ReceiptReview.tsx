@@ -2,6 +2,8 @@ import { useState } from "react";
 import { IconCheck } from "../../components/icons";
 import { batchCount, SERIES_COUNTS, SLOT_LABEL, SLOT_LETTER, type DrawSlot, type ParsedRow, type StockBatch } from "../receipt";
 import { SLOTS } from "../draws";
+import { readPurchase, type PurchaseText } from "../purchase";
+import { PurchaseBox } from "./PurchaseBox";
 
 interface EditRow {
   include: boolean;
@@ -25,9 +27,11 @@ function NumberBox({ label, value, onChange }: { label: string; value: number; o
 }
 
 /** The seller checks every row read from the receipt before it is saved. */
-export function ReceiptReview({ rows, unreadable, onSave, onCancel }: { rows: ParsedRow[]; unreadable: string[]; onSave: (b: StockBatch[]) => void; onCancel: () => void }) {
+export function ReceiptReview({ rows, unreadable, bought, onSave, onCancel }: { rows: ParsedRow[]; unreadable: string[]; /** Agency and price as read from the receipt. */ bought: PurchaseText; onSave: (b: StockBatch[]) => void; onCancel: () => void }) {
   const [edit, setEdit] = useState<EditRow[]>(() => rows.filter((r) => r.batch).map((r) => ({ include: true, batch: r.batch as StockBatch, issues: r.issues })));
   const [open, setOpen] = useState<string | null>(null);
+  const [buy, setBuy] = useState(bought);
+  const purchase = readPurchase(buy);
   const set = (i: number, patch: Partial<StockBatch>) =>
     setEdit((e) => e.map((r, k) => (k === i ? { ...r, issues: [], batch: { ...r.batch, ...patch } } : r)));
 
@@ -99,8 +103,9 @@ export function ReceiptReview({ rows, unreadable, onSave, onCancel }: { rows: Pa
           </section>
         ) : null;
       })}
+      <PurchaseBox value={buy} onChange={setBuy} tickets={chosen.reduce((n, r) => n + (valid(r.batch) ? batchCount(r.batch) * r.batch.perNumber : 0), 0)} />
       <div className="rcheck__save">
-        <button type="button" className="btn btn--primary" disabled={!chosen.length || bad > 0} onClick={() => onSave(chosen.map((r) => ({ ...r.batch, qty: batchCount(r.batch) * r.batch.perNumber })))} data-testid="review-save">
+        <button type="button" className="btn btn--primary" disabled={!chosen.length || bad > 0 || typeof purchase === "string"} onClick={() => onSave(chosen.map((r) => ({ ...r.batch, qty: batchCount(r.batch) * r.batch.perNumber, ...(purchase && typeof purchase !== "string" ? { buy: purchase } : {}) })))} data-testid="review-save">
           {bad ? `Fix ${bad} ${bad === 1 ? "row" : "rows"} first` : `Save ${total.toLocaleString("en-IN")} ${total === 1 ? "number" : "numbers"}`}
         </button>
         <button type="button" className="btn" onClick={onCancel}>Try another photo</button>

@@ -1,115 +1,143 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createMockClient } from "../../api/mock/mockClient";
-import { premiumStore } from "../../premium/store";
+import { addDays, istDate } from "../../premium/draws";
+import type { StockBatch } from "../../premium/receipt";
+import { premiumStore, resetPremiumStore } from "../../premium/store";
+import type { Bundle } from "../../seller/domain";
 import { shopLedgerStore } from "../../seller/store";
 import { renderApp } from "../../test/render";
 
+const EMPTY = { bundles: [], credit: [], history: [], sellerPrizes: {} };
+const yesterday = addDays(istDate(Date.now()), -1);
+const ledger = () => shopLedgerStore().get();
+const open = (desk = "") => renderApp(`/premium/shop-ledger${desk}`, createMockClient(), "mock");
+const desks = () => within(screen.getByRole("navigation", { name: "Ledger desks" }));
+
+/** Ten tickets of each of five numbers for yesterday: two sold to Asha, one without a name, one returned, one kept. */
+function fill() {
+  const bundle: Bundle = { id: "desk-d1", deskId: "d1", date: yesterday, slot: "1pm", series: "78G", perNumber: 10, from: 54650, to: 54654, buyPrice: 6, sellPrice: 7, supplier: "Agency One", paid: "credit", unsold: { "54654": 10 }, returned: { "54653": 10 }, addedAt: new Date().toISOString() };
+  const batch: StockBatch = { id: "d1", slot: "1pm", code: "M10", perNumber: 10, drawDate: yesterday, series: "78G", from: 54650, to: 54654, qty: 50, sold: [54650, 54651, 54652], returned: [54653], sales: [{ n: 54650, who: "Asha", at: 1, price: 8 }, { n: 54651, who: "Asha", at: 1, price: 8 }], settled: true };
+  shopLedgerStore().addBundles([bundle]);
+  premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: [batch] } }));
+}
+
 beforeEach(() => {
   localStorage.clear();
-  const s = shopLedgerStore();
-  s.get().bundles.forEach((b) => s.removeBundle(b.id));
-  s.get().credit.forEach((c) => s.removeCredit(c.id));
+  resetPremiumStore(localStorage);
+  shopLedgerStore().replaceSample("", EMPTY);
 });
 
 describe("shop ledger", () => {
-  it("adds a bundle, marks unsold tickets and keeps customer credit", async () => {
-    renderApp("/premium/shop-ledger", createMockClient(), "mock");
-    expect(await screen.findByRole("heading", { name: "Shop ledger" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Seller dashboard" })).toHaveTextContent(/Desk.*Tickets.*Ledger/);
-
-    await userEvent.click(screen.getByTestId("sl-add"));
-    const sheet = await screen.findByTestId("sl-add-sheet");
-    await userEvent.click(within(sheet).getByTestId("sl-f-save"));
-    expect(within(sheet).getByRole("alert")).toHaveTextContent("Series looks like 78G");
-    await userEvent.type(within(sheet).getByTestId("sl-f-series"), "78g");
-    await userEvent.type(within(sheet).getByTestId("sl-f-from"), "54650");
-    await userEvent.type(within(sheet).getByTestId("sl-f-to"), "659");
-    await userEvent.type(within(sheet).getByTestId("sl-f-buy"), "6");
-    await userEvent.type(within(sheet).getByTestId("sl-f-supplier"), "Agency One");
-    expect(sheet).toHaveTextContent("10 numbers × 5 of each = 50 tickets");
-    await userEvent.click(within(sheet).getByTestId("sl-f-save"));
-    expect(shopLedgerStore().get().bundles).toHaveLength(1);
-
-    await userEvent.click((await screen.findAllByRole("button", { name: /78G · 54650–54659/ }))[0] as HTMLElement);
-    const detail = await screen.findByTestId("sl-sheet");
-    await userEvent.click(within(detail).getByRole("button", { name: "54653" }));
-    await userEvent.click(within(detail).getByRole("button", { name: "One more unsold" }));
-    await userEvent.click(within(detail).getByRole("button", { name: "One more unsold" }));
-    expect(within(detail).getByTestId("sl-stepper")).toHaveTextContent("54653 · 3 of 5 sold");
-    expect(shopLedgerStore().get().bundles[0]?.unsold).toEqual({ "54653": 2 });
-
-    // Returning one of the unsold tickets: refunded at the buying price, no longer a loss.
-    await userEvent.click(within(detail).getByRole("button", { name: "One more returned" }));
-    expect(shopLedgerStore().get().bundles[0]).toMatchObject({ unsold: { "54653": 1 }, returned: { "54653": 1 } });
-    expect(within(detail).getByTestId("sl-stepper")).toHaveTextContent("54653 · 3 of 5 sold");
-    await userEvent.click(within(detail).getByTestId("sl-return-all"));
-    expect(shopLedgerStore().get().bundles[0]).toMatchObject({ unsold: {}, returned: { "54653": 2 } });
-    expect(detail).toHaveTextContent("Refund of ₹12 received from Agency One");
-    expect(within(detail).getByTestId("sl-refund-received")).not.toBeChecked();
-    await userEvent.click(within(detail).getByRole("button", { name: "Close" }));
-
-    const credit = screen.getByTestId("sl-credit");
-    await userEvent.type(within(credit).getByTestId("sl-c-party"), "Asha");
-    await userEvent.type(within(credit).getByTestId("sl-c-amount"), "350");
-    await userEvent.click(within(credit).getByTestId("sl-c-save"));
-    expect(within(credit).getByTestId("sl-credit-total")).toHaveTextContent("₹350");
+  it("has a desk for each part of the trade and no way to add anything", async () => {
+    fill();
+    open();
+    await screen.findByRole("heading", { name: "Shop ledger" });
+    expect(desks().getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Bought", "Sold", "Prizes", "Profit", "Dues", "Export", "Edits"]);
+    for (const [name, title] of [["Bought", "Tickets bought"], ["Sold", "Tickets sold"], ["Prizes", "Prize money"], ["Profit", "Profit and loss"], ["Dues", "Dues"], ["Export", "Export"], ["Edits", "Edit history"]] as const) {
+      await userEvent.click(desks().getByRole("link", { name }));
+      expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+      expect(desks().getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+      expect(within(screen.getByRole("main")).queryByRole("button", { name: /^(add|delete|upload|write)/i })).toBeNull();
+    }
   });
 
-  it("uploads a receipt, shows the checks, fixes a row and adds it only after final confirmation", async () => {
-    renderApp("/premium/shop-ledger", createMockClient(), "mock");
-    await userEvent.click(await screen.findByTestId("sl-upload"));
-    const sheet = await screen.findByTestId("sl-receipt");
-    await userEvent.click(within(sheet).getByTestId("sl-rc-sample"));
+  it("corrects a purchase and keeps the old version for good", async () => {
+    fill();
+    open("/bought?p=all");
+    await userEvent.click(await screen.findByTestId("party"));
+    await userEvent.click(await screen.findByTestId("line"));
+    const sheet = await screen.findByTestId("sl-sheet");
+    const price = within(sheet).getByTestId("ed-buy");
+    await userEvent.clear(price);
+    await userEvent.type(price, "6.5");
+    await userEvent.clear(within(sheet).getByTestId("ed-paid"));
+    await userEvent.type(within(sheet).getByTestId("ed-paid"), "999");
+    await userEvent.click(within(sheet).getByTestId("ed-save"));
+    expect(within(sheet).getByRole("alert")).toHaveTextContent("between ₹0 and ₹325");
+    expect(ledger().history).toEqual([]);
+    await userEvent.clear(within(sheet).getByTestId("ed-paid"));
+    await userEvent.type(within(sheet).getByTestId("ed-paid"), "100");
+    await userEvent.click(within(sheet).getByTestId("ed-save"));
+    expect(ledger().bundles[0]).toMatchObject({ buyPrice: 6.5, paidSoFar: 100 });
+    expect(within(sheet).getAllByTestId("edit").map((x) => x.querySelector("p")?.textContent)).toEqual(["Price per ticket: ₹6 →changed to ₹6.50", "Paid so far: ₹0 →changed to ₹100"]);
 
-    const checks = within(sheet).getByTestId("sl-rc-checks");
-    expect(checks).toHaveTextContent("All 10 rows found, SN 1 to 10.");
-    expect(checks).toHaveTextContent("Total 2,700 tickets matches the receipt.");
-    expect(checks).toHaveTextContent("2,700 × ₹6.62 = ₹17,874.00, matches the receipt total.");
-    expect(within(sheet).getByTestId("sl-rc-supplier")).toHaveValue("DEMO LOTTERY AGENCY (SYNTHETIC)");
-    expect(within(sheet).getAllByTestId("sl-rc-row")).toHaveLength(10);
-
-    // Break a row: the receipt cannot be confirmed until it is fixed.
-    await userEvent.click(within(sheet).getByRole("button", { name: /^SN 1: M5, series 31C/ }));
-    const series = within(sheet).getByTestId("sl-rc-series");
-    await userEvent.clear(series);
-    expect(within(sheet).getByTestId("sl-rc-next")).toBeDisabled();
-    expect(within(sheet).getByTestId("sl-rc-next")).toHaveTextContent(/Fix 1 problem first/);
-    await userEvent.type(series, "31C");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
-    expect(within(sheet).getAllByTestId("sl-rc-row").every((r) => r.className.includes("--ok"))).toBe(true);
-
-    // No selling price is assumed: the seller types it.
-    expect(within(sheet).getByTestId("sl-rc-next")).toBeDisabled();
-    await userEvent.type(within(sheet).getByTestId("sl-rc-sell"), "7");
-    await userEvent.click(within(sheet).getByTestId("sl-rc-next"));
-    const confirm = within(sheet).getByTestId("sl-rc-confirm");
-    expect(confirm).toHaveTextContent("2,700");
-    expect(confirm).toHaveTextContent("₹17,874");
-    expect(shopLedgerStore().get().bundles).toHaveLength(0);
-    await userEvent.click(within(sheet).getByTestId("sl-rc-save"));
-
-    const saved = shopLedgerStore().get().bundles;
-    expect(saved).toHaveLength(10);
-    expect(saved.every((b) => b.buyPrice === 6.62 && b.supplier === "DEMO LOTTERY AGENCY (SYNTHETIC)")).toBe(true);
-    expect(saved.find((b) => b.series === "88A")).toMatchObject({ slot: "8pm", perNumber: 200 });
-    expect(await screen.findByText(/Added 10 bundles, 2,700 tickets/)).toBeInTheDocument();
+    // The draw has happened: what was kept can be corrected, what was returned cannot.
+    await userEvent.click(within(sheet).getByRole("button", { name: "54654, 10 kept" }));
+    expect(within(sheet).queryByRole("button", { name: "One more returned" })).toBeNull();
+    await userEvent.click(within(sheet).getByRole("button", { name: "One fewer kept" }));
+    expect(ledger().bundles[0]?.unsold).toEqual({ "54654": 10 });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save 54654" }));
+    expect(ledger().bundles[0]?.unsold).toEqual({ "54654": 9 });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await userEvent.click(desks().getByRole("link", { name: "Edits" }));
+    expect(await screen.findAllByTestId("edit")).toHaveLength(3);
+    // ₹325 less ₹65 for the return and ₹100 paid.
+    await userEvent.click(desks().getByRole("link", { name: "Dues" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agencies" }));
+    expect(screen.getByTestId("dues-total")).toHaveTextContent("₹160");
   });
 
-  it("fills in a demo month, feeds its events and takes it all away again", async () => {
-    renderApp("/premium/shop-ledger", createMockClient(), "mock");
+  it("puts a sale on credit with a name, then takes a part payment", async () => {
+    fill();
+    open("/sold?p=all");
+    await userEvent.click((await screen.findAllByTestId("party"))[1] as HTMLElement);
+    await userEvent.click(await screen.findByTestId("line"));
+    const sheet = await screen.findByTestId("sale-sheet");
+    await userEvent.click(within(sheet).getByRole("button", { name: "On credit" }));
+    await userEvent.click(within(sheet).getByTestId("ed-save"));
+    expect(within(sheet).getByRole("alert")).toHaveTextContent("Type the customer's name");
+    await userEvent.type(within(sheet).getByTestId("ed-who"), "Ravi");
+    await userEvent.click(within(sheet).getByTestId("ed-save"));
+    expect(ledger().credit).toMatchObject([{ party: "Ravi", amount: 70, settled: 0 }]);
+    expect(ledger().history.map((e) => `${e.field}: ${e.from} > ${e.to}`)).toEqual(["Customer: Unknown customer > Ravi", "Payment: Paid > On credit", "Paid so far: ₹70 > ₹0"]);
+    expect(premiumStore().get().seller.batches[0]?.sales).toHaveLength(3);
+
+    await userEvent.click(desks().getByRole("link", { name: "Dues" }));
+    await userEvent.click(await screen.findByTestId("party"));
+    const party = await screen.findByTestId("sl-party");
+    await userEvent.click(within(party).getByRole("button", { name: /Gave on credit/ }));
+    await userEvent.clear(within(party).getByTestId("pay-amount"));
+    await userEvent.type(within(party).getByTestId("pay-amount"), "30{Enter}");
+    expect(ledger().credit[0]?.settled).toBe(30);
+    expect(party).toHaveTextContent("Owes you₹40");
+    await userEvent.click(within(party).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.getByTestId("dues-total")).toHaveTextContent("₹40"));
+  });
+
+  it("fills in a demo month with winners, collects a prize and takes it all away again", async () => {
+    open();
     await userEvent.click(await screen.findByTestId("sl-sample"));
     const feed = await screen.findByTestId("sl-feed");
     expect(within(feed).getAllByRole("listitem")).toHaveLength(1);
     await userEvent.click(within(feed).getByRole("button", { name: "See all" }));
     expect(within(feed).getAllByRole("listitem")).toHaveLength(20);
-    expect(screen.getByTestId("sl-coming")).toHaveTextContent("join your profit after the draw");
-    expect(shopLedgerStore().get().bundles.length).toBeGreaterThan(80);
+    const bundles = ledger().bundles.length;
+    expect(bundles).toBeGreaterThan(80);
 
-    await userEvent.click(screen.getByTestId("sl-sample-clear"));
-    expect(shopLedgerStore().get()).toEqual({ bundles: [], credit: [] });
+    await userEvent.click(screen.getByRole("link", { name: /Prize money to collect/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Not collected" }));
+    const due = (await screen.findAllByRole("button", { name: /^\d{5} .* collected$/ }))[0] as HTMLElement;
+    const before = ledger().history.length;
+    await userEvent.click(due);
+    expect(ledger().history).toHaveLength(before + 1);
+    expect(ledger().history[0]).toMatchObject({ from: "Not collected", to: "Collected" });
+    await userEvent.click(screen.getByRole("button", { name: "On unsold tickets" }));
+    expect((await screen.findAllByTestId("prize")).some((x) => x.textContent?.includes("No prize"))).toBe(true);
+
+    await userEvent.click(screen.getByTestId("open-rates"));
+    const rates = await screen.findByTestId("prizes-sheet");
+    expect(rates).toHaveTextContent("sample amounts");
+    await userEvent.clear(within(rates).getByTestId("rate-fifth"));
+    await userEvent.type(within(rates).getByTestId("rate-fifth"), "12");
+    await userEvent.click(within(rates).getByTestId("rates-save"));
+    expect(ledger().sellerPrizes.fifth).toBe(12);
+
+    await userEvent.click(desks().getByRole("link", { name: "Overview" }));
+    await userEvent.click(await screen.findByTestId("sl-sample-clear"));
+    // The seller's own prize amounts and their history are not part of the demo.
+    expect(ledger()).toMatchObject({ bundles: [], credit: [], sellerPrizes: { fifth: 12 }, history: [{ item: "rates" }] });
     expect(premiumStore().get().seller.batches).toHaveLength(0);
-    expect(screen.queryByTestId("sl-feed")).toBeNull();
   });
 });

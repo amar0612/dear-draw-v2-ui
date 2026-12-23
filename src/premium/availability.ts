@@ -21,7 +21,7 @@ export function batchesFor(shop: Shop, slot: DrawSlot, date: string): StockBatch
 }
 
 export function availableIn(b: StockBatch): number[] {
-  const sold = new Set([...b.sold, ...(b.holds ?? []).map((h) => h.n)]);
+  const sold = new Set([...b.sold, ...(b.holds ?? []).map((h) => h.n), ...(b.returned ?? [])]);
   const out: number[] = [];
   for (let n = b.from; n <= b.to; n++) if (!sold.has(n)) out.push(n);
   return out;

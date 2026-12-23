@@ -31,9 +31,11 @@ export function perNumberFor(setCode: string): number | null {
 
 /** A number put aside for someone until the draw. */
 export interface Hold { n: number; who?: string; at: number; /** Rupees for one ticket. */ price?: number }
-/** Who bought a number, and for how much a ticket. `credit` is its entry in the credit book. */
-/** One number sold. Without a price it went at the usual selling price of its bundle. */
+/** One number sold: to whom, and for how much a ticket. Without a price it went at the usual selling price. `credit` is its entry in the credit book. */
 export interface Sale { n: number; who?: string; at: number; price?: number; credit?: string }
+
+/** How the seller bought these tickets. */
+export interface Purchase { supplier: string; /** Rupees for one ticket; 0 when not known yet. */ price: number; paid: "now" | "credit" }
 
 export interface StockBatch {
   id: string;
@@ -55,6 +57,9 @@ export interface StockBatch {
   sales?: Sale[];
   /** Numbers put aside. Customers do not see them as available. */
   holds?: Hold[];
+  /** Numbers given back to the agency before the draw. */
+  returned?: number[];
+  buy?: Purchase;
   /** After the draw: written to the shop ledger, and how many were still on hold then. */
   settled?: boolean;
   lapsed?: number;

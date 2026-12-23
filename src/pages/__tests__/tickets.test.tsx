@@ -7,14 +7,15 @@ import { checkName } from "../../premium/desk/nameChecks";
 import { addDays, istDate } from "../../premium/draws";
 import type { StockBatch } from "../../premium/receipt";
 import { nearestInStock } from "../../premium/sellerFind";
-import { markLeft, markSold, putOnHold } from "../../premium/stock";
+import { giveBack, markLeft, markSold, putOnHold } from "../../premium/stock";
 import { goLive } from "../../premium/shopOpen";
 import { ownTheme, themeOf } from "../../premium/storefront/themes";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
 import type { Bundle } from "../../seller/domain";
+import { editPurchase } from "../../seller/edits";
 import { changedAfterDraw } from "../../seller/domain";
-import { buyers, openInRow, sellNumbers, undoSale } from "../../seller/sales";
-import { settleDraws } from "../../seller/settle";
+import { openInRow, sellNumbers, undoSale } from "../../seller/sales";
+import { settleDraws, syncDesk } from "../../seller/settle";
 import { shopLedgerStore } from "../../seller/store";
 import { drawInstant } from "../../premium/draws";
 import { renderApp } from "../../test/render";
@@ -33,7 +34,7 @@ beforeEach(() => {
   localStorage.clear();
   resetPremiumStore(localStorage);
   ledger().bundles.forEach((b) => shopLedgerStore().removeBundle(b.id));
-  ledger().credit.forEach((c) => shopLedgerStore().removeCredit(c.id));
+  shopLedgerStore().replaceSample("", { bundles: [], credit: [], history: [], sellerPrizes: {} });
 });
 
 describe("tickets page", () => {
@@ -113,6 +114,48 @@ describe("tickets page", () => {
   });
 });
 
+describe("the ledger follows the desk", () => {
+  const buy = { supplier: "Agency One", price: 6.5, paid: "credit" as const };
+  it("writes tickets in as they are added, counts returns, and takes off what is removed", () => {
+    give(batch({ buy }));
+    syncDesk(now);
+    syncDesk(now);
+    expect(ledger().bundles).toMatchObject([{ deskId: "b1", supplier: "Agency One", buyPrice: 6.5, paid: "credit", unsold: {}, returned: {} }]);
+    giveBack("b1", [54653, 54654]);
+    syncDesk(now);
+    expect(ledger().bundles[0]?.returned).toEqual({ "54653": 5, "54654": 5 });
+    expect(availableIn(stock()[0] as StockBatch)).toEqual([54650, 54651, 54652]);
+    markLeft("b1", 54654);
+    syncDesk(now);
+    expect(ledger().bundles[0]?.returned).toEqual({ "54653": 5 });
+    give();
+    syncDesk(now);
+    expect(ledger()).toMatchObject({ bundles: [], history: [{ field: "Stock", to: "Taken off on the Tickets page" }] });
+  });
+
+  it("does not call a returned ticket unsold at draw time, and never undoes a correction", () => {
+    give(batch({ buy, returned: [54654], sold: [54650] }));
+    syncDesk(now);
+    editPurchase(ledger().bundles[0] as Bundle, { supplier: "Agency Two", buyPrice: 6, sellPrice: 7, paid: "now", paidSoFar: 0, refundReceived: false });
+    const later = drawInstant(tomorrow, "1pm") + 60_000;
+    settleDraws(later);
+    syncDesk(later);
+    expect(ledger().bundles).toMatchObject([{ supplier: "Agency Two", buyPrice: 6, returned: { "54654": 5 }, unsold: { "54651": 5, "54652": 5, "54653": 5 } }]);
+  });
+
+  it("returns tickets from the Tickets page", async () => {
+    give(batch({ sold: [54650] }));
+    open("/premium/tickets");
+    await userEvent.click(within(await screen.findByTestId("stock-item")).getByRole("button", { name: /54650/ }));
+    await userEvent.click(screen.getByRole("button", { name: "More for 54651" }));
+    await userEvent.click(screen.getByTestId("give-back"));
+    expect(stock()[0]?.returned).toEqual([54651]);
+    await userEvent.click(screen.getByTestId("return-left"));
+    await userEvent.click(screen.getByRole("button", { name: "Yes, returned" }));
+    expect(stock()[0]).toMatchObject({ sold: [54650], returned: [54651, 54652, 54653, 54654] });
+  });
+});
+
 describe("holds and customers", () => {
   it("hides held numbers without calling them sold, and keeps a hold when a row is sold", () => {
     give(batch());
@@ -131,10 +174,12 @@ describe("holds and customers", () => {
 
 describe("who bought", () => {
   it("names the buyer in the ledger, and calls a sale without a name unknown", async () => {
-    give(batch({ drawDate: istDate(now), slot: "8pm", sold: [54650, 54651, 54652], sales: [{ n: 54650, who: "Asha", at: now, price: 8 }] }));
-    expect(buyers(stock(), istDate(now), istDate(now))).toMatchObject([{ name: "Asha", tickets: 5, amount: 40 }, { name: "Unknown customer", unknown: true, tickets: 10, amount: 70 }]);
-    open("/premium/shop-ledger");
-    expect(await screen.findByTestId("buyers")).toHaveTextContent(/Asha.*₹40.*Unknown customer.*78G 54651–54652/);
+    give(batch({ sold: [54650, 54651, 54652], sales: [{ n: 54650, who: "Asha", at: now, price: 8 }] }));
+    open("/premium/shop-ledger/sold?p=all");
+    const names = await screen.findAllByTestId("party");
+    expect(names.map((x) => x.textContent)).toEqual(["AAsha5 tickets₹40", "?Unknown customer10 tickets₹70"]);
+    await userEvent.click(names[1] as HTMLElement);
+    expect(await screen.findByTestId("line")).toHaveTextContent("78G 54651–54652");
   });
 
   it("takes an undone credit sale off the credit book", () => {
@@ -235,8 +280,10 @@ describe("draw time", () => {
     give(old());
     open("/premium/shop-ledger");
     expect(await screen.findByTestId("sl-price")).toHaveTextContent("no buying price yet");
-    await userEvent.click(screen.getByRole("button", { name: "Previous day" }));
-    expect((await screen.findAllByTestId("sl-bundle"))[0]).toHaveAccessibleName(/25 tickets, 15 sold, 0 returned, 10 unsold/);
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Ledger desks" })).getByRole("link", { name: "Sold" }));
+    await userEvent.click(await screen.findByRole("button", { name: "90 days" }));
+    await userEvent.click(screen.getByRole("button", { name: "Not returned" }));
+    expect(screen.getByTestId("line")).toHaveTextContent("78G 54653–54654");
   });
 });
 

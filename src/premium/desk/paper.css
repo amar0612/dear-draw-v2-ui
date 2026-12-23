@@ -168,3 +168,16 @@
 .rcheck__edit label { display: grid; gap: 2px; min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
 .rcheck__edit .input { width: 100%; min-width: 0; min-height: 46px; padding: 0 10px; font-size: 1rem; }
 .rcheck__save { position: sticky; bottom: calc(var(--s-4) * -1); z-index: 1; display: grid; grid-template-columns: 3fr 2fr; gap: var(--s-2); margin: 0 calc(var(--s-4) * -1) calc(var(--s-4) * -1); padding: var(--s-3) var(--s-4) var(--s-4); border-top: 1.5px solid #d3b474; border-radius: 0 0 20px 20px; background: #f3dfb4; }
+
+/* What the tickets cost, and how they were paid for */
+.buybox { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: end; gap: var(--s-2) var(--s-3); margin: var(--s-4) 0 0; padding: var(--s-3) 0 0; border: 0; border-top: 1.5px dashed #bb9756; }
+.buybox legend { float: left; grid-column: 1 / -1; padding: 0; font-weight: 700; }
+.buybox label { display: grid; gap: 2px; min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
+.buybox label span { position: relative; display: block; }
+.buybox label span i { position: absolute; left: 12px; top: 0; bottom: 0; display: grid; place-items: center; font-style: normal; }
+.buybox label span .input { padding-left: 28px; }
+.buybox .input { width: 100%; min-height: 48px; }
+.buybox > div { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.buybox > div button { min-height: 48px; border: 2px solid #c9a35c; border-radius: 12px; background: #fff; color: #2b1804; font: 700 1rem var(--font-ui); cursor: pointer; }
+.buybox > div button[aria-pressed="true"] { border-color: #6d1826; background: #6d1826; color: #fff; }
+.buybox > p { grid-column: 1 / -1; min-height: 1.4em; font-size: var(--fs-sm); }

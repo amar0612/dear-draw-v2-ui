@@ -6,7 +6,7 @@ import { openInRow, sellNumbers, undoSale, usualPrice } from "../../seller/sales
 import { Sheet } from "../components/Sheet";
 import { haptic, HAPTIC_SOLD, HAPTIC_TAP } from "../haptics";
 import { expandTo, SLOT_LABEL, type StockBatch } from "../receipt";
-import { heldIn, markLeft, markSold, putOnHold } from "../stock";
+import { giveBack, heldIn, markLeft, markSold, putOnHold, returnedIn } from "../stock";
 
 const pad = (n: number) => String(n).padStart(5, "0");
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -16,13 +16,14 @@ type Panel = "name" | "hold" | "row";
 export function NumberTile({ b, n, onMore }: { b: StockBatch; n: number; onMore: (n: number) => void }) {
   const sold = b.sold.includes(n);
   const hold = heldIn(b).find((h) => h.n === n);
+  const back = returnedIn(b).includes(n);
   return (
-    <div className="num" data-state={sold ? "sold" : hold ? "hold" : undefined} data-testid="num">
-      <button type="button" aria-pressed={sold} aria-label={`${pad(n)}${hold ? ", on hold" : ""}, sold`} onClick={() => {
+    <div className="num" data-state={sold ? "sold" : hold ? "hold" : back ? "back" : undefined} data-testid="num">
+      <button type="button" aria-pressed={sold} aria-label={`${pad(n)}${hold ? ", on hold" : back ? ", returned" : ""}, sold`} onClick={() => {
         haptic(sold ? HAPTIC_TAP : HAPTIC_SOLD);
         if (sold) undoSale(b.id, n); else markSold(b.id, n);
       }}>
-        <b>{pad(n)}</b>{sold ? <small>{b.sales?.find((x) => x.n === n)?.who ?? "Sold"}</small> : hold ? <small>{hold.who ?? "On hold"}</small> : null}
+        <b>{pad(n)}</b>{sold ? <small>{b.sales?.find((x) => x.n === n)?.who ?? "Sold"}</small> : hold ? <small>{hold.who ?? "On hold"}</small> : back ? <small>Returned</small> : null}
       </button>
       <button type="button" aria-haspopup="dialog" aria-label={`More for ${pad(n)}`} onClick={() => onMore(n)}><i /><i /><i /></button>
     </div>
@@ -32,6 +33,8 @@ export function NumberTile({ b, n, onMore }: { b: StockBatch; n: number; onMore:
 const Tag = () => <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 6h15l14 14-15 15L6 21z" fill="#f0a03c" /><circle cx="13" cy="13" r="3" fill="#fff6df" /></svg>;
 const Person = () => <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 37c0-10 6-15 15-15s15 5 15 15z" fill="#c3291d" /><circle cx="20" cy="13" r="8" fill="#bf7b4d" /><path d="M12 12c0-11 16-11 16 0-4-3-12-3-16 0z" fill="#2b1804" /></svg>;
 const Row = () => <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="5" width="34" height="8" rx="2" fill="#c3291d" /><rect x="3" y="16" width="34" height="8" rx="2" fill="#c3291d" /><rect x="3" y="27" width="34" height="8" rx="2" fill="#e6c9a0" /></svg>;
+
+const Back = () => <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="11" y="14" width="26" height="18" rx="3" fill="#1c78a8" /><path d="M13 5L4 13l9 8M5 13h16a8 8 0 0 1 8 8" fill="none" stroke="#125c82" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 /** The choices behind the narrow part of a number. */
 export function NumberSheet({ b, n, onClose }: { b: StockBatch; n: number; onClose: () => void }) {
@@ -111,6 +114,9 @@ export function NumberSheet({ b, n, onClose }: { b: StockBatch; n: number; onClo
                   <small>Numbers already sold or on hold are skipped.</small>
                 </form>
               ) : null}
+            </div>
+            <div className="choice">
+              <button type="button" onClick={() => done(() => (returnedIn(b).includes(n) ? markLeft(b.id, n) : giveBack(b.id, [n])))} data-testid="give-back"><Back /><span><b>{returnedIn(b).includes(n) ? "Not returned after all" : "Returned to the agency"}</b><small>{returnedIn(b).includes(n) ? "Puts it back for sale" : "You get its price back"}</small></span></button>
             </div>
             <div className="choice">
               <button type="button" aria-expanded={panel === "hold"} onClick={() => toggle("hold")}><Tag /><span><b>{hold ? "Change the hold" : "Keep on hold"}</b><small>Put it aside for someone until the draw</small></span></button>

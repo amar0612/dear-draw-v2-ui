@@ -40,13 +40,17 @@ describe("adding tickets", () => {
     await userEvent.click(within(sheet).getByRole("tab", { name: "Type it in" }));
     await userEvent.click(within(sheet).getByTestId("one-add"));
     expect(within(sheet).getByRole("alert")).toHaveTextContent("like 78G");
+    await userEvent.type(within(sheet).getByTestId("buy-price"), "6.5");
+    await userEvent.click(within(sheet).getByRole("button", { name: "On credit" }));
+    expect(within(sheet).getByTestId("buybox")).toHaveTextContent("Type the agency's name");
+    await userEvent.type(within(sheet).getByTestId("buy-agency"), "Agency One");
     await userEvent.click(within(sheet).getByTestId("one-series"));
     await userEvent.paste("78G 54650");
     await userEvent.click(within(sheet).getByRole("button", { name: "Add a row of numbers" }));
     await userEvent.type(within(sheet).getByTestId("one-last"), "699");
     await userEvent.click(within(sheet).getByRole("button", { name: "5" }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Add 50 numbers" }));
-    expect(seller().batches).toMatchObject([{ from: 54650, to: 54699, perNumber: 5, qty: 250 }]);
+    expect(seller().batches).toMatchObject([{ from: 54650, to: 54699, perNumber: 5, qty: 250, buy: { supplier: "Agency One", price: 6.5, paid: "credit" } }]);
   });
 
   it("does not lose rows read from a receipt to a stray tap", async () => {
@@ -58,6 +62,8 @@ describe("adding tickets", () => {
     await userEvent.click(within(sheet).getByRole("button", { name: "Keep checking" }));
     await userEvent.click(within(sheet).getByTestId("review-save"));
     expect(seller().batches).toHaveLength(10);
+    // The agency and price printed on the receipt go to the ledger with the tickets.
+    expect(seller().batches.every((b) => b.buy?.supplier === "DEMO LOTTERY AGENCY (SYNTHETIC)" && b.buy.price === 6.62)).toBe(true);
   });
 });
 
@@ -118,8 +124,9 @@ describe("seller header", () => {
     expect(await screen.findByTestId("add-tickets")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(within(bar).getByRole("link", { name: "Shop ledger" }));
-    await userEvent.click(await within(screen.getByRole("navigation", { name: "Seller" })).findByRole("link", { name: "Upload a receipt" }));
-    expect(await screen.findByTestId("sl-receipt")).toBeInTheDocument();
+    expect(await screen.findByRole("navigation", { name: "Ledger desks" })).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Seller" })).getByRole("link", { name: "Add tickets" }));
+    expect(await screen.findByTestId("add-tickets")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(within(screen.getByRole("navigation", { name: "Seller" })).getByRole("link", { name: "Home" }));
     expect(await screen.findByTestId("top-menu")).toBeInTheDocument();

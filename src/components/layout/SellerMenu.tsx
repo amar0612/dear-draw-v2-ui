@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { NavLink, Link } from "react-router";
-import { IconCamera, IconHome, IconHourglass, IconLayers, IconLedger, IconStore } from "../icons";
+import { IconHome, IconHourglass, IconLayers, IconPlus, IconStore } from "../icons";
 import { useNow } from "../../hooks/useNow";
 import { allHeld } from "../../premium/stock";
 import { usePremium } from "../../premium/store";
@@ -31,8 +31,7 @@ export function SellerMenu({ path }: { path: string }) {
     ? [
         desk,
         tickets,
-        { to: `${LEDGER}?do=receipt`, label: "Receipt", name: "Upload a receipt", art: <IconCamera aria-hidden="true" /> },
-        { to: `${LEDGER}?do=credit`, label: "Credit", name: "Credit book", art: <IconLedger aria-hidden="true" /> }
+        { to: `${TICKETS}?do=add`, label: "Add", name: "Add tickets", art: <IconPlus aria-hidden="true" /> }
       ]
     : path.startsWith(DESK)
       ? [tickets, add, { to: `${DESK}?do=calls`, label: "Calls", name: waiting ? `Calls, ${waiting} waiting` : "Calls", art: <CallArt />, badge: waiting }, ledger]

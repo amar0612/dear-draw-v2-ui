@@ -6,17 +6,19 @@ import { premiumStore } from "./store";
 /** What a seller does with numbers they hold. A number is left, on hold or sold, never two at once. */
 
 export const heldIn = (b: StockBatch): Hold[] => b.holds ?? [];
+export const returnedIn = (b: StockBatch): number[] => b.returned ?? [];
 export const isPast = (b: Pick<StockBatch, "drawDate" | "slot">, now: number) => drawInstant(b.drawDate, b.slot) <= now;
 
-export interface Counts { all: number; sold: number; held: number; left: number }
+export interface Counts { all: number; sold: number; held: number; left: number; back: number }
 export function countStock(bs: StockBatch[]): Counts {
-  const c = { all: 0, sold: 0, held: 0, left: 0 };
+  const c = { all: 0, sold: 0, held: 0, left: 0, back: 0 };
   for (const b of bs) {
     c.all += batchCount(b);
     c.sold += b.sold.length;
     c.held += heldIn(b).length;
+    c.back += returnedIn(b).length;
   }
-  c.left = c.all - c.sold - c.held;
+  c.left = c.all - c.sold - c.held - c.back;
   return c;
 }
 
@@ -46,7 +48,7 @@ function change(id: string, fn: (b: StockBatch) => StockBatch) {
   premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: s.seller.batches.map((b) => (b.id === id && !isPast(b, Date.now()) ? fn(b) : b)) } }));
 }
 
-const without = (b: StockBatch, nums: Set<number>): StockBatch => ({ ...b, sold: b.sold.filter((k) => !nums.has(k)), holds: heldIn(b).filter((h) => !nums.has(h.n)), sales: (b.sales ?? []).filter((x) => !nums.has(x.n)) });
+const without = (b: StockBatch, nums: Set<number>): StockBatch => ({ ...b, sold: b.sold.filter((k) => !nums.has(k)), holds: heldIn(b).filter((h) => !nums.has(h.n)), sales: (b.sales ?? []).filter((x) => !nums.has(x.n)), ...(b.returned ? { returned: b.returned.filter((k) => !nums.has(k)) } : {}) });
 
 /** Marks numbers sold with who bought them. */
 export const recordSales = (id: string, sales: Sale[]) =>
@@ -60,6 +62,12 @@ export const markSold = (id: string, n: number) => {
   recordSales(id, [{ n, at: Date.now(), ...(hold?.price === undefined ? {} : { price: hold.price }), ...(hold?.who ? { who: hold.who } : {}) }]);
 };
 export const markLeft = (id: string, n: number) => change(id, (b) => without(b, new Set([n])));
+/** Gives numbers back to the agency. They are refunded, and any prize on them is the agency's. */
+export const giveBack = (id: string, nums: number[]) =>
+  change(id, (b) => {
+    const clean = without(b, new Set(nums));
+    return { ...clean, returned: [...returnedIn(clean), ...nums].sort((a, z) => a - z) };
+  });
 export const putOnHold = (id: string, n: number, who: string, price: number = DEFAULT_PRICE) =>
   change(id, (b) => {
     const name = who.replace(/\s+/g, " ").trim().slice(0, 40);

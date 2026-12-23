@@ -9,6 +9,8 @@
 .num[data-state="sold"] { background: #b3261c; color: #fff; }
 .num[data-state="sold"] b { text-decoration: line-through; }
 .num[data-state="hold"] { background: #f0a03c; }
+.num[data-state="back"] { background: #cfe3ec; color: #274a5c; }
+.num[data-state="back"] b { text-decoration: line-through; }
 .num[data-state="sold"] button + button { border-color: rgb(255 255 255 / 0.45); background: rgb(0 0 0 / 0.16); }
 .num button:active { transform: scale(0.92); }
 .num button:focus-visible { outline: 3px solid var(--cyan); outline-offset: -3px; }
