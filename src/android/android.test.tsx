@@ -7,6 +7,7 @@ import { ApiProvider } from "../api/context";
 import { resetLang } from "../i18n";
 import { drawOf, makeResult, stubApi } from "../test/fixtures";
 import { nativeFetch } from "./nativeFetch";
+import { ANDROID_STRINGS } from "./strings";
 import { androidRoutes } from "./routes";
 import { createAndroidRuntime } from "./runtime";
 
@@ -35,7 +36,7 @@ function open(path: string) {
   return { listResults };
 }
 
-afterEach(() => { get.mockReset(); resetLang(); });
+afterEach(() => { vi.unstubAllEnvs(); get.mockReset(); resetLang(); });
 
 describe("results-only Android app", () => {
   it("offers only home, the three draws, history and settings", async () => {
@@ -83,6 +84,14 @@ describe("results-only Android app", () => {
   });
 });
 
+describe("strings", () => {
+  it("lists every translated string the app's screens use", () => {
+    const shared = import.meta.glob(["./*.tsx", "../components/**/*.tsx", "../pages/{Dashboard,Definition,Draw,History,NotFound}Page.tsx", "!./*.test.tsx", "!../components/layout/{AppShell,TopMenu,SellerMenu,MockBanner}.tsx", "!../components/{AlertsControl,LanguageSwitch}.tsx"], { query: "?raw", import: "default", eager: true });
+    const used = Object.values(shared).flatMap((src) => [...String(src).matchAll(/\bt\("([a-z]+\.\w+)"|place\("[^"]*", "([a-z]+\.\w+)"/g)].map((m) => m[1] ?? m[2]));
+    expect([...new Set(used)].sort()).toEqual([...ANDROID_STRINGS].sort());
+  });
+});
+
 describe("network", () => {
   const url = "https://results.example/v1/health";
 
@@ -111,6 +120,7 @@ describe("network", () => {
   });
 
   it.each([undefined, "", "http://results.example"])("fails closed for the address %s", async (address) => {
+    vi.stubEnv("VITE_API_BASE_URL", ""); // the address of a build in the same shell
     await expect(createAndroidRuntime(address).api.getLatestResults()).rejects.toMatchObject({ kind: "not_configured" });
     expect(get).not.toHaveBeenCalled();
   });

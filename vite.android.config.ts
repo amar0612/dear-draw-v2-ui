@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { ANDROID_STRINGS } from "./src/android/strings";
 
 const address = process.env.VITE_API_BASE_URL?.trim() ?? "";
 const store = process.env.ANDROID_STORE_BUILD === "1";
@@ -22,6 +23,19 @@ function resultsOnly(): Plugin {
   };
 }
 
+/** Keeps only this app's translated strings. Each one is a single `"key": "text",` line. */
+function ownStrings(): Plugin {
+  return {
+    name: "dear-draw-own-strings",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/\/src\/i18n\/(en|hi|bn)\.ts$/.test(id)) return null;
+      const kept = code.split("\n").filter((line) => { const key = /^\s*"([\w.]+)":/.exec(line)?.[1]; return !key || ANDROID_STRINGS.includes(key); }).join("\n");
+      return { code: kept, map: null };
+    }
+  };
+}
+
 export default defineConfig({
   root: "src/android",
   base: "./",
@@ -34,6 +48,7 @@ export default defineConfig({
   plugins: [
     react(),
     resultsOnly(),
+    ownStrings(),
     { name: "dear-draw-csp", transformIndexHtml: (html) => html.replace("%API_ORIGIN%", new URL(address).origin) }
   ],
   build: { target: "es2022", outDir: "../../dist-android", emptyOutDir: true, sourcemap: false }

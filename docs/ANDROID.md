@@ -15,6 +15,7 @@ ledgers, payments, ads, alerts and synthetic data. They are left out of the bund
 - `src/android/` is its own entry point and never imports the website's routes.
 - `RESULTS_ONLY` (`src/app/features.ts`) switches off the extra parts of shared components at compile time.
 - `vite.android.config.ts` fails the build if code for them reaches the bundle.
+- Only the translated strings in `src/android/strings.ts` are kept.
 
 To add a feature in a later release, add its route and take its folder off the `NOT_IN_RELEASE_1` list.
 
