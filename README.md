@@ -67,8 +67,8 @@ Components never import a concrete client (enforced by ESLint
   `published` *and* a result for that same draw is present. Every other state
   renders a state panel; components have no result to render. Tested for all
   five non-published states with a result deliberately injected.
-- **Verification:** results carry `verified` or `provisional`, but the result page does not
-  show it. `displayVerification` never upgrades an unknown value.
+- **Verification:** a result that is not `verified` says "Provisional. This result may
+  still change." on its page. `displayVerification` never upgrades an unknown value.
 - **Provenance:** carried in the API result but not shown on the result page (owner decision, 23 Dec 2026).
 - **Tiers:** rendered in array order with API labels; positions only for
   `ordered` tiers.

@@ -5,7 +5,7 @@ import type { Result } from "../api/types";
 import type { Bundle } from "./domain";
 
 /** Published results for every draw in the shop ledger, re-checked every 30 seconds. */
-export function useShopResults(bundles: Bundle[]): { results: Map<string, Result>; loading: boolean; error: unknown } {
+export function useShopResults(bundles: Pick<Bundle, "date">[]): { results: Map<string, Result>; loading: boolean; error: unknown } {
   const { api, mode } = useApiRuntime();
   const from = bundles.length ? bundles.reduce((m, b) => (b.date < m ? b.date : m), bundles[0]?.date ?? "") : null;
   const q = useQuery({

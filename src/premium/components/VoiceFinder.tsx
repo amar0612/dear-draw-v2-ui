@@ -160,7 +160,7 @@ export function VoiceFinder({ batches, now }: { batches: StockBatch[]; now: numb
           <input
             className="input"
             inputMode="numeric"
-            placeholder="e.g. 54660 or 78G 54660"
+            placeholder="e.g. 54660"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPick(null); }}
             aria-label="Number the customer wants"

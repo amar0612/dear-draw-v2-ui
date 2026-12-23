@@ -1,4 +1,5 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import type { Result } from "../api/types";
@@ -40,18 +41,7 @@ export function HitPopup({ entry, tierLabel, current, hits, onClose }: { entry: 
   const w = warmthOf(hits);
   const best = hits.reduce<PastHit | null>((b, h) => (b === null || h.tierIndex < b.tierIndex ? h : b), null);
 
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      previous?.focus?.();
-    };
-  }, [onClose]);
+  useDialogFocus(ref, onClose);
 
   const shelf = [...hits.reduce((m, h) => {
     const at = m.get(h.tierLabel);

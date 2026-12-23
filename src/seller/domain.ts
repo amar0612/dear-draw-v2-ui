@@ -116,7 +116,7 @@ function split(entry: string): { series: string | null; number: string } | null 
 const entries = (r: Result, id: string) => r.tiers.find((t) => t.id === id)?.entries ?? [];
 
 /** Wins in a bundle, per number, split between sold, kept-unsold and returned tickets. */
-export function bundleWins(b: Bundle, r: Result): { wins: BundleWin[]; firstToConfirm: BundleOutcome["firstToConfirm"] } {
+export function bundleWins(b: Pick<Bundle, "from" | "to" | "perNumber" | "unsold" | "returned" | "first">, r: Result): { wins: BundleWin[]; firstToConfirm: BundleOutcome["firstToConfirm"] } {
   const wins: BundleWin[] = [];
   let firstToConfirm: BundleOutcome["firstToConfirm"] = null;
   const firsts = entries(r, "first").map(split).filter((x): x is { series: string | null; number: string } => !!x);

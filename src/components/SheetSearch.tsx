@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import type { Result } from "../api/types";
@@ -33,18 +34,7 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
   const [error, setError] = useState<string | null>(null);
   const [, setSp] = useSearchParams();
 
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      previous?.focus?.();
-    };
-  }, [onClose]);
+  useDialogFocus(inputRef, onClose);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -56,6 +46,7 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
     }
     setError(null);
     setFound(r);
+    inputRef.current?.blur(); // puts the phone keyboard away, so the answer is in view
   }
 
   /** Close and light the entry up on the sheet. */
@@ -70,7 +61,7 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
   return createPortal(
     <div className="popup-scrim" onClick={onClose}>
       <div className="popup card-up sheet-search" role="dialog" aria-modal="true" aria-labelledby="sheet-search-title" ref={ref} onClick={(e) => e.stopPropagation()} data-testid="sheet-search">
-        <PopupHero tone={toneOf(result.definition_id) ?? "night"} slim onClose={onClose}>
+        <PopupHero tone={toneOf(result.definition_id) ?? "night"} slim fixed onClose={onClose}>
           <h2 id="sheet-search-title">Search this result</h2>
           <p>{result.draw_name} · {formatDrawDate(result.draw_date, "short")}</p>
         </PopupHero>

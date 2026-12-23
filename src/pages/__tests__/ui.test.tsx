@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createMockClient } from "../../api/mock/mockClient";
@@ -32,11 +32,16 @@ describe("draw page", () => {
     expect(screen.queryByText(/provenance|where this result comes from|how results work/i)).toBeNull();
   });
 
-  it("shows no verified or provisional marks on a result", async () => {
+  it("says when a result is provisional, and nothing when it is verified", async () => {
     const result = makeResult({ verification: "provisional" });
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     await screen.findByTestId("result-board");
-    expect(document.querySelector("[data-verification]")).toBeNull();
+    expect(screen.getByTestId("provisional")).toHaveTextContent("Provisional. This result may still change.");
+    cleanup();
+    const ok = makeResult({ verification: "verified" });
+    renderApp(`/draws/${ok.draw_id}`, stubApi({ draw: drawOf("published"), result: ok }));
+    await screen.findByTestId("result-board");
+    expect(screen.queryByTestId("provisional")).toBeNull();
   });
 
   it("shows nothing for a published draw whose result is missing", async () => {
@@ -113,6 +118,19 @@ describe("search on a result sheet", () => {
     await userEvent.click(await screen.findByTestId("sheet-search-open"));
     return screen.getByTestId("sheet-search");
   }
+
+  it("keeps the keyboard up while the page behind refreshes, and puts it away after a search", async () => {
+    const dialog = await openSearch();
+    const box = within(dialog).getByRole("textbox");
+    const moved = vi.fn();
+    box.addEventListener("blur", moved);
+    await userEvent.type(box, "98");
+    await new Promise((r) => setTimeout(r, 1200)); // the page's clock ticks every second
+    expect(moved).not.toHaveBeenCalled();
+    expect(box).toHaveFocus();
+    await userEvent.type(box, "100{Enter}");
+    expect(box).not.toHaveFocus();
+  });
 
   it("shows a crowned Hit badge for the 1st prize", async () => {
     const dialog = await openSearch();

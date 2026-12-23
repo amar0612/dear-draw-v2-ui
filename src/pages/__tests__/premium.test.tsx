@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
-import { drawOf, stubApi } from "../../test/fixtures";
+import { drawOf, makeResult, stubApi } from "../../test/fixtures";
 import { renderApp } from "../../test/render";
 
 const api = () => stubApi({ draw: drawOf("pending"), result: null });
@@ -163,6 +163,37 @@ describe("premium demo", () => {
     await userEvent.click(within(status).getByRole("button", { name: "Go offline" }));
     expect(premiumStore().get().seller.sharing).toBe(false);
     expect(status).toHaveTextContent(/Offline · hidden from customers/);
+  });
+
+  it("guides a new seller, fills a sample shop on request and clears only the sample", async () => {
+    renderApp("/premium/seller", api(), "mock");
+    const setup = await screen.findByTestId("setup");
+    expect(setup).toHaveTextContent("0 of 4 done");
+    await userEvent.click(within(setup).getByRole("button", { name: "Type the name" }));
+    expect(screen.getByTestId("shop-name")).toHaveFocus();
+    await userEvent.click(within(setup).getByTestId("sample-shop"));
+    expect(screen.queryByTestId("setup")).toBeNull();
+    expect(screen.getByTestId("call-requests")).toBeInTheDocument();
+    expect(Number(screen.getByTestId("open-numbers").textContent)).toBeGreaterThan(0);
+    const own = { id: "mine", slot: "8pm" as const, code: "E5", perNumber: 5, drawDate: new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10), series: "11Q", from: 100, to: 109, qty: 50, sold: [] };
+    act(() => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: [...s.seller.batches, own] } })));
+    await userEvent.click(screen.getByTestId("clear-sample"));
+    const { seller, calls } = premiumStore().get();
+    expect(seller.batches.map((b) => b.id)).toEqual(["mine"]);
+    expect([seller.name, seller.loc, calls]).toEqual(["", null, []]);
+  });
+
+  it("shows the seller's own winning numbers in today's feed", async () => {
+    const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+    const now = new Date(`${today}T14:00:00+05:30`);
+    const result = makeResult({ draw_id: `nl-dear-1pm:${today}`, draw_date: today, tiers: [{ id: "first", label: "1st prize", ordered: false, entries: ["67Z 98148"] }, { id: "third", label: "3rd prize", ordered: false, entries: ["4653"] }] });
+    premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: [{ id: "w", slot: "1pm", code: "M5", perNumber: 5, drawDate: today, series: "78G", from: 54650, to: 54659, qty: 50, sold: [] }] } }));
+    renderApp("/premium/seller", stubApi({ draw: drawOf("published"), result }, { listResults: async () => ({ data: [result], page: { limit: 100, next_cursor: null } }) }), "mock", { clock: () => now });
+    const feed = await screen.findByTestId("day-feed");
+    expect(await within(feed).findByText("1 winning number")).toBeInTheDocument();
+    expect(feed).toHaveTextContent(/54653 3rd/);
+    expect(feed).toHaveTextContent("67Z 98148");
+    expect(feed).toHaveTextContent(/Dear 6 PM.*in 4 h 0 min/);
   });
 
   it("clears saved positions from an earlier demo map", () => {

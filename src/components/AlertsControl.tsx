@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import { createPortal } from "react-dom";
 import { useApiRuntime } from "../api/context";
 import { RELEASE_1_DRAWS } from "../app/release";
@@ -27,18 +28,7 @@ function AlertsPanel({ alerts, onClose, onChange }: { alerts: AlertsClient | nul
     };
   }, [alerts]);
 
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      previous?.focus?.();
-    };
-  }, [onClose]);
+  useDialogFocus(ref, onClose);
 
   const on = (enabled?.length ?? 0) > 0;
 

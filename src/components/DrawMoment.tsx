@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { useApiRuntime } from "../api/context";
@@ -128,18 +129,7 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
   }, [final, opened, done]);
   useEffect(() => () => { audio.current?.close(); audio.current = null; }, []);
 
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      previous?.focus?.();
-    };
-  }, [onClose]);
+  useDialogFocus(dialogRef, onClose);
 
   const faster = useCallback(() => {
     if (!final) { setGone(beat ?? null); setAt((a) => a + 1); }

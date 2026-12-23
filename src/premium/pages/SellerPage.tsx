@@ -1,8 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
-import { PageHead } from "../../components/PageHead";
-import { PageJump } from "../../components/PageJump";
-import { IconCamera, IconMap, IconPin, IconStore, IconTrash } from "../../components/icons";
+import { IconCamera, IconMap, IconMic, IconPin, IconStore } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { availableIn } from "../availability";
 import { AreaMap } from "../components/AreaMap";
@@ -11,13 +9,17 @@ import { DemoNotice } from "../components/DemoNotice";
 import { ManualStock } from "../components/ManualStock";
 import { ReceiptReview } from "../components/ReceiptReview";
 import { VoiceFinder } from "../components/VoiceFinder";
-import { haptic, HAPTIC_SOLD, HAPTIC_TAP } from "../haptics";
 import { drawInstant, nextDrawDate } from "../draws";
 import { readReceiptImage, type OcrProgress } from "../ocr";
-import { batchCount, parseReceipt, sampleReceipt, SLOT_LABEL, type ParsedReceipt, type StockBatch } from "../receipt";
+import { batchCount, parseReceipt, sampleReceipt, type ParsedReceipt, type StockBatch } from "../receipt";
 import { premiumStore, RETENTION_DAYS, usePremium } from "../store";
 import { fromLngLat, WORLD_KM } from "../geo";
-import { ShopStatus } from "../components/ShopStatus";
+import { DayFeed } from "../desk/DayFeed";
+import { DayGuide, SetupSteps } from "../desk/Guide";
+import { clearSample, isSample, loadSample } from "../desk/sample";
+import { Shopfront } from "../desk/Shopfront";
+import { StockRack } from "../desk/StockRack";
+import "../desk/desk.css";
 import { CallRequests } from "../components/CallRequests";
 import { useAutoOffline } from "../autoOffline";
 
@@ -27,63 +29,17 @@ function saveBatches(add: StockBatch[]) {
   premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: [...s.seller.batches, ...add] } }));
 }
 
-function patchBatch(id: string, fn: (b: StockBatch) => StockBatch | null) {
-  premiumStore().update((s) => ({
-    ...s,
-    seller: { ...s.seller, batches: s.seller.batches.flatMap((b) => (b.id === id ? (fn(b) ? [fn(b) as StockBatch] : []) : [b])) }
-  }));
-}
-
-function BatchItem({ b, past }: { b: StockBatch; past: boolean }) {
-  const [open, setOpen] = useState(false);
-  const avail = availableIn(b).length;
-  const sold = new Set(b.sold);
-  const nums = Array.from({ length: batchCount(b) }, (_, i) => b.from + i);
-  return (
-    <li className={`stock-item${past ? " is-past" : ""}`} data-testid="stock-item">
-      <div className="stock-item__head">
-        <button type="button" className="stock-item__toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <span className="ticket-series">{b.series}</span>
-          <span className="stock-item__range">
-            {String(b.from).padStart(5, "0")}
-            {b.to > b.from ? `–${String(b.to).padStart(5, "0")}` : ""}
-          </span>
-          <span className="stock-item__meta">
-            {b.code} · {avail}/{batchCount(b)} available · {b.qty} tickets
-          </span>
-        </button>
-        <button type="button" className="btn btn--ghost" aria-label={`Delete ${b.series} ${b.from}`} onClick={() => patchBatch(b.id, () => null)}>
-          <IconTrash />
-        </button>
-      </div>
-      {open ? (
-        <div className="stock-item__nums">
-          <p className="card__meta">Tap a number when it sells out. Tap again to undo.</p>
-          <div className="num-chips">
-            {nums.map((n) => (
-              <button
-                key={n}
-                type="button"
-                className={`num-chip${sold.has(n) ? " is-sold" : ""}`}
-                aria-pressed={sold.has(n)}
-                onClick={() => {
-                  haptic(sold.has(n) ? HAPTIC_TAP : HAPTIC_SOLD);
-                  patchBatch(b.id, (x) => ({ ...x, sold: sold.has(n) ? x.sold.filter((k) => k !== n) : [...x.sold, n] }));
-                }}
-              >
-                {String(n).padStart(5, "0")}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-    </li>
-  );
+/** Brings a part of the page into view and puts the cursor in its first box when asked. */
+function goTo(id: string, focus?: string) {
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById(id)?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
 }
 
 export function SellerPage() {
   const now = useNow(60_000).getTime();
-  const { seller, calls } = usePremium();
+  const state = usePremium();
+  const { seller, calls } = state;
   const [tab, setTab] = useState<Tab>("scan");
   const [parsed, setParsed] = useState<ParsedReceipt | null>(null);
   const [progress, setProgress] = useState<OcrProgress | null>(null);
@@ -142,96 +98,60 @@ export function SellerPage() {
   const past = entries.filter((e) => !upcoming.includes(e));
   const openNumbers = upcoming.reduce((n, [, bs]) => n + bs.reduce((m, b) => m + availableIn(b).length, 0), 0);
 
+  const ready = !!seller.name.trim() && !!seller.loc && upcoming.length > 0 && seller.sharing;
+  const sample = isSample(state);
+  const empty = !seller.name && !seller.loc && !seller.batches.length;
+  const toAdd = () => goTo("desk-sec-add");
+  const stockNow = upcoming.flatMap(([, bs]) => bs);
+  const allNow = stockNow.reduce((n, b) => n + batchCount(b), 0);
+  const waiting = (calls ?? []).filter((c) => c.shopId === "own").length;
+
   return (
-    <div className="premium-page">
-      <DemoNotice />
+    <div className="premium-page desk">
       <DashboardTabs side="seller" />
-      <PageHead
-        eyebrow="Premium · Seller"
-        title="Seller desk"
-        lede="Run your counter: go live, set up your shop, add stock and mark numbers as they sell. Customers nearby see your shop and which numbers you have."
-        aside={
-          <Link className="btn" to="/premium/explore">
-            <IconMap aria-hidden="true" /> See it as a customer
-          </Link>
-        }
-      />
+      <Shopfront seller={seller} now={now} upcoming={stockNow} openNumbers={openNumbers} note={offlineNote.note} onChange={(patch) => { setProfile(patch); offlineNote.clear(); }} />
+      {sample ? (
+        <p className="desk__sample">This is a made-up sample shop. <button type="button" onClick={clearSample} data-testid="clear-sample">Clear it and start mine</button></p>
+      ) : null}
 
-      <PageJump
-        items={[
-          { id: "desk-sec-status", label: "Shop status" },
-          ...((calls ?? []).some((c) => c.shopId === "own") ? [{ id: "desk-sec-calls", label: "Calls" }] : []),
-          ...(seller.batches.length ? [{ id: "desk-sec-find", label: "Quick find" }] : []),
-          { id: "desk-sec-shop", label: "Your shop" },
-          { id: "desk-sec-add", label: "Add stock" },
-          { id: "desk-sec-stock", label: "Your stock" }
-        ]}
-      />
+      {ready ? null : (
+        <SetupSteps
+          onSample={empty ? loadSample : null}
+          steps={[
+            { title: "Name your shop", text: "Customers see this name on the map and on your board above.", done: !!seller.name.trim(), action: "Type the name", go: () => goTo("desk-sec-shop", "shop-name") },
+            { title: "Put it on the map", text: "Stand in your shop and tap Use my current location.", done: !!seller.loc, action: "Set the location", go: () => goTo("desk-sec-shop") },
+            { title: "Add your tickets", text: "Photograph the agency receipt, or type the numbers in.", done: upcoming.length > 0, action: "Add tickets", go: toAdd },
+            { title: "Go live", text: "Raise the shutter so customers nearby can find you.", done: seller.sharing && upcoming.length > 0, action: "Open the shop", go: () => setProfile({ sharing: true }) }
+          ]}
+        />
+      )}
 
-      <ShopStatus sharing={seller.sharing} outOfStock={!!seller.outOfStock} hasUpcoming={upcoming.length > 0} openNumbers={openNumbers} note={offlineNote.note} onChange={(patch) => { setProfile(patch); offlineNote.clear(); }} />
+      <dl className="till" aria-label="Your counter now">
+        <div><dt>Numbers left</dt><dd data-testid="open-numbers">{openNumbers}</dd></div>
+        <div><dt>Sold out</dt><dd>{allNow - openNumbers}</dd></div>
+        <div><dt>Calls waiting</dt><dd>{waiting}</dd></div>
+      </dl>
+      <nav className="quick" aria-label="Quick actions">
+        <button type="button" onClick={toAdd}><IconCamera aria-hidden="true" />Add tickets</button>
+        <button type="button" disabled={!stockNow.length} onClick={() => goTo("desk-sec-find")}><IconMic aria-hidden="true" />Sell a number</button>
+        <button type="button" onClick={() => goTo("desk-sec-shop")}><IconStore aria-hidden="true" />My shop</button>
+        <Link to="/premium/explore"><IconMap aria-hidden="true" />Customer view</Link>
+      </nav>
 
       <CallRequests />
-
+      <DayFeed batches={seller.batches} now={now} onAdd={toAdd} />
+      <DayGuide open={!ready} />
       {seller.batches.length ? <VoiceFinder batches={seller.batches} now={now} /> : null}
 
-      <section className="card hud" id="desk-sec-shop" data-jump aria-labelledby="shop-title">
-        <p className="hud-label">Profile</p>
-        <h2 className="card__title" id="shop-title">
-          <IconStore className="inline-icon" aria-hidden="true" /> Your shop
-        </h2>
-        <p className="sec-hint">Your shop name, the number customers' calls reach, and where your shop is on the map.</p>
-        <div className="seller-profile">
-          <label className="field">
-            <span className="field__label">Shop name</span>
-            <input className="input" maxLength={40} placeholder="e.g. Lucky Centre" value={seller.name} onChange={(e) => setProfile({ name: e.target.value })} data-testid="shop-name" />
-          </label>
-          <label className="field">
-            <span className="field__label">Phone for calls · never shown to customers</span>
-            <input className="input" inputMode="tel" maxLength={15} placeholder="Your shop number" value={seller.phone} onChange={(e) => setProfile({ phone: e.target.value.replace(/[^\d +]/g, "") })} />
-          </label>
-        </div>
-        <div className="seller-loc">
-          <p className="card__meta">
-            <IconPin className="inline-icon" aria-hidden="true" />{" "}
-            {seller.loc ? "Location set on the demo map." : "Set your shop's location so customers can find you."}
-          </p>
-          <button type="button" className="chip" aria-pressed={picking} onClick={() => setPicking((p) => !p)} data-testid="pick-location">
-            {picking ? "Tap the map where your shop is" : seller.loc ? "Move shop" : "Set location"}
-          </button>
-          <button type="button" className="chip" onClick={useMyLocation} data-testid="use-my-location">
-            Use my current location
-          </button>
-        </div>
-        {locNote ? <p className="card__meta" role="status">{locNote}</p> : null}
-        {picking || seller.loc ? (
-          <AreaMap
-            label="Demo map for placing your shop"
-            focus={seller.loc}
-            shops={seller.loc ? [{ shop: { id: "own", name: seller.name || "Your shop", phone: "", loc: seller.loc, updatedMinutesAgo: 0, batches: [], own: true }, visible: true }] : []}
-            zones={[]}
-            showZones={false}
-            home={null}
-            unlocked={new Set()}
-            statePass={false}
-            picking={picking}
-            onPick={(p) => {
-              setProfile({ loc: p });
-              setPicking(false);
-            }}
-          />
-        ) : null}
-      </section>
-
       <section className="card hud" id="desk-sec-add" data-jump aria-labelledby="add-title">
-        <p className="hud-label">Stock received</p>
         <div className="card__head">
-          <h2 className="card__title" id="add-title">Add stock</h2>
+          <h2 className="card__title" id="add-title">Add tickets</h2>
           <div className="chips" role="tablist" aria-label="How to add">
             <button type="button" role="tab" className="chip" aria-selected={tab === "scan"} aria-pressed={tab === "scan"} onClick={() => setTab("scan")}>Scan receipt</button>
             <button type="button" role="tab" className="chip" aria-selected={tab === "manual"} aria-pressed={tab === "manual"} onClick={() => setTab("manual")}>Type it in</button>
           </div>
         </div>
-        <p className="sec-hint">Scan the agency receipt or type a bundle in, so customers nearby see which numbers you have. For money and profit, use the Shop ledger tab.</p>
+        <p className="sec-hint">Scan the agency receipt or type a bundle in. For money and profit, use the Shop ledger tab.</p>
 
         {tab === "scan" ? (
           parsed ? (
@@ -276,39 +196,71 @@ export function SellerPage() {
         )}
       </section>
 
-      <section className="section" id="desk-sec-stock" data-jump aria-labelledby="stock-title">
-        <p className="hud-label">On sale</p>
-        <div className="section__head">
-          <h2 className="section__title" id="stock-title">Your stock</h2>
-          <span className="card__meta" data-testid="open-numbers">{openNumbers} numbers available for upcoming draws</span>
-        </div>
-        <p className="sec-hint">Numbers you have for upcoming draws. Open a row and tap a number when it sells out, so customers don't come for it.</p>
-        {upcoming.length === 0 ? <p className="card__meta">No stock for upcoming draws yet.</p> : null}
-        {upcoming.map(([k, bs]) => {
-          const [d = "", s = "1pm"] = k.split("|");
-          return (
-            <div key={k} className="stock-group">
-              <p className="hud-label">{SLOT_LABEL[s as StockBatch["slot"]]} · {d}</p>
-              <ul className="stock-list">{bs.map((b) => <BatchItem key={b.id} b={b} past={false} />)}</ul>
-            </div>
-          );
-        })}
+      <section className="racks" id="desk-sec-stock" data-jump aria-labelledby="stock-title">
+        <h2 id="stock-title">Your tickets</h2>
+        {upcoming.length ? <p className="sec-hint">Tap a bundle to see its numbers and mark what has sold.</p> : (
+          <div className="racks__empty">
+            <p>No tickets for upcoming draws yet.</p>
+            <button type="button" className="btn" onClick={toAdd}>Add tickets</button>
+          </div>
+        )}
+        <StockRack groups={upcoming} />
         {past.length ? (
           <details className="stock-past">
-            <summary>Past draws ({past.reduce((n, [, bs]) => n + bs.length, 0)} rows) · deleted after {RETENTION_DAYS} days</summary>
-            {past.map(([k, bs]) => {
-              const [d = "", s = "1pm"] = k.split("|");
-              return (
-                <div key={k} className="stock-group">
-                  <p className="hud-label">{SLOT_LABEL[s as StockBatch["slot"]]} · {d}</p>
-                  <ul className="stock-list">{bs.map((b) => <BatchItem key={b.id} b={b} past />)}</ul>
-                </div>
-              );
-            })}
+            <summary>Past draws ({past.reduce((n, [, bs]) => n + bs.length, 0)} bundles)</summary>
+            <StockRack groups={past} />
           </details>
         ) : null}
-        <p className="card__meta">Stock is hidden from customers once its draw has happened. Records are kept for {RETENTION_DAYS} days, then deleted.</p>
+        <p className="card__meta">Tickets are hidden from customers once their draw has happened, and deleted after {RETENTION_DAYS} days.</p>
       </section>
+      <section className="card hud" id="desk-sec-shop" data-jump aria-labelledby="shop-title">
+        <h2 className="card__title" id="shop-title">
+          Your shop
+        </h2>
+        <p className="sec-hint">Your shop name, the number customers' calls reach, and where your shop is on the map.</p>
+        <div className="seller-profile">
+          <label className="field">
+            <span className="field__label">Shop name</span>
+            <input className="input" maxLength={40} id="shop-name" placeholder="e.g. Lucky Centre" value={seller.name} onChange={(e) => setProfile({ name: e.target.value })} data-testid="shop-name" />
+          </label>
+          <label className="field">
+            <span className="field__label">Phone for calls · never shown to customers</span>
+            <input className="input" inputMode="tel" maxLength={15} placeholder="Your shop number" value={seller.phone} onChange={(e) => setProfile({ phone: e.target.value.replace(/[^\d +]/g, "") })} />
+          </label>
+        </div>
+        <div className="seller-loc">
+          <p className="card__meta">
+            <IconPin className="inline-icon" aria-hidden="true" />{" "}
+            {seller.loc ? "Location set on the demo map." : "Set your shop's location so customers can find you."}
+          </p>
+          <button type="button" className="chip" aria-pressed={picking} onClick={() => setPicking((p) => !p)} data-testid="pick-location">
+            {picking ? "Tap the map where your shop is" : seller.loc ? "Move shop" : "Set location"}
+          </button>
+          <button type="button" className="chip" onClick={useMyLocation} data-testid="use-my-location">
+            Use my current location
+          </button>
+        </div>
+        {locNote ? <p className="card__meta" role="status">{locNote}</p> : null}
+        {picking || seller.loc ? (
+          <AreaMap
+            label="Demo map for placing your shop"
+            focus={seller.loc}
+            shops={seller.loc ? [{ shop: { id: "own", name: seller.name || "Your shop", phone: "", loc: seller.loc, updatedMinutesAgo: 0, batches: [], own: true }, visible: true }] : []}
+            zones={[]}
+            showZones={false}
+            home={null}
+            unlocked={new Set()}
+            statePass={false}
+            picking={picking}
+            onPick={(p) => {
+              setProfile({ loc: p });
+              setPicking(false);
+            }}
+          />
+        ) : null}
+      </section>
+
+      <DemoNotice />
     </div>
   );
 }

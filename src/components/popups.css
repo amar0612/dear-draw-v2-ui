@@ -72,3 +72,12 @@
 .card-up .near-row .popup__entry { flex: 1; text-align: left; font-size: 1.125rem; font-weight: 700; }
 .phero[data-tone="night"]:not(.phero--slim) .stage__land { top: 44px; }
 .phero > p, .phero h2 { position: relative; }
+/* The search card opens at the top of the screen, where a phone keyboard cannot cover it. */
+.phero--fixed { cursor: default; touch-action: auto; }
+@media (max-width: 640px) {
+  .popup-scrim:has(.sheet-search) { align-items: start; }
+  .popup.card-up.sheet-search { border-radius: 0 0 28px 28px; border-width: 0 0 1px; }
+  .sheet-search .phero { padding: max(18px, env(safe-area-inset-top)) var(--s-4) 26px; }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) { .popup.card-up.sheet-search { animation-name: card-drop; } }
+@keyframes card-drop { from { transform: translateY(-100%); } }

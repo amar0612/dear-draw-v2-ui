@@ -7,6 +7,7 @@ import { MockBadge } from "./Badges";
 import { useHitIndex } from "../hooks/useHitIndex";
 import { endingKey, levelsByRank, pastHits, warmthOf, type PastHit } from "../domain/warmth";
 import { ENDING_RE } from "../domain/numberHistory";
+import { displayVerification } from "../domain/drawView";
 import { HitPopup } from "./HitPopup";
 import { formatDrawDate } from "../domain/time";
 import { Flames } from "./Flames";
@@ -96,6 +97,7 @@ export function ResultBoard({ result }: { result: Result }) {
           <MockBadge /> Generated for development. Not a real lottery result.
         </p>
       ) : null}
+      {displayVerification(result) === "provisional" ? <p className="board__prov" data-testid="provisional">Provisional. This result may still change.</p> : null}
       <SheetSearch result={result} />
       <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
       <nav className="ribbon" aria-label="Jump to a prize">
