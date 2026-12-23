@@ -4,13 +4,19 @@
  * leaves the phone.
  */
 
+import { parseReceipt } from "./receipt";
+import { cleanReceipt, resize, toGray, turn, type Gray } from "./receiptImage";
+
+const rowsIn = (text: string) => parseReceipt(text).rows.length;
+
 export interface OcrProgress {
   stage: "loading" | "reading";
   share: number;
 }
 
-const MAX_WIDTH = 3000;
+const MAX_SIDE = 3200;
 const LOAD_LIMIT_MS = 90_000;
+const READ_LIMIT_MS = 120_000;
 const NOT_READY = "The receipt reader could not start. Check your internet and try again, or tap Type it in.";
 
 /** Gives up on a reader that neither starts nor fails, such as on a dropped connection. */
@@ -21,23 +27,48 @@ function started<T>(work: Promise<T>): Promise<T> {
   });
 }
 
+/** A picture made to keep the reader busy for ever is dropped. */
+function inTime<T>(work: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("This photo took too long to read. Try a sharper photo of the receipt alone.")), READ_LIMIT_MS);
+    work.then(resolve, () => reject(new Error("This photo could not be read. Try another one."))).finally(() => clearTimeout(timer));
+  });
+}
+
 function asset(path: string): string {
   return new URL(`${import.meta.env.BASE_URL}${path}`, window.location.href).href;
 }
 
-/** Scale the photo up and convert it to high-contrast greyscale for the thermal print. */
-async function prepare(file: Blob): Promise<HTMLCanvasElement> {
+/** The photo as plain dots. Only these go to the reader, never the file itself. */
+async function open(file: Blob): Promise<Gray> {
   const bitmap = await createImageBitmap(file);
-  // Small photos are enlarged; very large ones are reduced, or phones run out of memory.
-  const scale = bitmap.width > MAX_WIDTH ? MAX_WIDTH / bitmap.width : Math.min(2, Math.max(1, 1200 / bitmap.width));
+  // Very large photos are reduced, or phones run out of memory.
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Canvas is not available");
-  ctx.filter = "grayscale(1)";
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
+  return toGray(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+}
+
+function toCanvas(g: Gray): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = g.w;
+  canvas.height = g.h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas is not available");
+  const image = ctx.createImageData(g.w, g.h);
+  for (let i = 0, k = 0; i < g.px.length; i++, k += 4) {
+    const v = g.px[i] as number;
+    image.data[k] = v;
+    image.data[k + 1] = v;
+    image.data[k + 2] = v;
+    image.data[k + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
   return canvas;
 }
 
@@ -70,9 +101,11 @@ function modelLang(bytes: Uint8Array): { code: string; data: Uint8Array | string
   };
 }
 
-export async function readReceiptImage(file: Blob, onProgress: (p: OcrProgress) => void): Promise<string> {
+/** The receipt's text, read twice when it holds ticket rows. Pass only a file that went through checkPhoto. */
+export async function readReceiptImage(file: Blob, onProgress: (p: OcrProgress) => void): Promise<string[]> {
   onProgress({ stage: "loading", share: 0 });
-  const canvas = await prepare(file).catch(() => { throw new Error("This photo could not be opened. Take a new one, or choose a JPG or PNG."); });
+  let pass = 0;
+  const photo = await open(file).catch(() => { throw new Error("This photo could not be opened. Take a new one, or choose a JPG or PNG."); });
   const [{ createWorker }, model] = await started(Promise.all([import("tesseract.js"), loadModel()]));
   const worker = await started(createWorker([modelLang(model)] as unknown as string, 1, {
     workerPath: asset("ocr/worker.min.js"),
@@ -80,14 +113,25 @@ export async function readReceiptImage(file: Blob, onProgress: (p: OcrProgress) 
     workerBlobURL: false,
     cacheMethod: "none",
     logger: (m: { status: string; progress: number }) => {
-      if (m.status === "recognizing text") onProgress({ stage: "reading", share: m.progress });
+      if (m.status === "recognizing text") onProgress({ stage: "reading", share: (pass + m.progress) / 2 });
     },
     errorHandler: () => undefined
   }));
   try {
     await worker.setParameters({ tessedit_pageseg_mode: "6" as never, preserve_interword_spaces: "1" });
-    const { data } = await worker.recognize(canvas);
-    return data.text;
+    let clean = cleanReceipt(photo);
+    const read = async (g: Gray) => (await inTime(worker.recognize(toCanvas(g)))).data.text;
+    let first = await read(clean);
+    // Nothing that looks like a ticket row: the photo may be upside down.
+    if (!rowsIn(first)) {
+      const turned = turn(clean, 2);
+      const text = await read(turned);
+      if (rowsIn(text)) { clean = turned; first = text; }
+    }
+    if (!rowsIn(first)) return [first];
+    pass = 1;
+    // A second look at another size: a digit misread once is seldom misread the same way twice.
+    return [first, await read(resize(clean, Math.round(clean.w * 0.8), Math.round(clean.h * 0.8)))];
   } finally {
     await worker.terminate();
   }

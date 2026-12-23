@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Ask } from "./asks";
 import type { Pt } from "./geo";
+import type { Visit } from "./myPlace";
 import type { StockBatch } from "./receipt";
 
 /**
@@ -42,7 +43,12 @@ export interface PremiumState {
   role: Role | null;
   seller: SellerProfile;
   customer: {
+    /** Where the customer is: from GPS while the map is open, or the demo's fixed place. */
     home: Pt | null;
+    /** What `home` follows. Nothing when location is off. */
+    place?: "gps" | "demo" | null;
+    /** The areas the customer was in during the last day, to about 1 km (myPlace.ts). */
+    visits?: Visit[];
     /** zone id -> unlocked until (ms) */
     unlocked: Record<string, number>;
     passUntil: number | null;
@@ -76,7 +82,7 @@ const EMPTY: PremiumState = {
 /** Saved positions from an earlier demo map would land in the wrong place: clear them. */
 function migrate(s: PremiumState): PremiumState {
   if (s.area === DEMO_AREA) return s;
-  return { ...s, area: DEMO_AREA, seller: { ...s.seller, loc: null }, customer: { ...s.customer, home: null } };
+  return { ...s, area: DEMO_AREA, seller: { ...s.seller, loc: null }, customer: { ...s.customer, home: null, visits: [] } };
 }
 
 function prune(s: PremiumState, now: number): PremiumState {
@@ -86,7 +92,7 @@ function prune(s: PremiumState, now: number): PremiumState {
     ...s,
     asks: (s.asks ?? []).filter((a) => a.at > now - 2 * 86400_000),
     seller: { ...s.seller, batches: s.seller.batches.filter((b) => b.drawDate >= cutoff) },
-    customer: { ...s.customer, unlocked, passUntil: s.customer.passUntil && s.customer.passUntil > now ? s.customer.passUntil : null }
+    customer: { ...s.customer, visits: (s.customer.visits ?? []).filter((v) => v.at > now - 86400_000), unlocked, passUntil: s.customer.passUntil && s.customer.passUntil > now ? s.customer.passUntil : null }
   };
 }
 
@@ -125,8 +131,9 @@ class PremiumStore {
     } catch {
       loaded = EMPTY;
     }
-    // The app was closed or reloaded, so the shop starts closed until the seller taps Go live.
-    this.state = prune({ ...loaded, role: stillIn(), seller: { ...loaded.seller, sharing: false } }, Date.now());
+    // The app was closed or reloaded, so the shop starts closed until the seller taps Go live,
+    // and the customer's place is asked of the phone again.
+    this.state = prune({ ...loaded, role: stillIn(), seller: { ...loaded.seller, sharing: false }, customer: { ...loaded.customer, home: loaded.customer.place === "demo" ? loaded.customer.home : null } }, Date.now());
   }
 
   get = () => this.state;

@@ -90,13 +90,21 @@ export function digits(s: string): string {
 /** The last character of a series is a letter; OCR sometimes reads it as a digit. */
 const LETTER_FOR_DIGIT: Record<string, string> = { "6": "G", "8": "B", "4": "A", "5": "S", "2": "Z", "0": "D", "1": "I" };
 /** Letters OCR may produce for the lottery letter M, D or E. */
-const LOTTERY_LETTER: Record<string, string> = { M: "M", W: "M", N: "M", H: "M", D: "D", O: "D", E: "E", F: "E", "£": "E", C: "E" };
+const LOTTERY_LETTER: Record<string, string> = { M: "M", W: "M", N: "M", H: "M", D: "D", O: "D", P: "D", E: "E", F: "E", "£": "E", C: "E" };
 
 export function expandTo(from: number, suffix: string): number {
   const k = suffix.length;
   if (k >= 5) return Number(suffix);
   const base = Math.floor(from / 10 ** k) * 10 ** k;
   return base + Number(suffix);
+}
+
+/** True when `read` is `printed` with one or two digits seen twice or added, such as 2240 for 240. */
+function hasExtra(read: string, printed: string): boolean {
+  if (read.length <= printed.length || read.length > printed.length + 2) return false;
+  let k = 0;
+  for (const c of read) if (c === printed[k]) k++;
+  return k === printed.length;
 }
 
 export function batchCount(b: Pick<StockBatch, "from" | "to">): number {
@@ -114,6 +122,11 @@ export function codeForPerNumber(n: number): string {
 function pad2(n: number) { return String(n).padStart(2, "0"); }
 
 const DATE_TOKEN = /^([0-9OI]{1,2})[/.-]([0-9OI]{1,2})$|^([0-9]{2})7([0-9]{2})$/;
+const MAX_TEXT = 40_000;
+const MAX_LINES = 400;
+/** Agency rows cover at most 100 numbers; anything past this is a misread. */
+export const MAX_RANGE = 1000;
+const LOTTERY_TOKEN = /^[MWNHDOPEFC£][0-9OIBSZ]{1,4}$/;
 const SERIES_TOKEN = /^([0-9A-Z]{2})([A-Z0-9])$/;
 const TAIL = /^(?:[0-9OIBSZ](?=[0-9OIBSZ]{5}\s*[-–~]))?([0-9OIBSZ]{5})\s*[-–~]?\s*([0-9OIBSZ]{1,5})\s+([0-9OIBSZ]{1,5})(?:\s|$)/;
 
@@ -157,13 +170,16 @@ function readLine(raw: string, line: number): Draft | null {
   const di = tokens.findIndex((t) => DATE_TOKEN.test(t));
   if (di < 1) return null;
   const dm = DATE_TOKEN.exec(tokens[di] ?? "");
-  const lottery = tokens[di - 1] ?? "";
+  // A pen line down the paper can leave a stray mark between the lottery and the date.
+  let li = di - 1;
+  for (let k = di - 1; k >= Math.max(0, di - 3); k--) if (LOTTERY_TOKEN.test(tokens[k] ?? "")) { li = k; break; }
+  const lottery = tokens[li] ?? "";
   const seriesTok = tokens[di + 1] ?? "";
   const sm = SERIES_TOKEN.exec(seriesTok);
   const tailText = tokens.slice(di + 2).join(" ");
   const tm = TAIL.exec(tailText);
   if (!dm || !sm || !tm) return null;
-  const snTok = di >= 2 ? (tokens[di - 2] ?? "") : "";
+  const snTok = tokens[li - 1] ?? "";
   const sn = /^[0-9]{1,2}$/.test(snTok) ? Number(snTok) : null;
   // TAIL may consume the space after the quantity; step back to it.
   const amount = readAmount(tailText.slice(tm[0].length - (/\s$/.test(tm[0]) ? 1 : 0)));
@@ -202,7 +218,8 @@ export function parseReceipt(text: string, fallbackYear = new Date().getFullYear
   const year = receiptYear(text) ?? fallbackYear;
   const unreadable: string[] = [];
   const drafts: Draft[] = [];
-  text.split(/\r?\n/).forEach((raw, i) => {
+  // Real receipts are far shorter; anything longer is cut, so made-up text cannot flood the phone.
+  text.slice(0, MAX_TEXT).split(/\r?\n/).slice(0, MAX_LINES).forEach((raw, i) => {
     const d = readLine(raw, i + 1);
     if (d) drafts.push(d);
     else if (/\d{5}\s*[-–~]\s*\d/.test(raw)) unreadable.push(raw.trim());
@@ -237,11 +254,14 @@ export function parseReceipt(text: string, fallbackYear = new Date().getFullYear
 
     // Agency rows cover at most 100 numbers. A longer range means the end was
     // misread: rebuild it from the quantity and the set when they agree.
-    const readPer = perNumberFor(digits(d.setRaw));
+    const set = digits(d.setRaw);
+    // The set may have an extra digit too: 100 for 10.
+    const readPer = perNumberFor(set) ?? perNumberFor(Object.keys(PER_NUMBER).find((c) => c.length > 1 && hasExtra(set, c)) ?? "");
     if ((!count || count > 100) && readPer && d.qty % readPer === 0 && d.qty / readPer <= 100) {
       count = d.qty / readPer;
       to = from + count - 1;
-      issues.push("Range end unreadable, worked out from the quantity");
+      // An extra digit in the end is settled when the set and the quantity both agree with it.
+      if (!hasExtra(d.toSuffix, String(to).padStart(5, "0").slice(-3))) issues.push("Range end unreadable, worked out from the quantity");
     } else if (!count) {
       issues.push("Range end is before its start");
     }
@@ -254,9 +274,11 @@ export function parseReceipt(text: string, fallbackYear = new Date().getFullYear
     if (fromQty && perNumber !== fromQty && perNumberFor(codeForPerNumber(fromQty)) === fromQty) {
       // The quantity is printed clearly more often than the set code.
       const read = `${letter}${setCode}`;
+      const misread = perNumber === null && setCode.length > 1 && [...codeForPerNumber(fromQty)].filter((c, k) => setCode[k] !== c).length <= 1;
       setCode = codeForPerNumber(fromQty);
       perNumber = fromQty;
-      issues.push(`Set read as ${read}, corrected to ${letter}${setCode} from the quantity`);
+      // No such set exists and only one digit is off: the quantity settles it.
+      if (!misread) issues.push(`Set read as ${read}, corrected to ${letter}${setCode} from the quantity`);
     } else if (!perNumber) {
       issues.push(`Unknown set ${letter}${setCode}: choose how many tickets of each number`);
     } else if (count && d.qty !== count * perNumber) {
@@ -292,6 +314,48 @@ export function parseReceipt(text: string, fallbackYear = new Date().getFullYear
     if (twin?.batch) row.issues.push(`Series ${b.series} differs from ${twin.batch.series} on another ${b.code} row: check the letter`);
   }
   return { rows, unreadable };
+}
+
+/** Joins two readings of one photo. A row is taken as sure only when both agree; else the seller is asked. */
+export function mergeReads(a: ParsedReceipt, b: ParsedReceipt): ParsedReceipt {
+  if (!a.rows.length || !b.rows.length) return a.rows.length ? a : b;
+  const [main, other] = b.rows.length > a.rows.length ? [b, a] : [a, b];
+  const pool = new Set(other.rows);
+  const partner = (r: ParsedRow, i: number): ParsedRow | null => {
+    const near = [...pool].filter((o) => o.batch && r.batch && Math.abs(other.rows.indexOf(o) - i) <= 3);
+    const found = near.find((o) => o.batch?.from === r.batch?.from) ?? near.find((o) => r.sn !== null && o.sn === r.sn) ?? near.find((o) => o.batch?.series === r.batch?.series && o.batch?.code === r.batch?.code);
+    if (found) pool.delete(found);
+    return found ?? null;
+  };
+  const text = (x: StockBatch) => `${x.series} ${String(x.from).padStart(5, "0")}-${String(x.to).padStart(5, "0").slice(-3)}, ${x.perNumber} of each, ${SLOT_LABEL[x.slot]}`;
+  const rows = main.rows.map((r, i): ParsedRow => {
+    const o = partner(r, i);
+    if (!o?.batch || !r.batch) return o || r.issues.length ? r : { ...r, issues: ["Read clearly only once"] };
+    if (text(o.batch) === text(r.batch) && o.batch.drawDate === r.batch.drawDate) return r.issues.length <= o.issues.length ? r : o;
+    if (r.issues.length && !o.issues.length) return o;
+    if (o.issues.length && !r.issues.length) return r;
+    return { ...r, issues: [...r.issues, `Could also be ${text(o.batch)}`] };
+  });
+  // A row only one reading saw is put back in its place, for the seller to check.
+  for (const o of pool) {
+    if (!o.batch || o.sn === null || rows.some((r) => r.sn === o.sn || r.batch?.from === o.batch?.from)) continue;
+    const next = rows.findIndex((r) => r.sn !== null && r.sn > (o.sn as number));
+    rows.splice(next < 0 ? rows.length : next, 0, { ...o, issues: o.issues.length ? o.issues : ["Read clearly only once"] });
+  }
+  return { rows, unreadable: main.unreadable.length <= other.unreadable.length ? main.unreadable : other.unreadable };
+}
+
+/** Serial numbers printed on the paper that no row was read for. */
+export function missingRows(rows: ParsedRow[]): number[] {
+  const seen = rows.map((r) => r.sn);
+  const known = new Set(seen);
+  const out = new Set<number>();
+  seen.forEach((sn, i) => {
+    const before = seen[i - 1];
+    if (typeof sn !== "number" || typeof before !== "number" || sn - before < 2 || sn - before > 4) return;
+    for (let n = before + 1; n < sn; n++) if (!known.has(n)) out.add(n);
+  });
+  return [...out];
 }
 
 /** A synthetic receipt for the demo, dated for the next draw of each lottery. Every value is made up. */

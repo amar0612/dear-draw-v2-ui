@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { IconAlert, IconCheck } from "../../components/icons";
-import { batchCount, SERIES_COUNTS, SLOT_LABEL, SLOT_LETTER, type DrawSlot, type ParsedRow, type StockBatch } from "../receipt";
+import { batchCount, MAX_RANGE, missingRows, SERIES_COUNTS, SLOT_LABEL, SLOT_LETTER, type DrawSlot, type ParsedRow, type StockBatch } from "../receipt";
 import { SLOTS } from "../draws";
 import { readPurchase, type PurchaseText } from "../purchase";
 import { formatRupees, round2 } from "../../ledger/domain";
@@ -29,7 +29,7 @@ function NumberBox({ label, value, onChange }: { label: string; value: number; o
 }
 
 /** The seller checks every row read from the receipt before it is saved. */
-export function ReceiptReview({ rows, unreadable, bought, paper, onSave, onCancel }: { rows: ParsedRow[]; unreadable: string[]; /** Agency and price as read from the receipt. */ bought: PurchaseText; paper: PaperTotal; onSave: (b: StockBatch[]) => void; onCancel: () => void }) {
+export function ReceiptReview({ rows, unreadable, bought, paper, photo, sample, onSave, onCancel }: { /** The seller's photo, to compare with. */ photo?: string | null; /** Made-up rows, not read from a photo. */ sample?: boolean; rows: ParsedRow[]; unreadable: string[]; /** Agency and price as read from the receipt. */ bought: PurchaseText; paper: PaperTotal; onSave: (b: StockBatch[]) => void; onCancel: () => void }) {
   const [edit, setEdit] = useState<EditRow[]>(() => rows.filter((r) => r.batch).map((r) => ({ include: true, batch: r.batch as StockBatch, issues: r.issues })));
   const [open, setOpen] = useState<string | null>(null);
   const [buy, setBuy] = useState(bought);
@@ -39,15 +39,18 @@ export function ReceiptReview({ rows, unreadable, bought, paper, onSave, onCance
   const set = (i: number, patch: Partial<StockBatch>) =>
     setEdit((e) => e.map((r, k) => (k === i ? { ...r, issues: [], batch: { ...r.batch, ...patch } } : r)));
 
+  const gaps = missingRows(rows);
   const chosen = edit.filter((r) => r.include);
-  const valid = (b: StockBatch) => /^\d{2}[A-Z]$/.test(b.series) && b.from >= 0 && b.to >= b.from && b.to <= 99999 && b.perNumber > 0 && /^\d{4}-\d{2}-\d{2}$/.test(b.drawDate);
+  const valid = (b: StockBatch) => /^\d{2}[A-Z]$/.test(b.series) && b.from >= 0 && b.to >= b.from && b.to <= 99999 && batchCount(b) <= MAX_RANGE && b.perNumber > 0 && /^\d{4}-\d{2}-\d{2}$/.test(b.drawDate);
   const bad = chosen.filter((r) => !valid(r.batch)).length;
   const flagged = edit.filter((r) => r.include && r.issues.length).length;
 
   if (!edit.length) {
     return (
       <div className="review">
-        <p className="field__error">No ticket rows could be read. Try a sharper, flatter photo in good light, or type the rows in.</p>
+        <p className="field__error">No ticket rows could be read from this photo.</p>
+        {photo ? <img className="rcheck__photo" src={photo} alt="Your photo" /> : null}
+        <ul className="rcheck__tips"><li>Lay the paper flat, in good light.</li><li>Fill the screen with the receipt, top to bottom.</li><li>Hold still until the numbers look sharp.</li></ul>
         <button type="button" className="btn btn--primary" onClick={onCancel}>Try another photo</button>
       </div>
     );
@@ -71,10 +74,13 @@ export function ReceiptReview({ rows, unreadable, bought, paper, onSave, onCance
   return (
     <div className="rcheck" data-testid="receipt-review">
       <div className="rcheck__top">
-        <h3>{edit.length} {edit.length === 1 ? "row" : "rows"} read</h3>
+        {sample ? <p className="rcheck__sample" data-testid="sample-note">This is a sample. These tickets are made up, not from your receipt.</p> : null}
+        <h3>{edit.length} {sample ? "sample " : ""}{edit.length === 1 ? "row" : "rows"} {sample ? "" : photo ? "read from your photo" : "read"}</h3>
         <p>{flagged ? <><strong>{flagged} to check</strong> against the paper. Tap a row to fix it.</> : "Compare with the paper. Tap a row to fix it."}</p>
       </div>
-      {unreadable.length ? <p className="field__error">{unreadable.length} more {unreadable.length === 1 ? "line" : "lines"} could not be read. Type {unreadable.length === 1 ? "it" : "them"} in after saving.</p> : null}
+      {photo && !sample ? <details className="rcheck__see"><summary>See your photo</summary><img className="rcheck__photo" src={photo} alt="Your receipt" /></details> : null}
+      {gaps.length ? <p className="field__error" data-testid="missing-rows">{gaps.length === 1 ? "Row" : "Rows"} {gaps.join(", ")} on the paper {gaps.length === 1 ? "was" : "were"} not read. Type {gaps.length === 1 ? "it" : "them"} in after saving.</p> : null}
+      {unreadable.length && !gaps.length ? <p className="field__error">{unreadable.length} more {unreadable.length === 1 ? "line" : "lines"} could not be read. Type {unreadable.length === 1 ? "it" : "them"} in after saving.</p> : null}
       {SLOTS.map((slot) => {
         const rowsHere = edit.map((r, i) => ({ r, i })).filter((x) => x.r.batch.slot === slot);
         return rowsHere.length ? (

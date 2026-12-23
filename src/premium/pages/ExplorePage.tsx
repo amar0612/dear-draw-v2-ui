@@ -18,7 +18,8 @@ import { distKm, formatKm, FREE_RADIUS_KM } from "../geo";
 import { SLOT_LABEL, type DrawSlot } from "../receipt";
 import { DEMO_PASS_PRICE, DEMO_ZONE_PRICE, PASS_DAYS, premiumStore, usePremium, ZONE_UNLOCK_DAYS } from "../store";
 import { useDemoWorld } from "../useWorld";
-import { DEMO_HOME } from "../world";
+import { demoPlace, placeOff, placeOn, useMyPlace, type PlaceState } from "../useMyPlace";
+import { AREAS_A_DAY, type Hold } from "../myPlace";
 import { LIVE_REFRESH_MS } from "../live";
 import { LivePulse } from "../components/LivePulse";
 import { zoneOf, type Zone } from "../zones";
@@ -57,6 +58,29 @@ function MatchRow({ m, home, onOpen, onZone }: { m: Match; home: Access["home"];
   );
 }
 
+const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+/** Says why the shops are not shown yet, and what the customer can do about it. */
+function PlaceCard({ state, hold }: { state: PlaceState; hold: Hold | null }) {
+  const [title, text] =
+    state === "finding" ? ["Finding you…", "Tap Allow if your phone asks. This can take a few seconds."]
+    : state === "blocked" ? ["Location is blocked", "Allow location for Dear Draw in your phone's or browser's settings, then try again."]
+    : state === "none" ? ["Couldn't find you", "Turn on GPS in your phone, or step near a window, then try again."]
+    : state === "away" ? ["You are outside the demo map", "The demo shops are all in Cooch Behar district. Real shops will show wherever they join."]
+    : hold?.reason === "jump" ? ["That was a very fast trip", `Your place changed faster than anyone can travel. Shops here open at ${clock(hold.until)}.`]
+    : hold ? ["Free areas used for today", `You can see the shops in ${AREAS_A_DAY} different areas a day for free. The next one opens at ${clock(hold.until)}, or unlock a zone.`]
+    : ["See the shops around you", `Shops within ${FREE_RADIUS_KM} km of you are free to see. Your place is used only while this map is open.`];
+  const again = state === "blocked" || state === "none";
+  return (
+    <>
+      <h2 role="status">{title}</h2>
+      <p>{text}</p>
+      {state === "off" || again ? <button type="button" className="lx-btn lx-btn--primary" onClick={() => { placeOff(); setTimeout(placeOn); }}>{again ? "Try again" : "Use my location"}</button> : null}
+      {hold ? null : <button type="button" className="bz-demo" onClick={demoPlace}>Use the demo location <small>Central Cooch Behar, for testing</small></button>}
+    </>
+  );
+}
+
 export function ExplorePage() {
   // Re-read the shops' stock on every live refresh, so sales show up by themselves.
   const now = useNow(LIVE_REFRESH_MS).getTime();
@@ -70,7 +94,7 @@ export function ExplorePage() {
   useEffect(settleDemoAsks, []);
   const [shopId, setShopId] = useState<string | null>(() => (asked.get("shop") === "own" ? "own" : null));
   const [zoneId, setZoneId] = useState<string | null>(null);
-  const [moving, setMoving] = useState(false);
+  const { state: place, hold } = useMyPlace();
   const [passOpen, setPassOpen] = useState(false);
   const [allShops, setAllShops] = useState(false);
 
@@ -191,23 +215,16 @@ export function ExplorePage() {
           key={home ? "located" : "world"}
           label="Map of Cooch Behar district with demo lottery shops and zones"
           shops={mapShops} zones={zones} home={home} unlocked={unlocked} statePass={statePass}
-          selectedShop={shopId ?? found[0]?.shop.id ?? row} selectedZone={zoneId} picking={moving} look={look} sky={skyAt(now)}
+          selectedShop={shopId ?? found[0]?.shop.id ?? row} selectedZone={zoneId} look={look} sky={skyAt(now)}
           onSelectShop={setShopId}
           onSelectZone={(id) => { if (!statePass && !unlocked.has(id)) setZoneId(id); }}
-          onPick={(p) => {
-            premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: p } }));
-            setMoving(false);
-          }}
         />
         {home ? <div className="bz-map__live"><LivePulse at={now} /></div> : null}
-        {moving ? <p className="bz-map__say" role="status">Tap the map to place yourself</p> : null}
-        {home ? <button type="button" className="bz-map__move" aria-pressed={moving} onClick={() => setMoving((m) => !m)}><IconPin aria-hidden="true" /> {moving ? "Cancel" : "Move me"}</button> : null}
+        {home ? <button type="button" className="bz-map__move" onClick={placeOff} data-testid="place-chip"><IconPin aria-hidden="true" /><span><b>{place === "demo" ? "Demo location" : "Your live location"}</b><small>Turn off</small></span></button> : null}
         {!home ? (
           <div className="bz-arrive" data-testid="locate-card">
             <svg viewBox="0 0 120 84" aria-hidden="true"><g className="bz-radar"><circle cx="60" cy="56" r="14" /><circle cx="60" cy="56" r="26" /><circle cx="60" cy="56" r="38" /></g><path d="M60 64C54 50 42 44 42 30a18 18 0 0 1 36 0c0 14-12 20-18 34z" fill="#ff6b4a" stroke="#fff" strokeWidth="3" /><circle cx="60" cy="30" r="7" fill="#fff" /></svg>
-            <h2>See the shops around you</h2>
-            <p>Shops within {FREE_RADIUS_KM} km are free to see. In this demo you stand in central Cooch Behar.</p>
-            <button type="button" className="lx-btn lx-btn--primary" onClick={() => premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: DEMO_HOME } }))}>Turn on location</button>
+            <PlaceCard state={place} hold={hold} />
           </div>
         ) : null}
       </section>

@@ -112,7 +112,7 @@ describe("premium demo", () => {
       }
     }));
     renderApp("/premium/explore", api(), "mock");
-    await userEvent.click(within(await screen.findByTestId("locate-card")).getByRole("button", { name: "Turn on location" }));
+    await userEvent.click(within(await screen.findByTestId("locate-card")).getByRole("button", { name: /Use the demo location/ }));
     expect(await screen.findByText("Shops you can see")).toBeInTheDocument();
     await userEvent.type(screen.getByTestId("find-input"), "99920");
     const res = await screen.findByTestId("find-results");
