@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { RELEASE_1_DRAWS, toneOf } from "../../app/release";
+import { useT } from "../../i18n";
 import { IconChevronLeft, IconChevronRight } from "../icons";
 import "./train.css";
 
@@ -25,6 +26,7 @@ export function TimeTrain({ month, label, definition, canGoOn, travel, onMonth, 
   onMonth: (by: 1 | -1) => void;
   onDraw: (id: string | undefined) => void;
 }) {
+  const t = useT();
   const season = seasonOf(month);
   return (
     <header className="ride" data-season={season}>
@@ -41,17 +43,17 @@ export function TimeTrain({ month, label, definition, canGoOn, travel, onMonth, 
       <div className="ride__fall" aria-hidden="true">{FALL.map((f) => <i key={f.x} style={{ left: `${f.x}%`, "--d": `${-f.d}s`, "--s": f.s } as CSSProperties} />)}</div>
 
       <div className="ride__head">
-        <h1>Old results</h1>
-        <p>Ride back to any day.</p>
+        <h1>{t("r.oldResults")}</h1>
+        <p>{t("r.ride")}</p>
       </div>
 
       <div className="ride__station">
-        <button type="button" aria-label="Previous month" onClick={() => onMonth(-1)}><IconChevronLeft /></button>
+        <button type="button" aria-label={t("r.prevMonth")} onClick={() => onMonth(-1)}><IconChevronLeft /></button>
         <h2 className="ride__board" key={month} aria-live="polite">{label}</h2>
-        <button type="button" aria-label="Next month" disabled={!canGoOn} onClick={() => onMonth(1)}><IconChevronRight /></button>
+        <button type="button" aria-label={t("r.nextMonth")} disabled={!canGoOn} onClick={() => onMonth(1)}><IconChevronRight /></button>
       </div>
 
-      <div className="train" role="group" aria-label="Draw" key={`t-${month}`} data-travel={travel ?? undefined}>
+      <div className="train" role="group" aria-label={t("r.draw")} key={`t-${month}`} data-travel={travel ?? undefined}>
         {[...RELEASE_1_DRAWS].reverse().map((d) => (
           <button key={d.id} type="button" className="coach" data-tone={toneOf(d.id)} aria-pressed={definition === d.id} onClick={() => onDraw(d.id)}>
             <span className="coach__windows" aria-hidden="true"><i /><i /><i /></span>
@@ -61,7 +63,7 @@ export function TimeTrain({ month, label, definition, canGoOn, travel, onMonth, 
         ))}
         <button type="button" className="engine" aria-pressed={!definition} onClick={() => onDraw(undefined)}>
           <span className="engine__stack" aria-hidden="true"><i /><i /><i /></span>
-          <b>All</b>
+          <b>{t("r.all")}</b>
           <span className="wheels" aria-hidden="true"><i /><i /><i /></span>
         </button>
       </div>

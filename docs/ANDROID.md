@@ -15,7 +15,7 @@ ledgers, payments, ads, alerts and synthetic data. They are left out of the bund
 - `src/android/` is its own entry point and never imports the website's routes.
 - `RESULTS_ONLY` (`src/app/features.ts`) switches off the extra parts of shared components at compile time.
 - `vite.android.config.ts` fails the build if code for them reaches the bundle.
-- Only the translated strings in `src/android/strings.ts` are kept.
+- Only the translated strings allowed by `src/android/strings.ts` are kept.
 
 To add a feature in a later release, add its route and take its folder off the `NOT_IN_RELEASE_1` list.
 
@@ -67,7 +67,7 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 - [ ] Google Play's gambling policy read in full against this app
 - [ ] Legal review
 - [ ] Privacy policy on a public web page, with the same text as `src/android/PrivacyPage.tsx`
-- [ ] Hindi and Bengali checked by a native speaker; result pages are still English (`docs/TRANSLATION.md`)
+- [ ] Hindi and Bengali checked by a native speaker; the privacy page is English only (`docs/TRANSLATION.md`)
 - [ ] Tested on real phones, including an old, low-cost one
 - [ ] Store listing: icon, feature graphic, screenshots, descriptions, Data safety, content rating, target age 18+
 - [ ] Closed test, if the Play Console account requires one

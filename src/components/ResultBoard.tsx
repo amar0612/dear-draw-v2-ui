@@ -11,6 +11,8 @@ import { endingKey, levelsByRank, pastHits, warmthOf, type PastHit } from "../do
 import { ENDING_RE } from "../domain/numberHistory";
 import { displayVerification } from "../domain/drawView";
 import { HitPopup } from "./HitPopup";
+import type { Key } from "../i18n";
+import { useResultText } from "../i18n/format";
 import { formatDrawDate } from "../domain/time";
 import { Flames } from "./Flames";
 import { SheetSearch } from "./SheetSearch";
@@ -24,10 +26,10 @@ interface Open {
 }
 
 /** Tells people which part of their ticket to hold against a prize. */
-function compareWith(entries: string[]): string {
-  if (entries.every((e) => /^\d{4}$/.test(e))) return "Check the last 4 digits of your ticket";
-  if (entries.every((e) => /^\d{5}$/.test(e))) return "Check all 5 digits of your ticket";
-  return "Check the series and all 5 digits";
+function compareWith(entries: string[]): Key {
+  if (entries.every((e) => /^\d{4}$/.test(e))) return "r.check4";
+  if (entries.every((e) => /^\d{5}$/.test(e))) return "r.check5";
+  return "r.checkSeries";
 }
 
 /** A long sorted prize is split by first digit, so a number is quick to find. Nothing is reordered. */
@@ -78,6 +80,8 @@ function WarmthLegend({ scanned, oldest, loading, capped }: { scanned: number; o
  */
 export function ResultBoard({ result }: { result: Result }) {
   const { mode } = useApiRuntime();
+  const { t: say, tier: name } = useResultText();
+  const [beforeDigit = "", afterDigit = ""] = say("r.startsWith").split("{d}");
   const history = useHitIndex(!RESULTS_ONLY);
   const [sp] = useSearchParams();
   const hl = sp.get("hl");
@@ -127,14 +131,14 @@ export function ResultBoard({ result }: { result: Result }) {
             <MockBadge /> Generated for development. Not a real lottery result.
           </p>
         ) : null}
-        {displayVerification(result) === "provisional" ? <p className="board__prov" data-testid="provisional">Provisional. This result may still change.</p> : null}
+        {displayVerification(result) === "provisional" ? <p className="board__prov" data-testid="provisional">{say("r.provisional")}</p> : null}
         <SheetSearch result={result} />
         {RESULTS_ONLY ? null : <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />}
       </div>
-      <nav className="ribbon" ref={tabsRef} aria-label="Jump to a prize">
+      <nav className="ribbon" ref={tabsRef} aria-label={say("r.jump")}>
         {result.tiers.map((t, i) => metals[i] === "echo" ? null : (
-          <button key={t.id} type="button" data-metal={metals[i]} aria-label={`Go to ${t.label}`} aria-current={reading === t.id || undefined} onClick={() => jump(t.id)}>
-            {t.label.split(" ")[0]}
+          <button key={t.id} type="button" data-metal={metals[i]} aria-label={say("r.goTo", { prize: name(t.label) })} aria-current={reading === t.id || undefined} onClick={() => jump(t.id)}>
+            {name(t.label).split(" ")[0]}
           </button>
         ))}
       </nav>
@@ -144,15 +148,15 @@ export function ResultBoard({ result }: { result: Result }) {
           <section key={tier.id} className="pinned prize" data-metal={metals[i]} data-tier={metals[i] === "echo" ? result.tiers[0]?.id : tier.id} aria-labelledby={`tier-${result.draw_id}-${tier.id}`}>
             <h3 id={`tier-${result.draw_id}-${tier.id}`}>
               {metals[i] === "echo" ? null : <Rosette />}
-              <span>{tier.label}</span>
+              <span>{name(tier.label)}</span>
             </h3>
             <p className="prize__count">
-              {tier.entries.length > 1 ? <b>{tier.entries.length} numbers{tier.ordered ? "" : ", low to high"}</b> : null}
-              {compareWith(tier.entries)}
+              {tier.entries.length > 1 ? <b>{say(tier.ordered ? "r.count" : "r.countSorted", { n: tier.entries.length })}</b> : null}
+              {say(compareWith(tier.entries))}
             </p>
             {groupsOf(tier).map((group) => (
             <Fragment key={group.from}>
-            {group.starts ? <p className="prize__starts"><span>Starts with <b>{group.starts}</b></span></p> : null}
+            {group.starts ? <p className="prize__starts"><span>{beforeDigit}<b>{group.starts}</b>{afterDigit}</span></p> : null}
             <ol start={group.from + 1}>
               {group.entries.map((entry, at) => {
                 const idx = group.from + at;
@@ -196,9 +200,9 @@ export function ResultBoard({ result }: { result: Result }) {
         );
       })}
       <p className="board__note">
-        {RESULTS_ONLY ? "Always check a win against the official result before you claim it." : "Tap a warm number to see when it won before."}
+        {RESULTS_ONLY ? say("r.checkOfficial") : "Tap a warm number to see when it won before."}
         <small>
-          Format {result.format.id} v{result.format.version}. Entries are listed in the order published{result.tiers.some((t) => !t.ordered) ? "; in sorted tiers position carries no meaning" : ""}.
+          {say(result.tiers.some((t) => !t.ordered) ? "r.formatSorted" : "r.format", { id: result.format.id, v: result.format.version })}
         </small>
       </p>
       {!RESULTS_ONLY && open ? <HitPopup entry={open.entry} tierLabel={open.tierLabel} current={result} hits={open.hits} onClose={close} /> : null}

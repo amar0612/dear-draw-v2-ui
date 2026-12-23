@@ -5,6 +5,7 @@ import { DrawPage } from "../pages/DrawPage";
 import { HistoryPage } from "../pages/HistoryPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { AndroidShell } from "./AndroidShell";
+import { HomeAction } from "./HomeAction";
 import { AboutPage } from "./AboutPage";
 import { PrivacyPage } from "./PrivacyPage";
 
@@ -13,7 +14,7 @@ export const androidRoutes: RouteObject[] = [
   {
     element: <AndroidShell />,
     children: [
-      { index: true, element: <DashboardPage /> },
+      { index: true, element: <DashboardPage heroAction={<HomeAction />} /> },
       { path: "results/:definitionId", element: <DefinitionPage /> },
       { path: "draws/:drawId", element: <DrawPage /> },
       { path: "history", element: <HistoryPage /> },

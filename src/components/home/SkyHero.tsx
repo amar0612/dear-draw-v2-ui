@@ -1,9 +1,10 @@
-import { memo, type CSSProperties } from "react";
+import { memo, type CSSProperties, type ReactNode } from "react";
 import type { DrawDefinition } from "../../api/types";
 import { RELEASE_1_DRAWS } from "../../app/release";
-import { dayOfWeek, formatDrawDate, todayIn, zonedToUtcIso } from "../../domain/time";
+import { dayOfWeek, todayIn, zonedToUtcIso } from "../../domain/time";
 import { previousScheduled, soonest } from "../../domain/schedule";
 import { useNow } from "../../hooks/useNow";
+import { useResultText } from "../../i18n/format";
 import { Countdown } from "../Countdown";
 import { IconCheck } from "../icons";
 
@@ -13,7 +14,7 @@ const TO = 22;
 
 type Phase = "dawn" | "day" | "dusk" | "night";
 const phaseOf = (h: number): Phase => (h < 5 || h >= 18.5 ? "night" : h < 8 ? "dawn" : h < 16 ? "day" : "dusk");
-const greetingOf = (h: number) => (h < 4 || h >= 17 ? "Good evening" : h < 12 ? "Good morning" : "Good afternoon");
+const greetingOf = (h: number) => (h < 4 || h >= 17 ? "r.evening" : h < 12 ? "r.morning" : "r.afternoon");
 
 function localHours(now: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
@@ -51,6 +52,7 @@ const Hills = memo(function Hills() {
 });
 
 function NextDraw({ definitions, timeZone }: { definitions: DrawDefinition[]; timeZone: string }) {
+  const { t } = useResultText();
   const now = useNow(1000);
   const next = soonest(definitions, now);
   if (!next) return null;
@@ -58,7 +60,7 @@ function NextDraw({ definitions, timeZone }: { definitions: DrawDefinition[]; ti
   return (
     <div className="sky__next" data-testid="next-draw">
       <p>
-        <span>{tomorrow ? "Next draw · tomorrow" : "Next draw"}</span>
+        <span>{t(tomorrow ? "r.nextTomorrow" : "r.next")}</span>
         <b>{next.definition.name}</b>
       </p>
       <Countdown at={next.at} from={previousScheduled(next.definition, new Date(Date.parse(next.at) - 1000))?.at ?? null} now={now} timeZone={next.definition.time_zone} size="sm" />
@@ -71,7 +73,8 @@ function NextDraw({ definitions, timeZone }: { definitions: DrawDefinition[]; ti
  * draws are held. The sun or moon crosses the day's draws, which light up as
  * their time passes. It shows schedule times only, never a result.
  */
-export function SkyHero({ definitions, timeZone }: { definitions: DrawDefinition[]; timeZone: string }) {
+export function SkyHero({ definitions, timeZone, action }: { definitions: DrawDefinition[]; timeZone: string; action?: ReactNode }) {
+  const { t, date } = useResultText();
   const now = useNow(30_000);
   const hours = localHours(now, timeZone);
   const phase = phaseOf(hours);
@@ -88,10 +91,11 @@ export function SkyHero({ definitions, timeZone }: { definitions: DrawDefinition
       </div>
       <div className="sky__clouds" aria-hidden="true"><i /><i /><i /></div>
       <div className="sky__head">
-        <p className="sky__hello">{greetingOf(hours)} · {formatDrawDate(today)}</p>
-        <h1>Dear results</h1>
-        <p className="sky__lede">Nagaland Dear 1&nbsp;PM and 8&nbsp;PM, and Sikkim Dear 6&nbsp;PM.</p>
+        <p className="sky__hello">{t(greetingOf(hours))} · {date(today)}</p>
+        <h1>{t("r.heroTitle")}</h1>
+        <p className="sky__lede">{t("r.heroLede")}</p>
       </div>
+      {action}
       <Hills />
       <div className="sky__arc" aria-hidden="true">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M8 100 Q50 -100 92 100" vectorEffect="non-scaling-stroke" /></svg>

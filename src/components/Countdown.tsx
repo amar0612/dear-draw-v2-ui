@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { formatTime } from "../domain/time";
+import { useResultText } from "../i18n/format";
 import { splitDuration } from "../domain/schedule";
 
 /**
@@ -7,6 +7,7 @@ import { splitDuration } from "../domain/schedule";
  * only to draw the progress ring. Announces the target time, not every tick.
  */
 export function Countdown({ at, from, now, timeZone, size = "lg" }: { at: string; from?: string | null; now: Date; timeZone: string; size?: "lg" | "sm" }) {
+  const { t, time } = useResultText();
   const target = Date.parse(at);
   const remaining = target - now.getTime();
   const { h, m, s } = splitDuration(remaining);
@@ -16,7 +17,7 @@ export function Countdown({ at, from, now, timeZone, size = "lg" }: { at: string
   const r = 52;
   const c = 2 * Math.PI * r;
   return (
-    <div className={`countdown countdown--${size}`} role="timer" aria-label={`Draw at ${formatTime(at, timeZone)}`} data-testid="countdown">
+    <div className={`countdown countdown--${size}`} role="timer" aria-label={t("r.drawAt", { time: time(at, timeZone) })} data-testid="countdown">
       {size === "lg" ? (
         <svg className="countdown__ring" viewBox="0 0 120 120" aria-hidden="true">
           <defs>
@@ -36,11 +37,11 @@ export function Countdown({ at, from, now, timeZone, size = "lg" }: { at: string
         </svg>
       ) : null}
       <span className="countdown__digits" aria-hidden="true">
-        <span className="countdown__unit"><b>{h}</b><small>h</small></span>
+        <span className="countdown__unit"><b>{h}</b><small>{t("r.h")}</small></span>
         <span className="countdown__sep">:</span>
-        <span className="countdown__unit"><b>{m}</b><small>m</small></span>
+        <span className="countdown__unit"><b>{m}</b><small>{t("r.m")}</small></span>
         <span className="countdown__sep">:</span>
-        <span className="countdown__unit"><b key={s} className="tick">{s}</b><small>s</small></span>
+        <span className="countdown__unit"><b key={s} className="tick">{s}</b><small>{t("r.s")}</small></span>
       </span>
     </div>
   );

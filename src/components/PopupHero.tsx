@@ -1,4 +1,5 @@
 import { useRef, type PointerEvent, type ReactNode } from "react";
+import { useT } from "../i18n";
 import { IconClose } from "./icons";
 import { StageArt, type StageTone } from "./stage/StageArt";
 import "./stage/stage.css";
@@ -6,6 +7,7 @@ import "./popups.css";
 
 /** The top of a result pop-up: the draw's own scene. Dragging it down closes the card, as the button does, unless it is `fixed`. */
 export function PopupHero({ tone, slim = false, fixed = false, onClose, children }: { tone: StageTone; slim?: boolean; fixed?: boolean; onClose: () => void; children: ReactNode }) {
+  const t = useT();
   const from = useRef<number | null>(null);
   const card = (e: PointerEvent<HTMLElement>) => e.currentTarget.parentElement;
   function move(e: PointerEvent<HTMLElement>) {
@@ -27,7 +29,7 @@ export function PopupHero({ tone, slim = false, fixed = false, onClose, children
     >
       <StageArt tone={tone} />
       {fixed ? null : <span className="phero__grip" aria-hidden="true" />}
-      <button type="button" className="phero__close" onClick={onClose} aria-label="Close"><IconClose /></button>
+      <button type="button" className="phero__close" onClick={onClose} aria-label={t("r.close")}><IconClose /></button>
       {children}
     </header>
   );

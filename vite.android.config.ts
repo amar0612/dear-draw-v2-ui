@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { ANDROID_STRINGS } from "./src/android/strings";
+import { isAndroidString } from "./src/android/strings";
 
 const address = process.env.VITE_API_BASE_URL?.trim() ?? "";
 const store = process.env.ANDROID_STORE_BUILD === "1";
@@ -30,7 +30,7 @@ function ownStrings(): Plugin {
     enforce: "pre",
     transform(code, id) {
       if (!/\/src\/i18n\/(en|hi|bn)\.ts$/.test(id)) return null;
-      const kept = code.split("\n").filter((line) => { const key = /^\s*"([\w.]+)":/.exec(line)?.[1]; return !key || ANDROID_STRINGS.includes(key); }).join("\n");
+      const kept = code.split("\n").filter((line) => { const key = /^\s*"([\w.]+)":/.exec(line)?.[1]; return !key || isAndroidString(key); }).join("\n");
       return { code: kept, map: null };
     }
   };

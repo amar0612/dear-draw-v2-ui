@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useT } from "../../i18n";
 import { StageArt, type StageTone } from "./StageArt";
 import "./stage.css";
 
@@ -17,6 +18,7 @@ const calm = () => typeof window !== "undefined" && !!window.matchMedia?.("(pref
  * buttons do, so nothing depends on them.
  */
 export function DrawStage({ tone, onSwipe, children }: { tone: StageTone; onSwipe?: (by: 1 | -1) => void; children: ReactNode }) {
+  const t = useT();
   const [sparks, setSparks] = useState<Spark[]>([]);
   const down = useRef<{ x: number; y: number } | null>(null);
   const count = useRef(0);
@@ -57,7 +59,7 @@ export function DrawStage({ tone, onSwipe, children }: { tone: StageTone; onSwip
           </span>
         ))}
       </div>
-      {found ? null : <span className="stage__hint" aria-hidden="true">Tap the sky</span>}
+      {found ? null : <span className="stage__hint" aria-hidden="true">{t("r.tapSky")}</span>}
       {children}
     </header>
   );

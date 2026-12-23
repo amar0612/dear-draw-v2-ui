@@ -1,5 +1,6 @@
 import type { DrawState } from "../api/types";
 import { DRAW_STATE_COPY, type Tone } from "../domain/labels";
+import { useT } from "../i18n";
 import { IconBan, IconCheck, IconHourglass, IconQuestion, IconSearchDoc } from "./icons";
 
 const STATE_ICON: Record<DrawState, typeof IconCheck> = {
@@ -11,12 +12,13 @@ function toneClass(tone: Tone): string {
 }
 
 export function DrawStateBadge({ state }: { state: DrawState }) {
+  const t = useT();
   const copy = DRAW_STATE_COPY[state];
   const Icon = STATE_ICON[state];
   return (
-    <span className={`badge ${toneClass(copy.tone)}`} title={copy.detail} data-state={state}>
+    <span className={`badge ${toneClass(copy.tone)}`} title={t(`r.state.${state}.detail`)} data-state={state}>
       {state === "pending" ? <span className="pulse" aria-hidden="true" /> : <Icon />}
-      {copy.label}
+      {t(`r.state.${state}`)}
     </span>
   );
 }

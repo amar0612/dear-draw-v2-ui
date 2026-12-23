@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "../api/context";
-import { resetLang } from "../i18n";
+import { resetLang, setLang } from "../i18n";
+import { en } from "../i18n/en";
 import { drawOf, makeResult, stubApi } from "../test/fixtures";
 import { nativeFetch } from "./nativeFetch";
-import { ANDROID_STRINGS } from "./strings";
+import { isAndroidString } from "./strings";
 import { androidRoutes } from "./routes";
 import { createAndroidRuntime } from "./runtime";
 
@@ -44,6 +45,8 @@ describe("results-only Android app", () => {
     const nav = screen.getAllByRole("navigation", { name: "Main" }).at(-1);
     expect(within(nav as HTMLElement).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "1 PM", "6 PM", "8 PM", "History"]);
     await screen.findByTestId("ticker");
+    expect(document.querySelector(".topbar")).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Settings" }).map((a) => a.getAttribute("href"))).toEqual(["/about", "/about"]);
     expect(screen.queryByTestId("scratch")).toBeNull();
     for (const a of document.querySelectorAll("a[href]")) expect(a.getAttribute("href")).toMatch(/^(#main|\/(|about|history|results\/.*|draws\/.*))$/);
   });
@@ -85,10 +88,27 @@ describe("results-only Android app", () => {
 });
 
 describe("strings", () => {
-  it("lists every translated string the app's screens use", () => {
-    const shared = import.meta.glob(["./*.tsx", "../components/**/*.tsx", "../pages/{Dashboard,Definition,Draw,History,NotFound}Page.tsx", "!./*.test.tsx", "!../components/layout/{AppShell,TopMenu,SellerMenu,MockBanner}.tsx", "!../components/{AlertsControl,LanguageSwitch}.tsx"], { query: "?raw", import: "default", eager: true });
-    const used = Object.values(shared).flatMap((src) => [...String(src).matchAll(/\bt\("([a-z]+\.\w+)"|place\("[^"]*", "([a-z]+\.\w+)"/g)].map((m) => m[1] ?? m[2]));
-    expect([...new Set(used)].sort()).toEqual([...ANDROID_STRINGS].sort());
+  const shared = import.meta.glob(["./*.tsx", "../i18n/format.ts", "../components/**/*.tsx", "../pages/{Dashboard,Definition,Draw,History,NotFound}Page.tsx", "!./*.test.tsx", "!../components/layout/{AppShell,TopMenu,SellerMenu,MockBanner}.tsx", "!../components/{AlertsControl,LanguageSwitch}.tsx"], { query: "?raw", import: "default", eager: true });
+
+  it("keeps every translated string the app's screens use", () => {
+    const used = Object.values(shared).flatMap((src) => [...String(src).matchAll(/"((?:r|an|lang|nav|set|shell|menu)\.[\w.]+)"/g)].map((m) => m[1] ?? ""));
+    expect(used.length).toBeGreaterThan(100);
+    for (const key of used) { expect(en, key).toHaveProperty([key]); expect(isAndroidString(key), key).toBe(true); }
+    expect(isAndroidString("nav.sellerDesk")).toBe(false);
+  });
+
+  it.each([["hi", "ताज़ा परिणाम", "पहला इनाम", /अस्थायी/], ["bn", "সর্বশেষ ফলাফল", "প্রথম পুরস্কার", /অস্থায়ী/]] as const)("shows results in %s, with draw names and numbers as printed", async (lang, latest, first, provisional) => {
+    setLang(lang);
+    open("/");
+    expect(await screen.findByRole("heading", { name: latest })).toBeInTheDocument();
+    cleanup();
+    open(`/draws/${result.draw_id}`);
+    const board = await screen.findByTestId("result-board");
+    expect(within(board).getByRole("heading", { name: first })).toBeInTheDocument();
+    expect(within(board).getByTestId("provisional")).toHaveTextContent(provisional);
+    expect(within(board).getAllByText("67Z 98148").length).toBeGreaterThan(0);
+    expect(document.body).toHaveTextContent("Nagaland Dear 1 PM");
+    expect(document.body.textContent).not.toMatch(/[०-९০-৯]|prize|Full result/);
   });
 });
 

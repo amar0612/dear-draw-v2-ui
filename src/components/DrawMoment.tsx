@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
@@ -8,7 +8,7 @@ import { toneOf } from "../app/release";
 import { RESULTS_ONLY } from "../app/features";
 import { numberPath } from "../domain/numberHistory";
 import { tierMetals, type Metal } from "../domain/tierStyle";
-import { formatDrawDate } from "../domain/time";
+import { useResultText } from "../i18n/format";
 import { haptic } from "../premium/haptics";
 import { IconClose, IconCrown, IconMute, IconRefresh, IconSound } from "./icons";
 import { Scene } from "./show/Scene";
@@ -23,12 +23,6 @@ const GAP = 0.13;
 const LEAVE_MS = 1100;
 /** Time to take in the place before the first numbers arrive. */
 const ARRIVE_MS = 1700;
-/** Each draw happens somewhere of its own. */
-const PLACE = {
-  sun: { name: "Kite day", where: "above a Nagaland village", opening: "Raising the winning number" },
-  dusk: { name: "Ropeway ride", where: "through the Sikkim peaks", opening: "Bringing in the winning number" },
-  night: { name: "Lantern night", where: "out on the lake", opening: "Lighting the winning number" }
-} as const;
 
 /** One screen of the show: part of a tier, or the headline. */
 interface Beat { tier: Tier; metal: Metal; entries: string[]; from: number; ms: number }
@@ -66,6 +60,7 @@ function Flock({ beat, leaving = false, wait = 0 }: { beat: Beat; leaving?: bool
  */
 export function DrawMoment({ result, onClose }: { result: Result; onClose: () => void }) {
   const { mode } = useApiRuntime();
+  const { t: say, tier: name, date } = useResultText();
   const beats = useMemo<Beat[]>(() => {
     const metals = tierMetals(result);
     return result.tiers
@@ -132,10 +127,10 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
 
   useDialogFocus(dialogRef, onClose);
 
-  const faster = useCallback(() => {
+  const faster = () => {
     if (!final) { setGone(beat ?? null); setAt((a) => a + 1); }
     else setOpened(longest);
-  }, [final, longest, beat]);
+  };
 
   if (!beat) return null;
   const total = beat.entries.length;
@@ -144,19 +139,19 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
   return createPortal(
     <div className={`show${done ? " is-done" : ""}`} data-tone={tone} data-metal={beat.metal} role="dialog" aria-modal="true" aria-labelledby="moment-title" ref={dialogRef} tabIndex={-1} data-testid="draw-moment">
       <Scene tone={tone} fill={at / Math.max(1, finale)} finale={done} still={calm()} />
-      {at === 0 && !final ? <p className="show__place" aria-hidden="true"><b>{PLACE[tone].name}</b>{PLACE[tone].where}</p> : null}
+      {at === 0 && !final ? <p className="show__place" aria-hidden="true"><b>{say(`r.${tone}.name`)}</b>{say(`r.${tone}.where`)}</p> : null}
 
       <div className="show__top">
-        <button type="button" className="show__round" aria-pressed={sound} aria-label="Sound" onClick={() => { setSoundOn(!sound); setSound(!sound); }}>
+        <button type="button" className="show__round" aria-pressed={sound} aria-label={say("r.sound")} onClick={() => { setSoundOn(!sound); setSound(!sound); }}>
           {sound ? <IconSound /> : <IconMute />}
         </button>
-        <p><b>{result.draw_name}</b>{formatDrawDate(result.draw_date)}</p>
-        <button type="button" className="show__round" onClick={onClose} aria-label="Close"><IconClose /></button>
+        <p><b>{result.draw_name}</b>{date(result.draw_date)}</p>
+        <button type="button" className="show__round" onClick={onClose} aria-label={say("r.close")}><IconClose /></button>
       </div>
-      <ol className="show__pips" aria-label="Prize tiers">
+      <ol className="show__pips" aria-label={say("r.tiers")}>
         {stops.map((t) => (
           <li key={t.id} className={t === beat.tier ? "is-active" : stops.indexOf(t) < stops.indexOf(beat.tier) ? "is-past" : ""} aria-current={t === beat.tier ? "step" : undefined}>
-            <span className="visually-hidden">{t.label}</span>
+            <span className="visually-hidden">{name(t.label)}</span>
           </li>
         ))}
       </ol>
@@ -164,8 +159,8 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
       <div className="show__main" onClick={done ? undefined : faster}>
         <div className="show__title" key={beat.tier.id}>
           {final ? <IconCrown aria-hidden="true" /> : null}
-          <h2 id="moment-title">{beat.tier.label}</h2>
-          <p>{final ? (done ? "The winning number" : PLACE[tone].opening) : total < beat.tier.entries.length ? `${beat.from + 1}–${beat.from + total} of ${beat.tier.entries.length}` : `${total} ${total === 1 ? "number" : "numbers"}`}</p>
+          <h2 id="moment-title">{name(beat.tier.label)}</h2>
+          <p>{final ? (done ? say("r.winning") : say(`r.${tone}.opening`)) : total < beat.tier.entries.length ? say("r.range", { a: beat.from + 1, b: beat.from + total, n: beat.tier.entries.length }) : say(total === 1 ? "r.countOne" : "r.count", { n: total })}</p>
         </div>
 
         <div className="show__sky">
@@ -185,7 +180,7 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
                   </span>
                 </Link>
               ))}
-              {done ? echoes.map((t) => <p key={t.id} className="show__echo"><span>{t.label}</span> <b>{t.entries.join(", ")}</b></p>) : null}
+              {done ? echoes.map((t) => <p key={t.id} className="show__echo"><span>{name(t.label)}</span> <b>{t.entries.join(", ")}</b></p>) : null}
             </div>
           ) : <Flock key={`${beat.tier.id}-${beat.from}`} beat={beat} wait={at === 0 ? ARRIVE_MS / 1000 : 0} />}
         </div>
@@ -194,14 +189,14 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
       <div className="show__actions">
         {done ? (
           <>
-            <Link className="btn btn--primary" to={`/draws/${encodeURIComponent(result.draw_id)}`} onClick={onClose}>View full result</Link>
-            {calm() ? null : <button type="button" className="btn" onClick={() => { setGone(null); setOpened(0); setAt(0); }}><IconRefresh aria-hidden="true" /> Watch again</button>}
+            <Link className="btn btn--primary" to={`/draws/${encodeURIComponent(result.draw_id)}`} onClick={onClose}>{say("r.viewFull")}</Link>
+            {calm() ? null : <button type="button" className="btn" onClick={() => { setGone(null); setOpened(0); setAt(0); }}><IconRefresh aria-hidden="true" /> {say("r.again")}</button>}
           </>
         ) : (
-          <button type="button" className="btn" onClick={() => { setGone(final ? null : beat); setAt(finale); if (final) setOpened(longest); }}>{final ? "Show it now" : "Skip to 1st prize"}</button>
+          <button type="button" className="btn" onClick={() => { setGone(final ? null : beat); setAt(finale); if (final) setOpened(longest); }}>{final ? say("r.showNow") : say("r.skip")}</button>
         )}
       </div>
-      <p className="show__note">{mode === "mock" ? "Synthetic demo data. Not a real lottery result." : done ? "" : "Tap anywhere to go faster"}</p>
+      <p className="show__note">{mode === "mock" ? "Synthetic demo data. Not a real lottery result." : done ? "" : say("r.faster")}</p>
     </div>,
     document.body
   );

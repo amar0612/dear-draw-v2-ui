@@ -4,6 +4,7 @@ import { useResultsHistory } from "../api/queries";
 import type { Result } from "../api/types";
 import { toneOf } from "../app/release";
 import { RESULTS_ONLY } from "../app/features";
+import { useResultText } from "../i18n/format";
 import { NumberTiles } from "../components/home/NumberTiles";
 import { TimeTrain } from "../components/stage/TimeTrain";
 import { EmptyBlock, ErrorBlock } from "../components/StatusBlocks";
@@ -11,11 +12,12 @@ import { IconChevronRight, IconSearch, IconSparkle } from "../components/icons";
 import { headlineTier } from "../domain/drawView";
 import { DEFINITION_ID_RE } from "../domain/drawId";
 import { ENTRY_RE, normaliseEntry, numberPath } from "../domain/numberHistory";
-import { addDays, dayOfWeek, formatDrawDate, isCalendarDate, todayIn } from "../domain/time";
+import { addDays, dayOfWeek, isCalendarDate, todayIn } from "../domain/time";
 
 const TZ = "Asia/Kolkata";
 const MONTH_RE = /^[0-9]{4}-(0[1-9]|1[0-2])$/;
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** Monday first. */
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 
 function monthOf(date: string): string {
   return date.slice(0, 7);
@@ -32,12 +34,10 @@ function shiftMonth(month: string, by: number): string {
   const i = y * 12 + (m - 1) + by;
   return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
 }
-function monthLabel(month: string): string {
-  return new Date(`${firstOf(month)}T12:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
-}
 
 /** Archive: a month calendar of published results, a date jump and a number check. */
 export function HistoryPage() {
+  const { t, date: say, month: monthLabel, weekday } = useResultText();
   const [sp, setSp] = useSearchParams();
   const navigate = useNavigate();
   const today = todayIn(TZ);
@@ -102,11 +102,11 @@ export function HistoryPage() {
         onDraw={(id) => go({ definition: id, month, day })}
       />
 
-      <section className="card card--flat calendar" aria-label="Calendar" aria-busy={q.isFetching}>
+      <section className="card card--flat calendar" aria-label={t("r.calendar")} aria-busy={q.isFetching}>
         <div className="calendar__grid" role="grid" aria-label={monthLabel(month)}>
           {WEEKDAYS.map((w) => (
             <span key={w} className="calendar__wd" role="columnheader">
-              {w}
+              {weekday(w)}
             </span>
           ))}
           {days.map((d, i) =>
@@ -119,7 +119,7 @@ export function HistoryPage() {
                 className="calendar__day"
                 aria-pressed={d === selected}
                 aria-current={d === today ? "date" : undefined}
-                aria-label={`${formatDrawDate(d)}, ${(byDate.get(d) ?? []).length} results`}
+                aria-label={t("r.dayCount", { date: say(d), n: (byDate.get(d) ?? []).length })}
                 disabled={d > today}
                 data-testid="calendar-day"
                 onClick={() => go({ definition, month, day: d })}
@@ -147,10 +147,10 @@ export function HistoryPage() {
         ) : selected ? (
           <>
             <h2 className="section__title" id="day-results">
-              {formatDrawDate(selected)}
+              {say(selected)}
             </h2>
             {q.isPending ? (
-              <p className="card__meta">Loading…</p>
+              <p className="card__meta">{t("r.loading")}</p>
             ) : dayRows.length ? (
               <ul className="archive__day" key={selected}>
                 {dayRows.map((r, i) => (
@@ -160,14 +160,14 @@ export function HistoryPage() {
                 ))}
               </ul>
             ) : (
-              <EmptyBlock title="No published results on this day">
-                The draw may not have taken place, or its result is still pending or under review.
+              <EmptyBlock title={t("r.noneDay")}>
+                {t("r.noneDayText")}
               </EmptyBlock>
             )}
           </>
         ) : (
           <p className="card__meta" id="day-results">
-            Tap a day to see its results.
+            {t("r.tapDay")}
           </p>
         )}
       </section>
@@ -180,12 +180,13 @@ export function HistoryPage() {
 
 /** One draw of the chosen day, as a ticket that opens its full sheet. */
 function DayPass({ result, index }: { result: Result; index: number }) {
+  const { tier } = useResultText();
   const head = headlineTier(result);
   return (
     <Link to={`/draws/${encodeURIComponent(result.draw_id)}`} className="pass" data-tone={toneOf(result.definition_id)} data-testid="result-row" style={{ "--i": index } as CSSProperties}>
       <span className="pass__top">
         <span>
-          {result.draw_name} <small>{head?.label}{result.provenance.version > 1 ? ` · v${result.provenance.version}` : ""}</small>
+          {result.draw_name} <small>{head ? tier(head.label) : null}{result.provenance.version > 1 ? ` · v${result.provenance.version}` : ""}</small>
         </span>
         <IconChevronRight aria-hidden="true" />
       </span>
@@ -195,12 +196,13 @@ function DayPass({ result, index }: { result: Result; index: number }) {
 }
 
 function GoToDate({ today, value, onGo }: { today: string; value: string; onGo: (date: string) => void }) {
+  const { t } = useResultText();
   const [date, setDate] = useState(value);
   const valid = isCalendarDate(date) && date <= today;
   return (
     <form
       className="card card--flat filters"
-      aria-label="Go to a date"
+      aria-label={t("r.goDate")}
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         if (valid) onGo(date);
@@ -208,11 +210,11 @@ function GoToDate({ today, value, onGo }: { today: string; value: string; onGo: 
     >
       <div className="filters__fields">
         <label className="field field--full">
-          <span className="field__label">Go to a date</span>
+          <span className="field__label">{t("r.goDate")}</span>
           <input className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} required />
         </label>
         <button type="submit" className="btn field--full" disabled={!valid}>
-          Show results
+          {t("r.showResults")}
         </button>
       </div>
     </form>

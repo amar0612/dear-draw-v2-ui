@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { isApiError } from "../api/errors";
+import { useT } from "../i18n";
 import { IconAlert, IconCloudOff, IconLayers, IconRefresh } from "./icons";
 
 export function Skeleton({ width = "100%", height = 16, style }: { width?: number | string; height?: number | string; style?: CSSProperties }) {
@@ -34,24 +35,25 @@ export function EmptyBlock({ title, children, action }: { title: string; childre
 
 /** Neutral copy only: API error messages are for logs, not for people. */
 export function ErrorBlock({ error, onRetry, notFoundTitle, notFoundText }: { error: unknown; onRetry?: () => void; notFoundTitle?: string; notFoundText?: string }) {
+  const t = useT();
   const kind = isApiError(error) ? error.kind : "internal";
   let variant: "error" | "unavailable" = "error";
-  let title = "Something went wrong";
-  let text = "We couldn't load this information. Please try again.";
+  let title = t("r.err");
+  let text = t("r.errText");
   if (kind === "unavailable") {
     variant = "unavailable";
-    title = "Results service unavailable";
-    text = "The results service can't be reached right now. No results are shown until it responds.";
+    title = t("r.errDown");
+    text = t("r.errDownText");
   } else if (kind === "not_configured") {
     variant = "unavailable";
-    title = "Results service not configured";
-    text = "This build has no approved results service. No results can be shown.";
+    title = t("r.errSetup");
+    text = t("r.errSetupText");
   } else if (kind === "not_found") {
-    title = notFoundTitle ?? "Not found";
-    text = notFoundText ?? "There is nothing here for that request.";
+    title = notFoundTitle ?? t("r.errNone");
+    text = notFoundText ?? t("r.errNoneText");
   } else if (kind === "invalid_parameter") {
-    title = "Check your filters";
-    text = "That request isn't valid. Adjust the filters and try again.";
+    title = t("r.errBad");
+    text = t("r.errBadText");
   }
   const Icon = variant === "unavailable" ? IconCloudOff : IconAlert;
   return (
@@ -61,7 +63,7 @@ export function ErrorBlock({ error, onRetry, notFoundTitle, notFoundText }: { er
       <p className="status-block__text">{text}</p>
       {onRetry && kind !== "not_found" && kind !== "invalid_parameter" && kind !== "not_configured" ? (
         <button type="button" className="btn" onClick={onRetry}>
-          <IconRefresh /> Try again
+          <IconRefresh /> {t("r.retry")}
         </button>
       ) : null}
     </div>

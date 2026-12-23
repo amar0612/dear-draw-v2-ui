@@ -60,16 +60,16 @@ export function zonedToUtcIso(date: string, hhmm: string, timeZone: string): str
 const LOCALE = "en-IN";
 
 /** "Thu, 26 Nov 2026" for a draw_date, without any time-zone shift. */
-export function formatDrawDate(date: string, style: "long" | "short" = "long"): string {
+export function formatDrawDate(date: string, style: "long" | "short" = "long", locale = LOCALE): string {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
   const opts: Intl.DateTimeFormatOptions =
     style === "long" ? { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" };
-  return new Intl.DateTimeFormat(LOCALE, opts).format(new Date(Date.UTC(y, m - 1, d)));
+  return new Intl.DateTimeFormat(locale, opts).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 /** "1:00 pm IST" for a UTC instant shown in the draw's time zone. */
-export function formatTime(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
+export function formatTime(iso: string, timeZone: string, locale = LOCALE): string {
+  return new Intl.DateTimeFormat(locale, { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
 }
 
 /** "26 Nov 2026, 1:30 pm IST" for a UTC instant shown in the draw's time zone. */
@@ -80,7 +80,7 @@ export function formatDateTime(iso: string, timeZone: string): string {
 }
 
 /** "1:00 pm" for a schedule's local "HH:MM". */
-export function formatLocalTime(hhmm: string): string {
+export function formatLocalTime(hhmm: string, locale = LOCALE): string {
   const [h, m] = hhmm.split(":").map(Number) as [number, number];
-  return new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(Date.UTC(2000, 0, 1, h, m)));
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(new Date(Date.UTC(2000, 0, 1, h, m)));
 }

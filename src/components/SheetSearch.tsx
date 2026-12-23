@@ -6,7 +6,7 @@ import type { Result } from "../api/types";
 import { endingPath } from "../domain/numberHistory";
 import { NEAR_RANGE, searchSheet, type SheetSearch as Found } from "../domain/sheetSearch";
 import { endingKey } from "../domain/warmth";
-import { formatDrawDate } from "../domain/time";
+import { useResultText } from "../i18n/format";
 import { IconBookmark, IconChevronRight, IconCrown, IconSearch } from "./icons";
 import { toneOf } from "../app/release";
 import { RESULTS_ONLY } from "../app/features";
@@ -15,12 +15,13 @@ import { normaliseSaved } from "../domain/saved";
 
 /** Search button for a published result sheet, and the pop-up it opens. */
 export function SheetSearch({ result }: { result: Result }) {
+  const { t } = useResultText();
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="btn sheet-search__open" onClick={() => setOpen(true)} aria-haspopup="dialog" data-testid="sheet-search-open">
         <IconSearch aria-hidden="true" />
-        <span>Search this result</span>
+        <span>{t("r.search")}</span>
       </button>
       {open ? <SheetSearchDialog result={result} onClose={() => setOpen(false)} /> : null}
     </>
@@ -28,6 +29,7 @@ export function SheetSearch({ result }: { result: Result }) {
 }
 
 function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () => void }) {
+  const { t, tier, date } = useResultText();
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
@@ -42,7 +44,7 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
     const r = searchSheet(result, value);
     if (!r) {
       setFound(null);
-      setError("Type 4 to 6 digits, with or without the series, e.g. 8148 or 67Z 98148.");
+      setError(t("r.searchError"));
       return;
     }
     setError(null);
@@ -57,19 +59,20 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
     onClose();
   }
 
+  const [before = "", after = ""] = t("r.notOn").split("{number}");
   const ending = found ? found.number.slice(-4) : null;
 
   return createPortal(
     <div className="popup-scrim" onClick={onClose}>
       <div className="popup card-up sheet-search" role="dialog" aria-modal="true" aria-labelledby="sheet-search-title" ref={ref} onClick={(e) => e.stopPropagation()} data-testid="sheet-search">
         <PopupHero tone={toneOf(result.definition_id) ?? "night"} slim fixed onClose={onClose}>
-          <h2 id="sheet-search-title">Search this result</h2>
-          <p>{result.draw_name} · {formatDrawDate(result.draw_date, "short")}</p>
+          <h2 id="sheet-search-title">{t("r.search")}</h2>
+          <p>{result.draw_name} · {date(result.draw_date, "short")}</p>
         </PopupHero>
 
         <div className="card-up__body sheet-search__body">
         <form className="search search--compact" role="search" onSubmit={onSubmit} noValidate>
-          <label className="visually-hidden" htmlFor="sheet-search-input">Number to find on this result</label>
+          <label className="visually-hidden" htmlFor="sheet-search-input">{t("r.searchFor")}</label>
           <div className="search__box">
             <IconSearch className="search__icon" />
             <input
@@ -79,13 +82,13 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
               autoComplete="off"
               spellCheck={false}
               maxLength={12}
-              placeholder="e.g. 8148 or 67Z 98148"
+              placeholder={t("r.searchEg")}
               value={value}
               aria-invalid={!!error}
               aria-describedby={error ? "sheet-search-error" : undefined}
               onChange={(e) => setValue(e.target.value)}
             />
-            <button type="submit" className="btn btn--primary search__go">Search</button>
+            <button type="submit" className="btn btn--primary search__go">{t("r.searchGo")}</button>
           </div>
           {error ? <p className="field__error" id="sheet-search-error" role="alert">{error}</p> : null}
         </form>
@@ -97,13 +100,13 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
                 <button type="button" key={`${h.entry}-${h.tierIndex}`} className={`hit-badge${h.tierIndex === 0 ? " hit-badge--crown" : ""}`} style={{ "--i": i } as CSSProperties} onClick={() => show(h.entry)}>
                   <span className="hit-badge__seal">
                     {h.tierIndex === 0 ? <IconCrown aria-hidden="true" /> : null}
-                    Hit
+                    {t("r.hit")}
                   </span>
                   <span className="hit-badge__body">
-                    <span className="hit-badge__tier">{h.tierLabel}</span>
+                    <span className="hit-badge__tier">{tier(h.tierLabel)}</span>
                     <span className="hit-badge__entry">{h.entry}</span>
                     <span className="hit-badge__note">
-                      {h.series === null && h.tierIndex === 0 && !found.series ? "Number matches; add the series to compare it." : "Matches the digits on this result."}
+                      {h.series === null && h.tierIndex === 0 && !found.series ? t("r.hitAddSeries") : t("r.hitMatch")}
                     </span>
                   </span>
                   <IconChevronRight className="popup__go" aria-hidden="true" />
@@ -113,12 +116,12 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
           ) : null}
           {found && found.related.length > 0 ? (
             <p className="sheet-search__related" data-testid="sheet-search-related">
-              Shares your digits, not a hit:{" "}
+              {t("r.related")}{" "}
               {found.related.map((h, i) => (
                 <span key={`${h.entry}-${h.tierIndex}`}>
                   {i ? ", " : ""}
-                  {h.tierLabel} {h.entry}
-                  {h.series === "differs" ? " (different series)" : ""}
+                  {tier(h.tierLabel)} {h.entry}
+                  {h.series === "differs" ? ` ${t("r.otherSeries")}` : ""}
                 </span>
               ))}
             </p>
@@ -126,7 +129,7 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
           {found && found.hits.length === 0 ? (
             <div className="sheet-search__miss" data-testid="sheet-search-miss">
               <p className="sheet-search__none">
-                <strong>{found.series ? `${found.series} ${found.number}` : found.number}</strong> is not on this result.
+                {before}<strong>{found.series ? `${found.series} ${found.number}` : found.number}</strong>{after}
               </p>
               {RESULTS_ONLY ? null : found.near.length > 0 ? (
                 <>
@@ -162,7 +165,7 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
 
         </div>
         <div className="card-up__foot">
-          <p>Compares the digits printed on this result; prize rules are not applied. Always confirm with the official result.</p>
+          <p>{t("r.searchNote")}</p>
           {!RESULTS_ONLY && ending ? (
             <Link className="section__link" to={`${endingPath(ending)}&from=${encodeURIComponent(result.draw_id)}`} onClick={onClose}>
               Past hits of {ending} <IconChevronRight style={{ width: 14, height: 14, verticalAlign: "-2px" }} />

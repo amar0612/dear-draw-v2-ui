@@ -2,10 +2,9 @@ import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { RELEASE_1_DRAWS } from "../app/release";
 import { HealthIndicator } from "../components/layout/HealthIndicator";
-import { GearArt } from "../components/layout/topArt";
 import { BrandMark, IconGear, IconHistory, IconHome, IconMoon, IconSun, IconSunset } from "../components/icons";
 import { useT, type Key } from "../i18n";
-import "../components/layout/top-menu.css";
+import "./android.css";
 
 const DRAW_ICON = { sun: IconSun, dusk: IconSunset, moon: IconMoon };
 
@@ -22,7 +21,7 @@ function Brand() {
   );
 }
 
-/** Frame of the results-only app: five places at the bottom, settings at the top. */
+/** Frame of the results-only app: five places at the bottom and no bar at the top. Settings opens from the sky card on Home (HomeAction). */
 export function AndroidShell() {
   const t = useT();
   const { pathname } = useLocation();
@@ -43,7 +42,7 @@ export function AndroidShell() {
   ];
 
   return (
-    <div className="shell">
+    <div className="shell shell--bare">
       <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
       <a className="skip-link" href="#main">{t("shell.skip")}</a>
       <aside className="sidebar" aria-label="Primary">
@@ -54,12 +53,7 @@ export function AndroidShell() {
         </nav>
         <div className="sidebar__foot"><HealthIndicator /></div>
       </aside>
-      <header className="topbar">
-        <Brand />
-        <div className="topbar__end">
-          <NavLink to="/about" className="top-link"><GearArt /><span>{t("set.title")}</span></NavLink>
-        </div>
-      </header>
+      <div className="status-strip" aria-hidden="true" />
       <main className="main" id="main" ref={mainRef} tabIndex={-1} style={{ outline: "none" }}>
         <div className="main__inner"><Outlet /></div>
       </main>

@@ -1,17 +1,19 @@
 import { useApiRuntime } from "../../api/context";
+import { useT } from "../../i18n";
 import { useHealth } from "../../api/queries";
 
 export function HealthIndicator() {
   const { mode } = useApiRuntime();
+  const t = useT();
   const q = useHealth();
   let cls = "health";
-  let label = "Checking service…";
+  let label = t("r.svcCheck");
   if (q.data?.status === "ok") {
     cls += mode === "mock" ? " health--mock" : " health--ok";
-    label = mode === "mock" ? "Mock API online" : "Results service online";
+    label = mode === "mock" ? "Mock API online" : t("r.svcOk");
   } else if (q.data?.status === "unavailable" || q.isError) {
     cls += " health--down";
-    label = "Results service unavailable";
+    label = t("r.errDown");
   }
   return (
     <span className={cls} role="status" aria-live="polite" data-testid="health">
