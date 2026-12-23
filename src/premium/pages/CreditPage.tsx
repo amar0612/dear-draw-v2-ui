@@ -7,6 +7,8 @@ import { creditItems, REMIND_DAYS, remindLater, type CreditItem } from "../../se
 import { Guard } from "../../seller/desks/Guard";
 import { NameIt } from "../../seller/desks/forms";
 import { useGuard } from "../../seller/desks/view";
+import { TodayStream } from "../../seller/MoneyStream";
+import { creditTotals } from "../../seller/stream";
 import { useBook } from "../../seller/useBook";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
@@ -18,7 +20,6 @@ import "../../seller/bank.css";
 
 type Side = "customer" | "supplier";
 const PAGE = 20;
-const sum = (xs: CreditItem[], f: (x: CreditItem) => number) => round2(xs.reduce((s, x) => s + f(x), 0));
 const days = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 86400_000));
 
 function Card({ x, now }: { x: CreditItem; now: number }) {
@@ -31,7 +32,7 @@ function Card({ x, now }: { x: CreditItem; now: number }) {
   const age = days(x.date, today);
   // What can still be paid on this one. Its due may be lower, when an older payment covers part of it.
   const open = round2(x.amount - x.paid);
-  const put = (amount: number) => guard(x.kind === "refund" ? { kind: "refund", bundle: x.id, yes: amount > 0 } : { kind: "pay", amount, ...(x.credit ? { credit: x.id } : { bundle: x.id }) }, () => { setTyping(false); setMore(""); });
+  const put = (amount: number) => guard(x.back !== undefined ? { kind: "pay", bundle: x.bundle?.id ?? "", amount: x.back } : x.kind === "refund" ? { kind: "refund", bundle: x.id, yes: amount > 0 } : { kind: "pay", amount, ...(x.credit ? { credit: x.id } : { bundle: x.id }) }, () => { setTyping(false); setMore(""); });
   const add = () => {
     const n = Number(more.replace(/[,₹\s]/g, ""));
     if (!more.trim() || !Number.isFinite(n) || n <= 0 || round2(n) > open) return setMsg(`Type an amount up to ${formatRupees(open)}.`);
@@ -72,13 +73,13 @@ function Card({ x, now }: { x: CreditItem; now: number }) {
 /** Everything sold or bought on credit, until it is settled. The tab's icon blinks when one has waited a week. */
 export function CreditPage() {
   const now = useNow(60_000).getTime();
-  const { ledger } = useBook(now);
+  const { ledger, rows, sold } = useBook(now);
   const [side, setSide] = useState<Side>("customer");
   const [settled, setSettled] = useState(false);
   const [more, setMore] = useState(1);
   const all = creditItems(ledger, now);
   const of = (s: Side) => all.filter((x) => (s === "customer") === (x.kind === "customer"));
-  const due = (k: CreditItem["kind"]) => sum(all.filter((x) => x.kind === k), (x) => x.due);
+  const due = creditTotals(ledger, now);
   const mine = of(side);
   const open = mine.filter((x) => x.due > 0).sort((a, b) => Number(b.late) - Number(a.late) || a.date.localeCompare(b.date));
   const list = settled ? mine.filter((x) => !x.due).reverse() : open;
@@ -92,12 +93,12 @@ export function CreditPage() {
         <section className="khata__top" aria-labelledby="khata-title">
           <h1 id="khata-title">Credit book</h1>
           <div className="khata__scale" role="group" aria-label="Whose credit">
-            <button type="button" aria-pressed={side === "customer"} onClick={() => pick("customer")}><span>Customers owe you</span><b data-testid="credit-in">{formatRupees(due("customer"))}</b></button>
-            <button type="button" aria-pressed={side === "supplier"} onClick={() => pick("supplier")}><span>You owe agencies</span><b data-testid="credit-out">{formatRupees(due("supplier"))}</b></button>
+            <button type="button" aria-pressed={side === "customer"} onClick={() => pick("customer")}><span>Customers owe you</span><b data-testid="credit-in">{formatRupees(due.customers)}</b></button>
+            <button type="button" aria-pressed={side === "supplier"} onClick={() => pick("supplier")}><span>You owe agencies</span><b data-testid="credit-out">{formatRupees(due.agencies)}</b></button>
           </div>
           <p role="status" data-late={late || undefined}>{late ? `${late} ${late === 1 ? "has" : "have"} waited a week or more. The Credit icon blinks until you settle or put off each one.` : "Nothing has waited a week."}</p>
         </section>
-        {side === "supplier" && due("refund") > 0 ? <p className="khata__back">Agencies owe you <strong>{formatRupees(due("refund"))}</strong> in refunds for returned tickets.</p> : null}
+        {side === "supplier" && due.refunds > 0 ? <p className="khata__back">Agencies owe you <strong>{formatRupees(due.refunds)}</strong> in refunds for returned tickets.</p> : null}
         <div className="khata__tabs" role="group" aria-label="Settled or not">
           <button type="button" aria-pressed={!settled} onClick={() => { setSettled(false); setMore(1); }}>To settle {open.length}</button>
           <button type="button" aria-pressed={settled} onClick={() => { setSettled(true); setMore(1); }}>Settled {mine.length - open.length}</button>
@@ -106,6 +107,7 @@ export function CreditPage() {
           <p className="khata__none">{settled ? "Credits that are fully paid are kept here." : side === "customer" ? "No customer owes you. A sale marked on credit shows here by itself." : "You owe no agency. Tickets bought on credit show here by themselves."}</p>
         )}
         {list.length > more * PAGE ? <button type="button" className="btn khata__more" onClick={() => setMore(more + 1)}>Show {Math.min(PAGE, list.length - more * PAGE)} more</button> : null}
+        <TodayStream at="credit" rows={rows} sold={sold} now={now} />
         <DemoNotice />
       </div>
     </Guard>

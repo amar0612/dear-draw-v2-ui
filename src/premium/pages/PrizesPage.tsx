@@ -10,6 +10,7 @@ import { DayGazette, PrizeChart, PrizeMonth, WinCard } from "../../seller/desks/
 import { useGuard } from "../../seller/desks/view";
 import { askText, monthOf } from "../../seller/edits";
 import type { BundleOutcome } from "../../seller/domain";
+import { TodayStream } from "../../seller/MoneyStream";
 import { useBook } from "../../seller/useBook";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
@@ -105,6 +106,7 @@ export function PrizesPage() {
         {show === "day" ? <GotAll xs={mine.filter((p) => p.due > 0)} /> : null}
         {list.length > more * PAGE ? <button type="button" className="btn wins__more" onClick={() => setMore(more + 1)}>Show {Math.min(PAGE, list.length - more * PAGE)} more</button> : null}
         {show === "day" ? <><h2 className="wins__day">All winning numbers</h2><DayGazette key={day} day={day} now={now} prizes={mine} /></> : null}
+        <TodayStream at="prizes" rows={rows} sold={sold} now={now} />
         <PrizeChart />
         <p className="card__meta wins__foot">Matched by digits. Always check the ticket with the official result. All of this goes into your <Link to="/premium/shop-ledger/prizes">ledger</Link>, and a month can be changed here until its last day.</p>
         <DemoNotice />

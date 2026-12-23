@@ -59,6 +59,27 @@ describe("today's summary", () => {
     expect(await screen.findByRole("heading", { name: /No tickets for Dear 1 PM today/i })).toBeInTheDocument();
   });
 
+  it("gives the same figures on every page, and carries a correction to all of them", async () => {
+    open("/premium/today?draw=1pm");
+    await userEvent.click(await screen.findByRole("button", { name: /^54650, sold/ }));
+    await userEvent.click(within(screen.getByTestId("marks-do")).getByRole("button", { name: "Unsold, returned" }));
+    await sure();
+    const figures = () => ["tickets", "today", "ledger", "credit"].map((x) => screen.getByTestId(`stream-${x}`).textContent);
+    await screen.findByTestId("stream");
+    const said = figures();
+    // 50 bought at ₹6; 30 sold at ₹7 and 10 returned at ₹6.
+    expect(said.slice(0, 2)).toEqual(["−₹300", "+₹270"]);
+    for (const page of ["Desk", "Tickets", "Prizes", "Credit"]) {
+      await userEvent.click(tab(page));
+      await waitFor(() => expect(tab(page)).toHaveAttribute("aria-current", "page"));
+      await screen.findByTestId("stream");
+      expect([page, figures()]).toEqual([page, said]);
+    }
+    await userEvent.click(tab("Ledger"));
+    expect(await screen.findByTestId("stream-ok")).toBeInTheDocument();
+    expect(screen.getByTestId("in-hand")).toHaveTextContent("Refunds still to come−₹60");
+  });
+
   it("takes the customer's name on the number card itself", async () => {
     open("/premium/today?draw=1pm");
     await userEvent.click(await screen.findByRole("button", { name: /^54654, unsold/ }));

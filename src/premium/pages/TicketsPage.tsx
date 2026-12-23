@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { formatDrawDate } from "../../domain/time";
 import { useNow } from "../../hooks/useNow";
-import { useSettleDraws } from "../../seller/settle";
+import { TodayStream } from "../../seller/MoneyStream";
+import { useBook } from "../../seller/useBook";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { VoiceFinder } from "../components/VoiceFinder";
@@ -34,7 +35,7 @@ export function TicketsPage() {
   const now = useNow(30_000).getTime();
   const { seller } = usePremium();
   const [picked, setPicked] = useState<string | null>(null);
-  useSettleDraws(now);
+  const { rows, sold } = useBook(now);
 
   const groups = byDraw(seller.batches);
   const upcoming = groups.filter((g) => g.at > now);
@@ -101,6 +102,7 @@ export function TicketsPage() {
           ))}
         </details>
       ) : null}
+      <TodayStream at="tickets" rows={rows} sold={sold} now={now} />
       <p className="card__meta tix__foot">At draw time, tickets not marked sold go to your Shop ledger as unsold. Past draws are deleted after {RETENTION_DAYS} days.</p>
       <DemoNotice />
     </div>

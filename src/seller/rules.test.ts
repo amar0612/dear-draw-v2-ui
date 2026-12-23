@@ -7,6 +7,7 @@ import { creditItems, remindLater } from "./credits";
 import { balances, bundleOutcome, type Bundle } from "./domain";
 import { draftOf, isLocked, type Op } from "./edits";
 import { shopLedgerStore } from "./store";
+import { creditTotals } from "./stream";
 
 const ist = (s: string) => Date.parse(`${s}+05:30`);
 const DAY = "2026-12-22";
@@ -109,5 +110,44 @@ describe("credit reminders", () => {
     expect(items.find((x) => x.id === "x3")).toMatchObject({ kind: "refund", due: 60 });
     const owed = balances(book().credit, book().bundles).find((x) => x.party === "Agency One");
     expect(owed?.balance).toBe(240);
+  });
+});
+
+describe("the owner's prize chart", () => {
+  const TIERS = { first: ["78G 54650"], second: ["54651"], third: ["4652"], fourth: ["4653"], fifth: ["4654"] };
+  const r = { draw_id: "x", verification: "verified", tiers: Object.entries(TIERS).map(([id, entries]) => ({ id, label: id, entries })) } as unknown as Result;
+  const wins = (first?: Bundle["first"]) => bundleOutcome(bundle({ perNumber: 2, to: 54659, ...(first ? { first } : {}) }), r);
+  it("pays each rank its customer and seller prize, for one ticket", () => {
+    const lines = prizeLines([wins({ held: true, unsold: false })], []);
+    expect(Object.fromEntries(lines.map((p) => [p.tierId, [p.number, p.buyerPrize / p.tickets, p.seller / p.tickets]]))).toEqual({
+      first: ["54650", 10_000_000, 500_000], consolation: ["54650", 1_000, 500], second: ["54651", 10_000, 500],
+      third: ["54652", 500, 50], fourth: ["54653", 250, 20], fifth: ["54654", 120, 10]
+    });
+  });
+  it("needs the exact serial and series for the 1st prize, all five digits for the 2nd, and four for the rest", () => {
+    expect(wins({ held: false, unsold: false }).wins.filter((w) => w.number === "54650").map((w) => [w.tierId, w.sold])).toEqual([["consolation", 2]]);
+    const other = bundleOutcome(bundle({ from: 14650, to: 14654 }), r).wins.map((w) => [w.number, w.tierId]);
+    expect(other).toEqual([["14652", "third"], ["14653", "fourth"], ["14654", "fifth"]]);
+  });
+});
+
+describe("credit on every page", () => {
+  it("shares one credit between its lines, so a total never counts it twice", () => {
+    run({ kind: "winner", bundle: "desk-d1", num: "54650", who: "Bimal" });
+    const mine = soldLines(book().bundles, premiumStore().get().seller.batches, book().credit, ist("2026-12-22T20:00")).filter((l) => l.credit);
+    expect(mine).toHaveLength(2);
+    expect(mine.map((l) => l.due)).toEqual([30, 30]);
+    expect(creditTotals(book(), ist("2026-12-22T20:00")).customers).toBe(60);
+  });
+  it("asks the agency for what was paid before tickets were returned", () => {
+    const now = ist("2026-12-23T09:00");
+    shopLedgerStore().replaceSample("", { bundles: [bundle({ paid: "credit", paidSoFar: 300, returned: { "54654": 10 } })], credit: [], history: [], requests: [] });
+    const back = creditItems(book(), now).find((x) => x.kind === "refund");
+    expect(back).toMatchObject({ due: 60, back: 240 });
+    expect(creditTotals(book(), now)).toMatchObject({ agencies: 0, refunds: 60 });
+    const op: Op = { kind: "pay", bundle: "desk-d1", amount: back?.back ?? 0 };
+    expect(isLocked(op, now)).toBe(false);
+    run(op);
+    expect(creditTotals(book(), now)).toMatchObject({ agencies: 0, refunds: 0 });
   });
 });

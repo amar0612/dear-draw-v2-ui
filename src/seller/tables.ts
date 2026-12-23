@@ -53,8 +53,7 @@ export function reportTables(which: Report[], d: { rows: BundleOutcome[]; ledger
     },
     sold: () => ({ title: "Tickets sold", head: ["Customer", "Draw", "Numbers", "Count", "Price", "Total", "Payment", "Still to pay"], widths: [16, 13, 27, 7, 7, 11, 11, 11], right: [3, 4, 5, 7],
       rows: sold.map((x) => [x.who ?? "Unknown customer", shortDraw(x), `${x.series} ${x.text}`, num(x.tickets), rs(x.price), rs(x.amount), paidText(!!x.credit, x.due, "Paid"), rs(x.due)]),
-      // One credit entry can cover several lines, so its due is counted once.
-      total: ["Total", "", "", num(sum(sold, (x) => x.tickets)), "", rs(sum(sold, (x) => x.amount)), "", rs(sum([...new Map(sold.filter((x) => x.credit).map((x) => [x.credit?.id, x])).values()], (x) => x.due))] }),
+      total: ["Total", "", "", num(sum(sold, (x) => x.tickets)), "", rs(sum(sold, (x) => x.amount)), "", rs(sum(sold, (x) => x.due))] }),
     unsold: () => {
       const back = unsoldLines(bundles, "returned", now);
       const kept = unsoldLines(bundles, "kept", now);

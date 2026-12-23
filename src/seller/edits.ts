@@ -248,7 +248,7 @@ function pay(op: Extract<Op, { kind: "pay" }>): Draft | null {
   }
   const b = op.bundle ? bundleOf(op.bundle) : undefined;
   if (!b || b.paid !== "credit") return null;
-  const [was, now] = [b.paidSoFar ?? 0, Math.max(0, Math.min(op.amount, owedOn(b)))];
+  const [was, now] = [b.paidSoFar ?? 0, Math.max(0, Math.min(op.amount, Math.max(owedOn(b), b.paidSoFar ?? 0)))];
   return ofBundle(op, write(b.id, bundleLabel(b), [[PAID, formatRupees(was), formatRupees(now)]], { kind: "supplier", party: b.supplier, amount: round2(now - was) }), { ...b, paidSoFar: now });
 }
 /** What stock on credit comes to once its returns are taken off. */
@@ -293,6 +293,8 @@ export function isLocked(op: Op, now: number): boolean {
       const e = book().credit.find((x) => x.id === op.credit);
       const b = op.bundle ? bundleOf(op.bundle) : undefined;
       const settled = e ? (e.settled ?? 0) >= e.amount : b ? (b.paidSoFar ?? 0) >= owedOn(b) : false;
+      // The agency giving back what was paid too much is money moving, not a correction.
+      if (b && op.amount >= owedOn(b)) return false;
       return settled && !doneToday((e ?? b)?.id ?? "", PAID);
     }
     case "party": {

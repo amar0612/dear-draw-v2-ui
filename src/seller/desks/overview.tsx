@@ -8,8 +8,10 @@ import { agencyPrices, before, bySlot, byWeekday, change, findings, share } from
 import { BlackCard } from "../BlackCard";
 import { customers, plural, plusMinus, prizeLines, type SoldLine } from "../book";
 import { NamedBars, SalesBars, TicketRing, type Pair } from "../charts";
-import { balances, profitPath, shopTotals, type BundleOutcome } from "../domain";
+import { profitPath, shopTotals, type BundleOutcome } from "../domain";
 import { stillToCome, type FeedItem } from "../feed";
+import { InHand, StreamCheck, StreamSteps } from "../MoneyStream";
+import { creditTotals, streamOf } from "../stream";
 import { LedgerFeed } from "../LedgerFeed";
 import { ProfitLine } from "../ProfitLine";
 import { profitRows, type ProfitUnit } from "../tables";
@@ -61,13 +63,11 @@ export function OverviewDesk(p: DeskProps & { allSold: SoldLine[]; feed: FeedIte
   const t = shopTotals(drawn);
   const was = shopTotals(before(rows, v.span, v.first, now));
   const coming = stillToCome(inPeriod.filter((r) => drawInstant(r.bundle.date, r.bundle.slot) > now));
-  const dues = balances(ledger.credit, ledger.bundles);
-  const add = (kind: string, f: (x: (typeof dues)[number]) => number) => round2(dues.reduce((s, x) => s + (x.kind === kind ? f(x) : 0), 0));
-  const owe = (kind: string) => add(kind, (x) => Math.max(0, x.balance));
+  const owed = creditTotals(ledger, now);
   const prizes = prizeLines(rows, p.allSold);
   const won = round2(prizes.reduce((s, x) => s + x.claim, 0));
   const got = round2(prizes.reduce((s, x) => s + x.claim - x.due, 0));
-  const prizeNow = round2(t.unsoldPrizes + t.sellerSold + t.sellerKept);
+  const flow = streamOf(inPeriod, p.allSold, now);
   const { items, unit } = bars(drawn, v);
   const since = v.span === "all" ? "in 90 days" : `on the ${v.span} before`;
   return (
@@ -77,8 +77,8 @@ export function OverviewDesk(p: DeskProps & { allSold: SoldLine[]; feed: FeedIte
       <ul className="bank-tiles" aria-label="Key figures">
         <Tile label="Ticket sales" value={formatRupees(t.sales)} up={change(t.sales, was.sales)} note={change(t.sales, was.sales) === null || v.span === "all" ? plural(t.sold) : since} to={`sold${v.keep}`} />
         <Tile label="Share sold" value={`${share(t.sold, t.tickets)}%`} note={`${plural(t.unsold)} kept`} to={`analysis${v.keep}`} />
-        <Tile label="Prize money" value={formatRupees(prizeNow)} note="yours, in these dates" to={`prizes${v.keep}`} />
-        <Tile label="Customers owe" value={formatRupees(owe("customer"))} note="in all" to="dues" />
+        <Tile label="Prize money" value={formatRupees(flow.prizes)} note="yours, in these dates" to={`prizes${v.keep}`} />
+        <Tile label="Customers owe" value={formatRupees(owed.customers)} note="in all" to="dues" />
       </ul>
       {p.asks}
       <div className="bank-cols">
@@ -92,23 +92,29 @@ export function OverviewDesk(p: DeskProps & { allSold: SoldLine[]; feed: FeedIte
         </section>
       </div>
       <div className="bank-cols">
+        <section className="bank" aria-labelledby="ov-stream" data-testid="sl-stream">
+          <h2 id="ov-stream">How the money flows</h2>
+          {flow.draws ? <StreamSteps s={flow} keep={v.keep} /> : <None>No draws held in these dates yet.</None>}
+          <StreamCheck rows={rows} sold={p.allSold} batches={p.batches} now={now} />
+        </section>
         <section className="bank" aria-labelledby="sl-statement" data-testid="sl-summary">
-          <h2 id="sl-statement">Statement</h2>
+          <h2 id="sl-statement">Final calculation</h2>
           <Statement t={t} />
+          {t.tickets ? <InHand s={flow} /> : null}
           <div className="bank-foot">
             {coming.tickets ? <p data-testid="sl-coming">{plural(coming.tickets)} worth {formatRupees(coming.cost)} {coming.tickets === 1 ? "is" : "are"} for a draw still to come, and join your profit after it.</p> : null}
             {p.loading ? <p>Checking results…</p> : p.error ? <p>Results could not be loaded. Winners will show when they can.</p> : null}
           </div>
         </section>
-        <section className="bank" aria-labelledby="sl-open-title">
-          <h2 id="sl-open-title">Money to settle</h2>
-          <ul className="bank-settle">
-            <Settle label="Customers owe you" whole={add("customer", (x) => x.given)} done={add("customer", (x) => x.given - Math.max(0, x.balance))} left={formatRupees(owe("customer"))} to="dues" />
-            <Settle label="You owe agencies" whole={add("supplier", (x) => x.given)} done={add("supplier", (x) => x.given - Math.max(0, x.balance))} left={formatRupees(owe("supplier"))} to="dues?tab=agencies" />
-            <Settle label="Prize money to collect" whole={won} done={got} left={formatRupees(round2(won - got))} to="prizes?p=all" />
-          </ul>
-        </section>
       </div>
+      <section className="bank" aria-labelledby="sl-open-title">
+        <h2 id="sl-open-title">Money to settle</h2>
+        <ul className="bank-settle">
+          <Settle label="Customers owe you" whole={owed.customersAll} done={round2(owed.customersAll - owed.customers)} left={formatRupees(owed.customers)} to="dues" />
+          <Settle label="You owe agencies" whole={owed.agenciesAll} done={round2(owed.agenciesAll - owed.agencies)} left={formatRupees(owed.agencies)} to="dues?tab=agencies" />
+          <Settle label="Prize money to collect" whole={won} done={got} left={formatRupees(round2(won - got))} to="prizes?p=all" />
+        </ul>
+      </section>
       <NextReturns rows={rows} now={now} />
       {p.feed.length ? <LedgerFeed key={p.feed[0]?.id} items={p.feed} now={now} onOpen={p.openBundle} /> : null}
       {p.foot}

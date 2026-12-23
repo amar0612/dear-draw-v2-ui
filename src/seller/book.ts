@@ -54,6 +54,14 @@ export function soldLines(bundles: Bundle[], batches: StockBatch[], credit: Cred
     }
     for (const l of mine.values()) out.push({ ...l, text: rangeText(l.nums), due: l.credit ? Math.max(0, round2(l.credit.amount - (l.credit.settled ?? 0))) : 0 });
   }
+  // One credit can stand behind several lines. What is due on it is shared between them, so no total counts it twice.
+  const by = new Map<string, SoldLine[]>();
+  for (const l of out) if (l.credit) by.set(l.credit.id, [...(by.get(l.credit.id) ?? []), l]);
+  for (const ls of by.values()) {
+    const [due, all] = [ls[0]?.due ?? 0, ls.reduce((s, l) => s + l.amount, 0)];
+    let left = due;
+    ls.forEach((l, i) => { l.due = i === ls.length - 1 || !all ? round2(left) : round2((due * l.amount) / all); left -= l.due; });
+  }
   return out.sort(latest);
 }
 const latest = (a: { date: string; slot: DrawSlot }, b: { date: string; slot: DrawSlot }) => drawInstant(b.date, b.slot) - drawInstant(a.date, a.slot);

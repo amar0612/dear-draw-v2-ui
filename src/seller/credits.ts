@@ -24,6 +24,8 @@ export interface CreditItem {
   late: boolean;
   credit?: CreditEntry;
   bundle?: Bundle;
+  /** Paid in full and then partly returned: the agency owes this back. Getting it brings "paid so far" down to this. */
+  back?: number;
 }
 
 export function creditItems({ credit, bundles }: Pick<ShopLedger, "credit" | "bundles">, now: number): CreditItem[] {
@@ -50,18 +52,29 @@ export function creditItems({ credit, bundles }: Pick<ShopLedger, "credit" | "bu
     }
   }
   out.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  const over: CreditItem[] = [];
   for (const x of out) {
     const k = who(x.kind, x.party);
     const off = Math.min(x.due, loose.get(k) ?? 0);
     if (off > 0) { x.due = round2(x.due - off); spare(k, -off); }
     x.late = x.due > 0 && x.remindOn <= today;
   }
-  return out;
+  // What was paid too much and no other stock has used up comes back from the agency.
+  for (const x of [...out].reverse()) {
+    const b = x.bundle;
+    if (!b || x.kind !== "supplier") continue;
+    const k = who("supplier", b.supplier);
+    const due = Math.min(loose.get(k) ?? 0, Math.max(0, round2((b.paidSoFar ?? 0) - owedOn(b))));
+    if (due <= 0) continue;
+    spare(k, -due);
+    over.push({ ...x, id: `${x.id}-back`, kind: "refund", text: `${returnedCount(b)} returned of ${bundleLabel(b)}, already paid for`, amount: due, paid: 0, due, late: x.remindOn <= today, back: round2((b.paidSoFar ?? 0) - due) });
+  }
+  return [...out, ...over];
 }
 
 /** Quietens one reminder for another week. The money is still owed. */
-export function remindLater(x: Pick<CreditItem, "id" | "credit">, now: number) {
+export function remindLater(x: Pick<CreditItem, "id" | "credit" | "bundle">, now: number) {
   const remindAt = addDays(istDate(now), REMIND_DAYS);
-  const put = <T extends { id: string }>(xs: T[]) => xs.map((y) => (y.id === x.id ? { ...y, remindAt } : y));
+  const put = <T extends { id: string }>(xs: T[]) => xs.map((y) => (y.id === (x.bundle?.id ?? x.id) ? { ...y, remindAt } : y));
   shopLedgerStore().patch((s) => (x.credit ? { ...s, credit: put(s.credit) } : { ...s, bundles: put(s.bundles) }));
 }

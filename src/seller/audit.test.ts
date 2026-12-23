@@ -8,6 +8,7 @@ import { balances, bundleOutcome, carryForward, drawIdOfBundle, pad5, partyHisto
 import { ledgerFeed } from "./feed";
 import { demoMonth, type DemoMonth } from "./sample";
 import { salePrices } from "./sales";
+import { disagreements, streamOf } from "./stream";
 import { profitRows, REPORTS, reportTables, tablesCsv } from "./tables";
 
 /**
@@ -114,6 +115,49 @@ describe("a month in the demo shop", () => {
     for (const unit of ["draw", "day", "week", "month"] as const) expect(paise(profitRows(rows, unit).reduce((n, x) => n + x.t.profit, 0))).toBe(paise(t.profit));
     // Tickets for the coming draw are not sold until they are marked.
     expect(soldLines(demo.bundles, demo.batches, demo.credit, NOW)).toHaveLength(sold.length);
+  });
+
+  it("ends the stream on the cash that really changed hands, ticket by ticket", () => {
+    const rows = outcomes();
+    const sold = soldLines(demo.bundles, demo.batches, demo.credit, NOW);
+    const s = streamOf(rows, sold, NOW);
+    // Counted from payments alone, never from profit.
+    let cash = 0;
+    const held = demo.bundles.filter((b) => drawInstant(b.date, b.slot) <= NOW);
+    const paidOn = new Map(demo.credit.map((e) => [e.id, (e.settled ?? 0) / e.amount]));
+    for (const b of held) {
+      const desk = demo.batches.find((x) => x.id === b.deskId);
+      const r = results.get(drawIdOfBundle(b));
+      const all = (b.to - b.from + 1) * b.perNumber;
+      const back = Object.values(b.returned ?? {}).reduce((x, n) => x + n, 0);
+      cash -= b.paid === "credit" ? b.paidSoFar ?? 0 : (all - (b.refundReceived ? back : 0)) * b.buyPrice;
+      for (let n = b.from; n <= b.to; n++) {
+        const num = pad5(n);
+        const kept = b.unsold[num] ?? 0;
+        const gone = b.perNumber - (b.returned?.[num] ?? 0) - kept;
+        const sale = desk?.sales?.find((x) => x.n === n);
+        cash += gone * (sale?.price ?? b.sellPrice) * (sale?.credit ? paidOn.get(sale.credit) ?? 1 : 1);
+        const prize = r ? prizeFor(num, r) : 0;
+        if (!prize) continue;
+        const got = (part: string) => b.collected?.some((c) => c.startsWith(`${num}|`) && c.endsWith(part));
+        if (got("kept")) cash += kept * (prize + (MINE[prize] ?? 0));
+        if (got("sold")) cash += gone * (MINE[prize] ?? 0);
+        const key = Object.keys(b.cashed ?? {}).find((c) => c.startsWith(`${num}|`));
+        if (key) cash += ((b.cashBack?.[key] ?? 0) - (b.cashed?.[key] ?? 0)) * prize;
+      }
+    }
+    expect(Math.abs(paise(s.inHand) - paise(cash))).toBeLessThanOrEqual(1);
+    for (const x of [s.customersOwe, s.prizesDue, s.youOwe, s.coming]) expect(x).toBeGreaterThan(0);
+    expect(s.t.profit).toBe(shopTotals(rows.filter((r) => drawInstant(r.bundle.date, r.bundle.slot) <= NOW)).profit);
+  });
+
+  it("finds no page that disagrees, and says so when one does", () => {
+    const rows = outcomes();
+    const sold = soldLines(demo.bundles, demo.batches, demo.credit, NOW);
+    expect(disagreements(rows, sold, demo.batches, NOW)).toEqual([]);
+    const x = demo.batches.find((b) => b.settled && b.sold.length) as StockBatch;
+    expect(disagreements(rows, sold, demo.batches.map((b) => (b === x ? { ...b, sold: b.sold.slice(1) } : b)), NOW)[0]).toMatch(/Tickets and the ledger differ on \d{5}/);
+    expect(disagreements(rows, sold.slice(1), demo.batches, NOW).length).toBeGreaterThan(0);
   });
 
   it("matches what customers still owe line by line to their balances", () => {

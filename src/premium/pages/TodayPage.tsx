@@ -12,6 +12,7 @@ import { Guard } from "../../seller/desks/Guard";
 import { NumberMarks } from "../../seller/desks/NumberMarks";
 import { saleOf, useGuard, type SaleOf, type Show } from "../../seller/desks/view";
 import { shopLedgerStore } from "../../seller/store";
+import { TodayStream } from "../../seller/MoneyStream";
 import { useBook } from "../../seller/useBook";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
@@ -155,6 +156,7 @@ export function TodayPage() {
             <ul>{coming.map(({ bundle: b }) => <li key={b.id}><span><strong>{b.series} {rangeOf(b)}</strong>{drawOf(b)}, {b.supplier}</span><button type="button" className="btn" onClick={() => setOpen({ kind: "purchase", bundle: b.id })}>{b.buyPrice ? `${formatRupees(b.buyPrice)} each` : "Add price"}</button></li>)}</ul>
           </details>
         ) : null}
+        <TodayStream at="today" rows={rows} sold={sold} now={now} />
         <p className="card__meta day__foot">At midnight this page empties for the next day, and today is locked in {seller.name ? `the ledger of ${seller.name}` : "your ledger"}. After that only the admin can change it.</p>
         <DemoNotice />
 

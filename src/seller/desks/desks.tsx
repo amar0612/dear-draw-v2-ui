@@ -6,6 +6,7 @@ import { addDays, drawInstant } from "../../premium/draws";
 import type { StockBatch } from "../../premium/receipt";
 import { agencies, boughtLines, customers, plural, plusMinus, prizeLines, unsoldLines, type PrizeLine, type SoldLine } from "../book";
 import { balances, SELLER_KEEP_DAYS, shopTotals, type BundleOutcome } from "../domain";
+import { creditTotals } from "../stream";
 import { saveFile, type Saved } from "../download";
 import { askText, drawOf, rangeOf, takeBack } from "../edits";
 import { tablesPdf } from "../pdf";
@@ -175,17 +176,18 @@ export function ProfitDesk({ v, now, today, rows }: DeskProps) {
   );
 }
 
-export function DuesDesk({ v, ledger }: DeskProps) {
+export function DuesDesk({ v, now, ledger }: DeskProps) {
   const kind = v.tab === "agencies" ? "supplier" : "customer";
   const list = balances(ledger.credit, ledger.bundles).filter((p) => p.kind === kind);
+  const owed = creditTotals(ledger, now);
   const open = list.find((p) => p.party.toLowerCase() === v.who?.toLowerCase());
   return (
     <section className="bank" data-testid="desk-dues">
       <DeskHead title="Dues">Money still to come in, and still to go out.</DeskHead>
       <Tabs label="Whose dues" value={kind === "customer" ? "customers" : "agencies"} items={[["customers", "Customers"], ["agencies", "Agencies"]]} onPick={(x) => v.set({ tab: x === "customers" ? null : x })} />
-      <Figures items={kind === "customer" ? [{ label: "They owe you", value: formatRupees(sum(list, (p) => Math.max(0, p.balance))), id: "dues-total" }] : [{ label: "You owe", value: formatRupees(sum(list, (p) => Math.max(0, p.balance))), id: "dues-total" }, { label: "Refunds due to you", value: formatRupees(sum(list, (p) => Math.max(0, -p.balance))) }]} />
+      <Figures items={kind === "customer" ? [{ label: "They owe you", value: formatRupees(owed.customers), id: "dues-total" }] : [{ label: "You owe", value: formatRupees(owed.agencies), id: "dues-total" }, { label: "Refunds due to you", value: formatRupees(owed.refunds) }]} />
       {list.length ? (
-        <ul className="sl-list">{list.map((p) => <li key={p.party}><PartyRow name={p.party} sub={`${formatRupees(p.given)} on credit · ${formatRupees(p.paid)} paid`} amount={Math.abs(p.balance)} due={0} dueText="" onOpen={() => v.set({ who: p.party }, true)} />{p.balance < 0 ? <p className="bank__small">This is due to you.</p> : null}</li>)}</ul>
+        <ul className="sl-list">{list.map((p) => <li key={p.party}><PartyRow name={p.party} sub={`${formatRupees(p.given)} on credit · ${formatRupees(p.paid)} paid${p.refunds ? ` · ${formatRupees(p.refunds)} returned` : ""}`} amount={Math.abs(p.balance)} due={0} dueText="" onOpen={() => v.set({ who: p.party }, true)} />{p.balance < 0 ? <p className="bank__small">This is due to you.</p> : null}</li>)}</ul>
       ) : <None>{kind === "customer" ? "No customer owes you anything." : "You owe no agency anything."}</None>}
       <div className="bank-note"><p>Write payments on your Credit page. They are added here.</p><Link className="btn" to="/premium/credit">Open Credit</Link></div>
       {open ? <PartySheet p={open} ledger={ledger} onClose={() => v.set({ who: null })} /> : null}

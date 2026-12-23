@@ -2,7 +2,8 @@ import { Link } from "react-router";
 import type { Result } from "../../api/types";
 import { IconChevronRight, IconCrown, IconMoon, IconSun, IconSunset } from "../../components/icons";
 import { headlineTier } from "../../domain/drawView";
-import { bundleWins, drawIdOfBundle, pad5, returnedMap } from "../../seller/domain";
+import { drawIdOfBundle, shopTotals, type BundleOutcome } from "../../seller/domain";
+import { soldText } from "../../seller/stream";
 import { useShopResults } from "../../seller/useShopResults";
 import { addDays, drawInstant, istDate, SLOTS, untilDraw } from "../draws";
 import { SLOT_LABEL, type DrawSlot, type StockBatch } from "../receipt";
@@ -12,25 +13,23 @@ const LOOK: Record<DrawSlot, { tone: string; Icon: typeof IconSun }> = { "1pm": 
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** Numbers in these bundles that are on the result, compared by digits as the shop ledger does. */
-function winners(bs: StockBatch[], r: Result): { number: string; label: string }[] {
+/** The shop's winning numbers, from the same book as Today, Prizes and the Ledger. */
+function winners(rows: BundleOutcome[]): { number: string; label: string }[] {
   const seen = new Map<string, string>();
-  for (const b of bs) {
-    const { wins, firstToConfirm } = bundleWins({ from: b.from, to: b.to, perNumber: b.perNumber, unsold: {}, returned: returnedMap(b) }, r);
+  for (const { wins, firstToConfirm } of rows) {
     for (const w of wins) if (w.sold + w.unsold > 0 && !seen.has(w.number)) seen.set(w.number, w.tierLabel);
     if (firstToConfirm) seen.set(firstToConfirm.number, "1st prize digits, check the series");
   }
-  return [...seen].map(([number, label]) => ({ number: pad5(Number(number)), label }));
+  return [...seen].map(([number, label]) => ({ number, label }));
 }
 
-function Row({ slot, date, now, batches, result, onAdd }: { slot: DrawSlot; date: string; now: number; batches: StockBatch[]; result: Result | undefined; onAdd: () => void }) {
+function Row({ slot, date, now, batches, rows, result, onAdd }: { rows: BundleOutcome[]; slot: DrawSlot; date: string; now: number; batches: StockBatch[]; result: Result | undefined; onAdd: () => void }) {
   const { tone, Icon } = LOOK[slot];
   const at = drawInstant(date, slot);
   const { all, left, held, sold } = countStock(batches);
-  const lapsed = batches.reduce((n, b) => n + (b.lapsed ?? 0), 0);
-  const unsold = batches.some((b) => b.settled) ? all - sold : 0;
+  const t = shopTotals(rows);
   const top = result ? headlineTier(result)?.entries[0] : undefined;
-  const won = result ? winners(batches, result) : [];
+  const won = result ? winners(rows) : [];
   return (
     <li className="feed__row" data-tone={tone} data-done={at <= now || undefined}>
       <span className="feed__dot" aria-hidden="true"><Icon /></span>
@@ -54,18 +53,18 @@ function Row({ slot, date, now, batches, result, onAdd }: { slot: DrawSlot; date
                 {won.length > 6 ? <small>and {won.length - 6} more</small> : null}
                 <p><Link to="/premium/prizes">See your prize money</Link></p>
               </div>
-            ) : all ? <p>None of your numbers are on this result.</p> : null}
+            ) : rows.length ? <p>None of your numbers are on this result.</p> : null}
             <Link to={`/draws/${encodeURIComponent(result.draw_id)}`}>See full result <IconChevronRight aria-hidden="true" /></Link>
           </>
         ) : <p>It appears here as soon as it is published.</p>}
-        {unsold ? <p className="feed__unsold">{plural(unsold, "number")} not sold{lapsed ? ` (${lapsed} on hold)` : ""}. <Link to="/premium/shop-ledger">See it in your ledger</Link></p> : null}
+        {at <= now && rows.length ? <p className="feed__unsold">{soldText(t)}. <Link to="/premium/shop-ledger">See it in your ledger</Link></p> : null}
       </div>
     </li>
   );
 }
 
 /** Today at the counter: what is left for each draw, then its result and the seller's own winning numbers. */
-export function DayFeed({ batches, now, onAdd }: { batches: StockBatch[]; now: number; onAdd: () => void }) {
+export function DayFeed({ batches, rows, now, onAdd }: { rows: BundleOutcome[]; batches: StockBatch[]; now: number; onAdd: () => void }) {
   const today = istDate(now);
   const { results, error } = useShopResults([{ date: today }]);
   const next = batches.filter((b) => b.drawDate === addDays(today, 1));
@@ -75,7 +74,7 @@ export function DayFeed({ batches, now, onAdd }: { batches: StockBatch[]; now: n
       <h2 id="feed-title">Today at your counter</h2>
       {error ? <p className="field__error">Results could not be loaded. Trying again.</p> : null}
       <ol>
-        {SLOTS.map((slot) => <Row key={slot} slot={slot} date={today} now={now} batches={batches.filter((b) => b.slot === slot && b.drawDate === today)} result={results.get(drawIdOfBundle({ slot, date: today }))} onAdd={onAdd} />)}
+        {SLOTS.map((slot) => <Row key={slot} slot={slot} date={today} now={now} batches={batches.filter((b) => b.slot === slot && b.drawDate === today)} rows={rows.filter((r) => r.bundle.date === today && r.bundle.slot === slot)} result={results.get(drawIdOfBundle({ slot, date: today }))} onAdd={onAdd} />)}
         <li className="feed__row" data-tone="next">
           <span className="feed__dot" aria-hidden="true"><IconChevronRight /></span>
           <div className="feed__card">

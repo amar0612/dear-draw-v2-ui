@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { IconCamera, IconLayers, IconMap, IconStore } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
-import { useSettleDraws } from "../../seller/settle";
+import { TodayStream } from "../../seller/MoneyStream";
+import { useBook } from "../../seller/useBook";
 import { useShopLedger } from "../../seller/store";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
@@ -35,7 +36,7 @@ export function SellerPage() {
 
   const setProfile = (patch: Partial<typeof seller>) => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, ...patch } }));
 
-  useSettleDraws(now);
+  const { rows, sold } = useBook(now);
   const draws = byDraw(seller.batches).filter((g) => g.at > now);
   const stockNow = draws.flatMap((g) => g.batches);
   const { left: openNumbers, sold: soldNow } = countStock(stockNow);
@@ -71,7 +72,8 @@ export function SellerPage() {
         <Link to="/premium/explore"><IconMap aria-hidden="true" />Customer view</Link>
       </nav>
 
-      <DayFeed batches={seller.batches} now={now} onAdd={toAdd} />
+      <DayFeed batches={seller.batches} rows={rows} now={now} onAdd={toAdd} />
+      <TodayStream rows={rows} sold={sold} now={now} />
       <DayGuide open={!ready} />
 
       <section className="intake paper" id="desk-sec-add" data-jump aria-labelledby="add-title">
