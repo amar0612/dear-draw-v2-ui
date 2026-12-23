@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { IconLock, IconPhone, IconPin } from "../../components/icons";
+import { IconLock, IconMap, IconPhone, IconPin } from "../../components/icons";
 import { CALLS_ON, requestCallBack, usePremium } from "../store";
 import { CallSheet } from "./CallSheet";
 import { availableIn, batchesFor } from "../availability";
-import { formatKm, distKm, type Pt } from "../geo";
+import { directionsUrl, formatKm, distKm, type Pt } from "../geo";
 import { SLOT_LABEL, type DrawSlot } from "../receipt";
 import { ranges } from "../useWorld";
 import type { Shop } from "../world";
@@ -44,6 +44,14 @@ export function ShopSheet({ shop, slot, date, home, highlight, onClose }: { shop
         </li>
         <li className="shop-facts__muted">Stock updated {updated(shop.updatedMinutesAgo)}</li>
       </ul>
+      {shop.own ? null : (
+        <div className="shop-way">
+          <a className="btn btn--primary" href={directionsUrl(shop.loc)} target="_blank" rel="noopener noreferrer" data-testid="directions">
+            <IconMap aria-hidden="true" /> Directions
+          </a>
+          <p className="card__meta">Opens Google Maps. This demo shop is made up, so the route ends at a made-up spot.</p>
+        </div>
+      )}
       {CALLS_ON ? <><div className="call-actions">
         <button type="button" className="btn btn--primary" onClick={() => setCalling(true)} data-testid="call-shop">
           <IconPhone aria-hidden="true" /> Call in app

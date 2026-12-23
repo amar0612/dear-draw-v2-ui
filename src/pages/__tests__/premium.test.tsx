@@ -226,6 +226,9 @@ describe("premium demo", () => {
     expect(sheet).toHaveTextContent(/Phone number kept private/);
     expect(sheet).not.toHaveTextContent(/Demo 00000/);
     // Calls are off for now, so nobody waits for one that never comes.
+    const way = within(sheet).getByRole("link", { name: "Directions" });
+    expect(way.getAttribute("href")).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=26\.\d{3}%2C89\.\d{3}$/);
+    expect(way).toHaveAttribute("rel", "noopener noreferrer");
     expect(within(sheet).queryByRole("button", { name: /call/i })).toBeNull();
     expect(sheet).not.toHaveTextContent(/call/i);
   });
