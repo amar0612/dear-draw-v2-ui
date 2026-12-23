@@ -3,9 +3,9 @@ import { useEffect, useRef } from "react";
 import { RELEASE_1_DRAWS } from "../../app/release";
 import { BrandMark, IconBookmark, IconHistory, IconHome, IconLedger, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
 import { SavedWatcher } from "../../saved/SavedWatcher";
-import { useSavedNumbers } from "../../saved/store";
 import { HealthIndicator } from "./HealthIndicator";
 import { MockBanner } from "./MockBanner";
+import { TopMenu } from "./TopMenu";
 import { useApiRuntime } from "../../api/context";
 import { useRealtimeSync } from "../../api/realtimeSync";
 import { AlertsControl } from "../AlertsControl";
@@ -31,18 +31,6 @@ const PREMIUM_NAV: { to: string; label: Key; Icon: typeof IconMap }[] = [
 ];
 /** Saved numbers live in the top bar on phones. */
 const BOTTOM_NAV = NAV.filter((n) => n.to !== "/saved");
-
-/** Saved numbers in the top bar on phones, with how many are being watched. */
-function SavedLink() {
-  const n = useSavedNumbers().length;
-  const t = useT();
-  return (
-    <NavLink to="/saved" className="saved-link" aria-label={n ? t("nav.savedCount", { n }) : t("nav.saved")}>
-      <IconBookmark aria-hidden="true" />
-      {n ? <span className="saved-link__count">{n}</span> : null}
-    </NavLink>
-  );
-}
 
 function Brand() {
   // Keyed on the location, so the mark is remounted and its intro animation
@@ -119,15 +107,7 @@ export function AppShell() {
 
       <header className="topbar">
         <Brand />
-        <div className="topbar__end">
-          <HealthIndicator />
-          <LanguageSwitch />
-          <NavLink to="/premium" className="saved-link" aria-label={t("shell.premiumLink")}>
-            <IconMap />
-          </NavLink>
-          <SavedLink />
-          <AlertsControl variant="top" />
-        </div>
+        <TopMenu />
       </header>
 
       <main className="main" id="main" ref={mainRef} tabIndex={-1} style={{ outline: "none" }}>

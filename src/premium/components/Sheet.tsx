@@ -1,26 +1,24 @@
-import { useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { useDialogFocus } from "../../hooks/useDialogFocus";
 import { createPortal } from "react-dom";
 import { IconClose } from "../../components/icons";
+import "./sheet.css";
 
-export function Sheet({ title, eyebrow, onClose, children, testId }: { title: ReactNode; eyebrow?: ReactNode; onClose: () => void; children: ReactNode; testId?: string }) {
+/** A pop-up under a painted shop sign. `foot` stays in view while the rest scrolls. */
+export function Sheet({ title, eyebrow, onClose, children, foot, testId }: { title: ReactNode; eyebrow?: ReactNode; onClose: () => void; children: ReactNode; foot?: ReactNode; testId?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const id = useId();
   useDialogFocus(ref, onClose);
   return createPortal(
     <div className="popup-scrim" onClick={onClose}>
-      <div className="popup hud" role="dialog" aria-modal="true" aria-labelledby="premium-sheet-title" tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()} data-testid={testId}>
-        <div className="popup__head">
-          <div>
-            {eyebrow ? <p className="hud-label">{eyebrow}</p> : null}
-            <h2 className="popup__title" id="premium-sheet-title">
-              {title}
-            </h2>
-          </div>
-          <button type="button" className="btn btn--ghost popup__close" onClick={onClose} aria-label="Close">
-            <IconClose />
-          </button>
-        </div>
-        {children}
+      <div className="popup signed" role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()} data-testid={testId}>
+        <header className="signed__sign">
+          {eyebrow ? <p>{eyebrow}</p> : null}
+          <h2 id={id}>{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close"><IconClose /></button>
+        </header>
+        <div className="signed__body">{children}</div>
+        {foot ? <footer className="signed__foot">{foot}</footer> : null}
       </div>
     </div>,
     document.body

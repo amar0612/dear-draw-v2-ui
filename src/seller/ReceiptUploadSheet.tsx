@@ -56,7 +56,7 @@ export function ReceiptUploadSheet({
   // Each step starts at the top of the sheet.
   useEffect(() => {
     // Newer browsers return a promise from scrollTo; never hand it to React as a cleanup.
-    void top.current?.closest(".popup")?.scrollTo?.({ top: 0 });
+    void top.current?.closest(".signed__body")?.scrollTo?.({ top: 0 });
   }, [step]);
 
   function load(text: string) {

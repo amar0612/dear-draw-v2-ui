@@ -1,9 +1,8 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
-import { IconCamera, IconMap, IconMic, IconPin, IconStore } from "../../components/icons";
+import { IconCamera, IconMap, IconMic, IconPencil, IconStore } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { availableIn } from "../availability";
-import { AreaMap } from "../components/AreaMap";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { ManualStock } from "../components/ManualStock";
@@ -13,13 +12,14 @@ import { drawInstant, nextDrawDate } from "../draws";
 import { readReceiptImage, type OcrProgress } from "../ocr";
 import { batchCount, parseReceipt, sampleReceipt, type ParsedReceipt, type StockBatch } from "../receipt";
 import { premiumStore, RETENTION_DAYS, usePremium } from "../store";
-import { fromLngLat, WORLD_KM } from "../geo";
 import { DayFeed } from "../desk/DayFeed";
 import { DayGuide, SetupSteps } from "../desk/Guide";
 import { clearSample, isSample, loadSample } from "../desk/sample";
+import { ShopCard } from "../desk/ShopCard";
 import { Shopfront } from "../desk/Shopfront";
 import { StockRack } from "../desk/StockRack";
 import "../desk/desk.css";
+import "../desk/paper.css";
 import { CallRequests } from "../components/CallRequests";
 import { useAutoOffline } from "../autoOffline";
 
@@ -36,6 +36,21 @@ function goTo(id: string, focus?: string) {
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
 }
 
+/** An agency receipt being photographed. Decorative. */
+function ReceiptArt() {
+  return (
+    <svg viewBox="0 0 260 150" className="receipt-art" aria-hidden="true">
+      <g transform="rotate(-4 130 75)">
+        <path d="M82 10 h96 v124 l-12 -8 -12 8 -12 -8 -12 8 -12 -8 -12 8 -12 -8 -12 8z" fill="#fffdf6" stroke="#cdb07a" />
+        <path d="M104 26 h52" stroke="#6d1826" strokeWidth="6" strokeLinecap="round" />
+        {[44, 58, 72, 86, 100].map((y, i) => <path key={y} d={`M94 ${y} h10 M112 ${y} h${i % 2 ? 26 : 32} M154 ${y} h14`} stroke="#b7a078" strokeWidth="4" strokeLinecap="round" />)}
+      </g>
+      <g stroke="#6d1826" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round"><path d="M44 34 V14 H66 M216 34 V14 H194 M44 116 V136 H66 M216 116 V136 H194" /></g>
+      <rect className="receipt-art__beam" x="52" y="66" width="156" height="5" rx="2.5" fill="#17a366" />
+    </svg>
+  );
+}
+
 export function SellerPage() {
   const now = useNow(60_000).getTime();
   const state = usePremium();
@@ -50,27 +65,7 @@ export function SellerPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const setProfile = (patch: Partial<typeof seller>) => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, ...patch } }));
-  const [locNote, setLocNote] = useState<string | null>(null);
   const offlineNote = useAutoOffline();
-
-  const useMyLocation = () => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setLocNote("Location is not available in this browser. Tap the map instead.");
-      return;
-    }
-    setLocNote("Finding your location…");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const p = fromLngLat(pos.coords.longitude, pos.coords.latitude);
-        setProfile({ loc: p });
-        setPicking(false);
-        const outside = p.x < 0 || p.x > WORLD_KM || p.y < 0 || p.y > WORLD_KM;
-        setLocNote(outside ? "Shop set to where you are. That is outside the demo area around Cooch Behar, so the demo map may not show it." : "Shop set to where you are now.");
-      },
-      (e) => setLocNote(e.code === 1 ? "Location access was blocked. Allow it in the browser, or tap the map." : "Could not get your location. Tap the map instead."),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
-  };
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -119,7 +114,7 @@ export function SellerPage() {
           onSample={empty ? loadSample : null}
           steps={[
             { title: "Name your shop", text: "Customers see this name on the map and on your board above.", done: !!seller.name.trim(), action: "Type the name", go: () => goTo("desk-sec-shop", "shop-name") },
-            { title: "Put it on the map", text: "Stand in your shop and tap Use my current location.", done: !!seller.loc, action: "Set the location", go: () => goTo("desk-sec-shop") },
+            { title: "Put it on the map", text: "Tap your place on the map, or use your phone's location.", done: !!seller.loc, action: "Open the map", go: () => setPicking(true) },
             { title: "Add your tickets", text: "Photograph the agency receipt, or type the numbers in.", done: upcoming.length > 0, action: "Add tickets", go: toAdd },
             { title: "Go live", text: "Raise the shutter so customers nearby can find you.", done: seller.sharing && upcoming.length > 0, action: "Open the shop", go: () => setProfile({ sharing: true }) }
           ]}
@@ -143,15 +138,12 @@ export function SellerPage() {
       <DayGuide open={!ready} />
       {seller.batches.length ? <VoiceFinder batches={seller.batches} now={now} /> : null}
 
-      <section className="card hud" id="desk-sec-add" data-jump aria-labelledby="add-title">
-        <div className="card__head">
-          <h2 className="card__title" id="add-title">Add tickets</h2>
-          <div className="chips" role="tablist" aria-label="How to add">
-            <button type="button" role="tab" className="chip" aria-selected={tab === "scan"} aria-pressed={tab === "scan"} onClick={() => setTab("scan")}>Scan receipt</button>
-            <button type="button" role="tab" className="chip" aria-selected={tab === "manual"} aria-pressed={tab === "manual"} onClick={() => setTab("manual")}>Type it in</button>
-          </div>
+      <section className="intake paper" id="desk-sec-add" data-jump aria-labelledby="add-title">
+        <h2 id="add-title">Add tickets</h2>
+        <div className="intake__tabs" role="tablist" aria-label="How to add">
+          <button type="button" role="tab" aria-selected={tab === "scan"} onClick={() => setTab("scan")}><IconCamera aria-hidden="true" />Take a photo</button>
+          <button type="button" role="tab" aria-selected={tab === "manual"} onClick={() => setTab("manual")}><IconPencil aria-hidden="true" />Type it in</button>
         </div>
-        <p className="sec-hint">Scan the agency receipt or type a bundle in. For money and profit, use the Shop ledger tab.</p>
 
         {tab === "scan" ? (
           parsed ? (
@@ -168,9 +160,9 @@ export function SellerPage() {
             <div className="scan">
               <input ref={fileRef} type="file" accept="image/*" className="visually-hidden" onChange={(e) => void onFile(e.target.files?.[0])} data-testid="receipt-file" />
               <button type="button" className="scan__drop" onClick={() => fileRef.current?.click()} disabled={!!progress}>
-                {photo ? <img src={photo} alt="" className="scan__photo" /> : <IconCamera aria-hidden="true" className="scan__icon" />}
-                <span className="scan__title">{progress ? (progress.stage === "loading" ? "Getting the reader ready…" : `Reading receipt… ${Math.round(progress.share * 100)}%`) : "Take or choose a photo of the receipt"}</span>
-                <span className="card__meta">Read on your phone. The photo is not uploaded or kept.</span>
+                {photo ? <img src={photo} alt="" className="scan__photo" /> : <ReceiptArt />}
+                <span className="scan__title">{progress ? (progress.stage === "loading" ? "Getting the reader ready…" : `Reading receipt… ${Math.round(progress.share * 100)}%`) : "Take a photo of the receipt"}</span>
+                <span>Every number is listed for you. The photo stays on your phone and is not kept.</span>
                 {progress ? (
                   <span className="scan__bar" aria-hidden="true">
                     <i style={{ width: `${Math.round((progress.stage === "loading" ? 0.05 : progress.share) * 100)}%` }} />
@@ -180,15 +172,20 @@ export function SellerPage() {
               {error ? <p className="field__error">{error}</p> : null}
               <div className="scan__alt">
                 <button type="button" className="btn" onClick={() => setParsed(parseReceipt(sampleReceipt((sl) => nextDrawDate(sl, Date.now()))))} data-testid="sample-receipt">
-                  Try a sample receipt
+                  Try a sample
                 </button>
                 <details className="scan__paste">
-                  <summary>Paste receipt text instead</summary>
+                  <summary>Paste text</summary>
                   <textarea className="input" rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="1  M5  14/12  78G  54650-699  250  1655.00" />
                   <button type="button" className="btn" disabled={!paste.trim()} onClick={() => setParsed(parseReceipt(paste))}>Read text</button>
                 </details>
               </div>
-              <p className="card__meta">Assumed for now: M = Dear 1 PM, D = Dear 6 PM, E = Dear 8 PM. You can change the draw on each row before saving.</p>
+              <ul className="codes" aria-label="Letters on the receipt">
+                <li data-tone="sun"><b>M</b>1 PM</li>
+                <li data-tone="dusk"><b>D</b>6 PM</li>
+                <li data-tone="night"><b>E</b>8 PM</li>
+              </ul>
+              <p className="intake__note">We assume these letters mean these draws. You can change the draw on any row before saving.</p>
             </div>
           )
         ) : (
@@ -200,8 +197,9 @@ export function SellerPage() {
         <h2 id="stock-title">Your tickets</h2>
         {upcoming.length ? <p className="sec-hint">Tap a bundle to see its numbers and mark what has sold.</p> : (
           <div className="racks__empty">
-            <p>No tickets for upcoming draws yet.</p>
-            <button type="button" className="btn" onClick={toAdd}>Add tickets</button>
+            <div className="racks__line" aria-hidden="true"><i /><i /><i /><i /></div>
+            <p>Your next bundles will hang here.</p>
+            <button type="button" className="btn btn--primary" onClick={toAdd}>Add tickets</button>
           </div>
         )}
         <StockRack groups={upcoming} />
@@ -211,54 +209,9 @@ export function SellerPage() {
             <StockRack groups={past} />
           </details>
         ) : null}
-        <p className="card__meta">Tickets are hidden from customers once their draw has happened, and deleted after {RETENTION_DAYS} days.</p>
+        <p className="card__meta">After a draw, its tickets are hidden from customers. They are deleted after {RETENTION_DAYS} days.</p>
       </section>
-      <section className="card hud" id="desk-sec-shop" data-jump aria-labelledby="shop-title">
-        <h2 className="card__title" id="shop-title">
-          Your shop
-        </h2>
-        <p className="sec-hint">Your shop name, the number customers' calls reach, and where your shop is on the map.</p>
-        <div className="seller-profile">
-          <label className="field">
-            <span className="field__label">Shop name</span>
-            <input className="input" maxLength={40} id="shop-name" placeholder="e.g. Lucky Centre" value={seller.name} onChange={(e) => setProfile({ name: e.target.value })} data-testid="shop-name" />
-          </label>
-          <label className="field">
-            <span className="field__label">Phone for calls · never shown to customers</span>
-            <input className="input" inputMode="tel" maxLength={15} placeholder="Your shop number" value={seller.phone} onChange={(e) => setProfile({ phone: e.target.value.replace(/[^\d +]/g, "") })} />
-          </label>
-        </div>
-        <div className="seller-loc">
-          <p className="card__meta">
-            <IconPin className="inline-icon" aria-hidden="true" />{" "}
-            {seller.loc ? "Location set on the demo map." : "Set your shop's location so customers can find you."}
-          </p>
-          <button type="button" className="chip" aria-pressed={picking} onClick={() => setPicking((p) => !p)} data-testid="pick-location">
-            {picking ? "Tap the map where your shop is" : seller.loc ? "Move shop" : "Set location"}
-          </button>
-          <button type="button" className="chip" onClick={useMyLocation} data-testid="use-my-location">
-            Use my current location
-          </button>
-        </div>
-        {locNote ? <p className="card__meta" role="status">{locNote}</p> : null}
-        {picking || seller.loc ? (
-          <AreaMap
-            label="Demo map for placing your shop"
-            focus={seller.loc}
-            shops={seller.loc ? [{ shop: { id: "own", name: seller.name || "Your shop", phone: "", loc: seller.loc, updatedMinutesAgo: 0, batches: [], own: true }, visible: true }] : []}
-            zones={[]}
-            showZones={false}
-            home={null}
-            unlocked={new Set()}
-            statePass={false}
-            picking={picking}
-            onPick={(p) => {
-              setProfile({ loc: p });
-              setPicking(false);
-            }}
-          />
-        ) : null}
-      </section>
+      <ShopCard seller={seller} picking={picking} onPicking={setPicking} onChange={setProfile} />
 
       <DemoNotice />
     </div>

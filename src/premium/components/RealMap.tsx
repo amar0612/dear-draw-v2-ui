@@ -129,6 +129,8 @@ export interface RealMapProps {
   onPick?: (p: Pt) => void;
   /** A place to open on at street level when there is no customer position (the seller's own shop). */
   focus?: Pt | null;
+  /** Moves the map here each time a new point is given. */
+  jump?: Pt | null;
   /** Called when the map cannot load (no WebGL, tiles blocked): show the drawn map instead. */
   onFail: () => void;
   label: string;
@@ -260,6 +262,31 @@ export function RealMap(props: RealMapProps) {
     (m.getSource("dd-zones") as GeoJSONSource | undefined)?.setData(showZones ? zonesData(zones, unlocked, statePass, selectedZone) : fc([]));
     (m.getSource("dd-circle") as GeoJSONSource | undefined)?.setData(circleData(home));
   }, [ready, shops, zones, unlocked, statePass, selectedShop, selectedZone, home, showZones]);
+
+  // The seller's own shop: a pin that is easy to see.
+  const ownLoc = shops.find((m) => m.shop.own)?.shop.loc ?? null;
+  const ownX = ownLoc?.x;
+  const ownY = ownLoc?.y;
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m || ownX === undefined || ownY === undefined) return;
+    let pin: Marker | null = null;
+    let gone = false;
+    void import("maplibre-gl").then((ml) => {
+      if (gone) return;
+      const el = document.createElement("div");
+      el.className = "real-map__pin";
+      pin = new ml.Marker({ element: el, anchor: "bottom" }).setLngLat(toLngLat({ x: ownX, y: ownY })).addTo(m);
+    });
+    return () => { gone = true; pin?.remove(); };
+  }, [ready, ownX, ownY]);
+
+  const jump = props.jump;
+  useEffect(() => {
+    if (!ready || !jump) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.current?.flyTo({ center: toLngLat(jump), zoom: 14.5, pitch: 30, duration: still ? 0 : 1200 });
+  }, [ready, jump]);
 
   // The customer's own position: a pulsing marker.
   useEffect(() => {

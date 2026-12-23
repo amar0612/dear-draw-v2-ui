@@ -6,9 +6,7 @@
 .desk > .card .card__head { display: grid; justify-items: center; gap: var(--s-3); }
 .desk .sec-hint { max-width: 42ch; margin: var(--s-2) auto var(--s-4); text-align: center; color: #c9cde8; }
 .desk .chip, .desk .btn { min-height: 44px; }
-.desk .seller-loc { justify-content: center; text-align: center; }
 .desk .scan__drop { border-color: rgb(235 205 138 / 0.6); border-radius: 20px; background: rgb(235 205 138 / 0.07); }
-.desk .scan__icon { color: var(--brass); }
 .desk .scan__alt { justify-content: center; }
 .desk .card__meta { color: #c0c5e6; }
 
