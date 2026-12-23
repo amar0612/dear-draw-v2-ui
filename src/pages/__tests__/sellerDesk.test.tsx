@@ -1,3 +1,4 @@
+import { setSession } from "../../account/session";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -91,6 +92,7 @@ describe("shop name", () => {
     expect(seller().name).toBe("Lucky Centr");
     expect(screen.getByTestId("shop-status")).toHaveTextContent("“Lucky Centre” is waiting for the admin");
     const mine = async () => within((await screen.findAllByTestId("name-request"))[0] as HTMLElement);
+    setSession({ signedIn: true, phone: "+919800000000" });
     await userEvent.click(screen.getByRole("link", { name: "Open the admin screen" }));
     let card = await mine();
     expect(screen.getByTestId("adm-waiting")).toHaveTextContent("4");
@@ -101,6 +103,7 @@ describe("shop name", () => {
     await userEvent.click(screen.getByRole("link", { name: "Back to Seller desk" }));
     expect(await screen.findByTestId("shop-status")).toHaveTextContent("declined “Lucky Centre”: Please call us first");
     await ask("Lucky Centre");
+    setSession({ signedIn: true, phone: "+919800000000" });
     await userEvent.click(screen.getByRole("link", { name: "Open the admin screen" }));
     card = await mine();
     await userEvent.click(card.getByRole("button", { name: "Approve" }));

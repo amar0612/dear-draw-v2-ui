@@ -1,3 +1,4 @@
+import type { Change } from "../account/client";
 import { formatDrawDate } from "../domain/time";
 import { formatRupees, PRIZES, round2, type TierId } from "../ledger/domain";
 import { istDate } from "../premium/draws";
@@ -26,7 +27,7 @@ export type Op =
   | { kind: "pay"; credit?: string; bundle?: string; amount: number }
   | { kind: "refund"; bundle: string; yes: boolean };
 
-export interface Draft { op: Op; edits: Edit[]; apply: (admin?: boolean) => void }
+export interface Draft { op: Op; edits: Edit[]; apply: (admin?: boolean) => void; /** The records it would change, as they would be. Null: gone. */ changes: () => Change[] }
 type Pair = [field: string, from: string, to: string];
 let n = 0;
 const stamp = () => `e${Date.now().toString(36)}${(n++).toString(36)}`;
@@ -54,12 +55,20 @@ const batchOf = (b: Bundle): StockBatch | undefined => premiumStore().get().sell
 const setBatch = (next: StockBatch) => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: s.seller.batches.map((b) => (b.id === next.id ? next : b)) } }));
 const swap = (s: ShopLedger, next: Bundle): ShopLedger => ({ ...s, bundles: s.bundles.map((b) => (b.id === next.id ? next : b)) });
 
-const draft = (op: Op, edits: Edit[], fn: (s: ShopLedger) => ShopLedger, also?: () => void): Draft => ({
+const draft = (op: Op, edits: Edit[], fn: (s: ShopLedger) => ShopLedger, batch?: StockBatch): Draft => ({
   op, edits,
   apply: (admin) => {
     if (!edits.length) return;
-    also?.();
+    if (batch) setBatch(batch);
     shopLedgerStore().edit(admin ? edits.map((e) => ({ ...e, admin: true as const })) : edits, fn);
+  },
+  changes: () => {
+    const [was, next] = [book(), fn(book())];
+    const diff = (kind: "bundle" | "credit", a: { id: string }[], b: { id: string }[]): Change[] => [
+      ...b.filter((x) => !a.includes(x)).map((x) => ({ kind, id: x.id, v: 0, body: x as unknown as Change["body"] })),
+      ...a.filter((x) => !b.some((y) => y.id === x.id)).map((x) => ({ kind, id: x.id, v: 0, body: null }))
+    ];
+    return [...(batch ? [{ kind: "batch" as const, id: batch.id, v: 0, body: batch as unknown as Change["body"] }] : []), ...diff("bundle", was.bundles, next.bundles), ...diff("credit", was.credit, next.credit)];
   }
 });
 const ofBundle = (op: Op, edits: Edit[], next: Bundle) => draft(op, edits, (s) => swap(s, next));
@@ -118,7 +127,7 @@ function counts(op: Extract<Op, { kind: "counts" }>, b: Bundle): Draft {
   };
   const ids = new Set((batch.sales ?? []).filter((s) => touched.has(s.n) && s.credit).map((s) => s.credit as string));
   const bill = rebill(book().credit, ids, after, next);
-  return draft(op, changeOf(b, [...pairs, ...bill.pairs]), (s) => ({ ...swap(s, next), credit: bill.credit }), () => setBatch(after));
+  return draft(op, changeOf(b, [...pairs, ...bill.pairs]), (s) => ({ ...swap(s, next), credit: bill.credit }), after);
 }
 
 function purchase(op: Extract<Op, { kind: "purchase" }>, b: Bundle): Draft {
@@ -164,7 +173,7 @@ function sale(op: Extract<Op, { kind: "sale" }>, b: Bundle): Draft | null {
     ["Payment", each((k) => (wasDue(entryOf(k)) ? "On credit" : "Paid")), credit && settled < amount ? "On credit" : "Paid"],
     ...(whole ? [[PAID, formatRupees(whole.settled ?? 0), formatRupees(settled)] as Pair] : []), ...bill.pairs
   ], whole ? { kind: "customer", party: who || whole.party, amount: round2(settled - (whole.settled ?? 0)) } : undefined);
-  return draft(op, edits, (s) => ({ ...s, credit: !entry ? bill.credit : whole ? bill.credit.map((e) => (e.id === whole.id ? entry : e)) : [entry, ...bill.credit] }), () => setBatch(after));
+  return draft(op, edits, (s) => ({ ...s, credit: !entry ? bill.credit : whole ? bill.credit.map((e) => (e.id === whole.id ? entry : e)) : [entry, ...bill.credit] }), after);
 }
 
 const firstText = (f: Bundle["first"] | null) => (!f ? "Not answered" : !f.held ? "Not held" : f.returned ? "Held, returned" : f.unsold ? "Held, not sold" : "Held, sold");
@@ -255,14 +264,14 @@ export function isLocked(op: Op, now: number): boolean {
 
 export function askAdmin(d: Draft, why: string) {
   const note = why.replace(/\s+/g, " ").trim().slice(0, 120);
-  shopLedgerStore().patch((s) => ({ ...s, requests: [{ id: `r${stamp()}`, at: new Date().toISOString(), op: d.op, edits: d.edits, status: "waiting", ...(note ? { why: note } : {}) }, ...s.requests] }));
+  shopLedgerStore().patch((s) => ({ ...s, requests: [{ id: `r${stamp()}`, at: new Date().toISOString(), op: d.op, changes: d.changes(), edits: d.edits, status: "waiting", ...(note ? { why: note } : {}) }, ...s.requests] }));
 }
 export const takeBack = (id: string) => shopLedgerStore().patch((s) => ({ ...s, requests: s.requests.filter((r) => r.id !== id || r.status !== "waiting") }));
 /** The admin's answer. A yes makes the change against the book as it is now. */
 export function answerChange(id: string, ok: boolean, reason?: string) {
   const r = book().requests.find((x) => x.id === id && x.status === "waiting");
   if (!r) return;
-  const d = ok ? draftOf(r.op) : null;
+  const d = ok && r.op ? draftOf(r.op) : null;
   const done = !!d?.edits.length;
   if (done) d.apply(true);
   const why = ok && !done ? "There was nothing left to change" : reason;

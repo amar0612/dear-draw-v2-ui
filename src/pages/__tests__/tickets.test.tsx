@@ -1,3 +1,4 @@
+import { setAccount } from "../../account/client";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -294,9 +295,11 @@ describe("admin office", () => {
     expect(checkName("Official 9800000000", null, shops).map((c) => c.ok)).toEqual([true, false, false]);
   });
 
-  it("stays shut outside the demo", async () => {
+  it("stays shut while the secure sign-in has no address", async () => {
+    setAccount(null);
     open("/premium/admin", true);
     expect(await screen.findByText(/needs a secure admin sign-in/)).toBeInTheDocument();
+    setAccount(undefined);
     expect(screen.queryByTestId("name-request")).toBeNull();
   });
 });

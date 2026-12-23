@@ -7,6 +7,9 @@ interface ImportMetaEnv {
   readonly VITE_PUSH_URL?: string;
   readonly VITE_ROUTER?: "browser" | "memory";
   readonly VITE_VAPID_PUBLIC_KEY?: string;
+  readonly VITE_CUSTOMER_API_URL?: string;
+  readonly VITE_SUPABASE_URL?: string;
+  readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
 }
 
 interface ImportMeta {

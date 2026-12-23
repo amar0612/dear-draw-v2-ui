@@ -1,3 +1,4 @@
+import { setSession } from "../../account/session";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -75,6 +76,8 @@ describe("shop ledger", () => {
     await userEvent.click(desks().getByRole("link", { name: "Edits" }));
     expect(await screen.findByTestId("change-request")).toHaveTextContent("Waiting for the admin");
     cleanup();
+
+    setSession({ signedIn: true, phone: "+919800000000" });
 
     renderApp("/premium/admin", createMockClient(), "mock");
     const card = await screen.findByTestId("ledger-request");

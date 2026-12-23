@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { carryForward, isExpiredBundle, type Bundle, type CreditEntry, type Edit } from "./domain";
+import type { Change } from "../account/client";
 import type { Op } from "./edits";
 
 /** The shop ledger lives only in this browser's storage. Nothing is sent to a server. */
@@ -11,7 +12,10 @@ type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 export interface ChangeRequest {
   id: string;
   at: string;
-  op: Op;
+  /** Missing on a request brought back from the online backup: the server works that one out. */
+  op?: Op;
+  /** The records as they would be, for the server. */
+  changes?: Change[];
   /** What it would change, as it was when the seller asked. */
   edits: Edit[];
   why?: string;
@@ -85,7 +89,7 @@ const isEdit = (x: unknown): x is Edit => !!x && typeof x === "object" && ["id",
 const isRequest = (x: unknown): x is ChangeRequest => {
   if (!x || typeof x !== "object") return false;
   const o = x as Record<string, unknown>;
-  return typeof o.id === "string" && typeof o.at === "string" && !!o.op && typeof o.op === "object" && Array.isArray(o.edits) && o.edits.length > 0 && o.edits.every(isEdit) && ["waiting", "approved", "declined"].includes(o.status as string);
+  return typeof o.id === "string" && typeof o.at === "string" && (o.op === undefined || (!!o.op && typeof o.op === "object")) && Array.isArray(o.edits) && o.edits.length > 0 && o.edits.every(isEdit) && ["waiting", "approved", "declined"].includes(o.status as string);
 };
 const isCounts = (x: unknown) => x === undefined || (!!x && typeof x === "object" && Object.values(x).every((v) => Number.isInteger(v) && (v as number) >= 0));
 

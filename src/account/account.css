@@ -1,0 +1,29 @@
+/* Signing in, and the online backup card. */
+.acc { display: grid; gap: var(--s-4); }
+.acc p { margin: 0; text-align: center; text-wrap: balance; }
+.acc__steps { display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; list-style: none; }
+.acc__steps li { display: flex; align-items: center; color: #8f93b8; }
+.acc__steps li + li::before { content: ""; width: 34px; height: 1px; background: currentcolor; }
+.acc__steps li[data-on] { color: #ebcd8a; }
+.acc__steps svg { box-sizing: content-box; width: 20px; height: 20px; padding: 10px; border: 1px solid currentcolor; border-radius: 50%; }
+.acc .input { min-height: 54px; font-size: 1.125rem; }
+.acc__phone { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-3); }
+.acc__phone b { font: 600 1.125rem var(--font-mono); }
+.acc .acc__code { font: 600 1.625rem var(--font-mono); letter-spacing: 0.32em; text-indent: 0.32em; text-align: center; }
+.acc__show { display: inline-flex; align-items: center; justify-self: center; gap: var(--s-2); min-height: 44px; }
+.acc__show input { width: 20px; height: 20px; }
+.acc__bad { color: #ffb4a9; font-weight: 600; }
+.acc__link { min-height: 44px; border: 0; background: none; color: #ebcd8a; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.bk { display: grid; justify-items: center; gap: var(--s-3); padding: var(--s-5) var(--s-4); border: 1px solid rgb(235 205 138 / 0.42); border-radius: 24px; background: linear-gradient(180deg, #171b3a, #0f1229); text-align: center; }
+.bk h2 { font-size: 1.375rem; font-weight: 700; text-wrap: balance; }
+.bk p { margin: 0; max-width: 46ch; color: #d3d6f3; text-wrap: balance; }
+.bk__art { display: grid; place-items: center; width: 60px; height: 60px; border: 1px solid #ebcd8a; border-radius: 50%; color: #ebcd8a; }
+.bk[data-safe] .bk__art { border-color: #7be8ad; color: #7be8ad; }
+.bk__art svg { width: 30px; height: 30px; }
+.bk .bk__note { color: #ffe3a1; }
+.bk .bk__demo { font-size: var(--fs-sm); }
+.bk__do { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+.bk__do .btn { min-height: 48px; }
+.adm__who { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-2) var(--s-4); margin: 0; }
+.adm__who button { min-height: 44px; }
+.adm__warn { margin: 0; padding: var(--s-3); border-radius: 12px; background: #ffe2dd; color: #7d150d; font-weight: 600; text-align: center; }

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { IconCamera, IconLayers, IconMap, IconStore } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { useSettleDraws } from "../../seller/settle";
+import { BackupCard } from "../../account/BackupCard";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { goTo, usePageAction } from "../pageAction";
@@ -57,6 +58,7 @@ export function SellerPage() {
         <p className="desk__sample">This is a made-up sample shop. <button type="button" onClick={clearSample} data-testid="clear-sample">Clear it and start mine</button></p>
       ) : null}
 
+      {empty ? <BackupCard now={now} fresh /> : null}
       {ready ? null : (
         <SetupSteps
           onSample={empty ? loadSample : null}
@@ -82,6 +84,7 @@ export function SellerPage() {
       </nav>
 
       <CallRequests />
+      {empty ? null : <BackupCard now={now} />}
       <DayFeed batches={seller.batches} now={now} onAdd={toAdd} />
       <DayGuide open={!ready} />
 
