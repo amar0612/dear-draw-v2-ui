@@ -137,8 +137,6 @@
 @keyframes caret { 50% { opacity: 0; } }
 /* On phones the header has these shortcuts. */
 @media (max-width: 959px) { .quick--desk { display: none; } }
-.call-list[hidden] { display: none; }
-#desk-sec-calls .sec-hint { margin: var(--s-2) auto 0; }
 
 /* Rows read from a receipt, as ticket lines to compare with the paper */
 .rcheck { display: grid; gap: var(--s-4); }

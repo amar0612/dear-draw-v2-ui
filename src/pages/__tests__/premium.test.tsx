@@ -182,7 +182,7 @@ describe("premium demo", () => {
     await userEvent.keyboard("{Escape}");
     await userEvent.click(within(setup).getByTestId("sample-shop"));
     expect(screen.queryByTestId("setup")).toBeNull();
-    expect(screen.getByTestId("call-requests")).toBeInTheDocument();
+    expect(screen.queryByText("Customers asking for a call")).toBeNull();
     expect(Number(screen.getByTestId("open-numbers").textContent)).toBeGreaterThan(0);
     const own = { id: "mine", slot: "8pm" as const, code: "E5", perNumber: 5, drawDate: new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10), series: "11Q", from: 100, to: 109, qty: 50, sold: [] };
     act(() => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: [...s.seller.batches, own] } })));

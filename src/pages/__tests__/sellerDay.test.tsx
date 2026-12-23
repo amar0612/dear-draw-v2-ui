@@ -59,10 +59,48 @@ describe("today's summary", () => {
     expect(await screen.findByRole("heading", { name: /No tickets for Dear 1 PM today/i })).toBeInTheDocument();
   });
 
+  it("takes the customer's name on the number card itself", async () => {
+    open("/premium/today?draw=1pm");
+    await userEvent.click(await screen.findByRole("button", { name: /^54654, unsold/ }));
+    await userEvent.type(screen.getByTestId("marks-who"), "Bimal Das");
+    await userEvent.click(within(screen.getByTestId("marks-do")).getByRole("button", { name: "Sold" }));
+    expect(await screen.findByTestId("guard")).toHaveTextContent("Bimal Das");
+    await sure();
+    expect(book().bundles[0]?.unsold).toEqual({});
+    expect(premiumStore().get().seller.batches[0]?.sales).toMatchObject([{ n: 54654, who: "Bimal Das", price: 7 }]);
+    expect(screen.queryByTestId("sale-sheet")).toBeNull();
+    // The name shows again on the card, and can be corrected there without touching the count.
+    await userEvent.click(screen.getByRole("button", { name: /^54654, 10 sold|^54654, sold/ }));
+    expect(screen.getByTestId("marks-who")).toHaveValue("Bimal Das");
+    await userEvent.clear(screen.getByTestId("marks-who"));
+    await userEvent.type(screen.getByTestId("marks-who"), "Bimal Roy");
+    await userEvent.click(within(screen.getByTestId("marks-do")).getByRole("button", { name: "Sold" }));
+    await sure();
+    expect(premiumStore().get().seller.batches[0]?.sales).toHaveLength(1);
+    expect(premiumStore().get().seller.batches[0]?.sales?.[0]?.who).toBe("Bimal Roy");
+  });
+
+  it("shows two ribbons at a time and clears one for the day, not from the ledger", async () => {
+    const more = [1, 2, 3].map((i) => ({ ...bundle, id: `x${i}`, deskId: `y${i}`, series: `7${i}K`, supplier: `Agency ${i}` }));
+    shopLedgerStore().replaceSample("", { bundles: [bundle, ...more], credit: [], history: [], requests: [] });
+    const view = open("/premium/today?draw=1pm");
+    const feed = await screen.findByTestId("ribbons");
+    expect(within(feed).getAllByRole("listitem")).toHaveLength(2);
+    await userEvent.click(within(feed).getByRole("button", { name: /^See all/ }));
+    const n = within(feed).getAllByRole("listitem").length;
+    await userEvent.click(within(feed).getByRole("button", { name: "Clear: Tickets from Agency 2" }));
+    await waitFor(() => expect(within(feed).getAllByRole("listitem")).toHaveLength(n - 1));
+    expect(book().bundles).toHaveLength(4);
+    view.unmount();
+    open("/premium/today?draw=1pm");
+    await userEvent.click(within(await screen.findByTestId("ribbons")).getByRole("button", { name: /^See all/ }));
+    expect(screen.queryByText("Tickets from Agency 2")).toBeNull();
+  });
+
   it("sells on credit with a name, and the credit page settles it", async () => {
     open("/premium/today?draw=1pm");
     await userEvent.click(await screen.findByRole("button", { name: /^54652, sold/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Customer and price" }));
+    await userEvent.click(screen.getByRole("button", { name: "Price or credit" }));
     const sheet = await screen.findByTestId("sale-sheet");
     await userEvent.type(within(sheet).getByTestId("ed-who"), "Ravi");
     await userEvent.click(within(sheet).getByRole("button", { name: "On credit" }));

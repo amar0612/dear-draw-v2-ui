@@ -1,16 +1,14 @@
 import { useBlocker } from "react-router";
-import { premiumStore } from "../store";
+import { isDashboard, premiumStore } from "../store";
 import { closeShop } from "../shopOpen";
 import { useT } from "../../i18n";
 import { Sheet } from "./Sheet";
 import "./sign-out.css";
 
-const DASHBOARD = /^\/premium\/(seller|tickets|today|prizes|credit|on-hold|shop-ledger|explore|ledger)/;
-
 /** Leaving a dashboard for Home or the sign-in page, by a button or the phone's Back, signs the person out. It asks first. */
 export function SignOutGuard() {
   const t = useT();
-  const leave = useBlocker(({ currentLocation: a, nextLocation: b }) => !!premiumStore().get().role && DASHBOARD.test(a.pathname) && (b.pathname === "/" || b.pathname === "/premium"));
+  const leave = useBlocker(({ currentLocation: a, nextLocation: b }) => !!premiumStore().get().role && isDashboard(a.pathname) && (b.pathname === "/" || b.pathname === "/premium"));
   if (leave.state !== "blocked") return null;
   const seller = premiumStore().get().role === "seller";
   const out = () => {

@@ -32,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: "premium/tickets", lazy: async () => ({ Component: (await import("../premium/pages/TicketsPage")).TicketsPage }) },
       { path: "premium/today", lazy: async () => ({ Component: (await import("../premium/pages/TodayPage")).TodayPage }) },
       { path: "premium/credit", lazy: async () => ({ Component: (await import("../premium/pages/CreditPage")).CreditPage }) },
+      { path: "premium/calls", lazy: async () => ({ Component: (await import("../premium/pages/CallsPage")).CallsPage }) },
       { path: "premium/prizes", lazy: async () => ({ Component: (await import("../premium/pages/PrizesPage")).PrizesPage }) },
       { path: "premium/on-hold", lazy: async () => ({ Component: (await import("../premium/pages/OnHoldPage")).OnHoldPage }) },
       // The admin side has its own login, apart from the shops: Settings, Regulation, Administration.

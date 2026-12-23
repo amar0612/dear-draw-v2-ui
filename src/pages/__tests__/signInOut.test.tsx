@@ -113,7 +113,7 @@ describe("customer names and the ₹7 price", () => {
     markDrawSeen(`${TODAY}|1pm`);
     open("/premium/today?draw=1pm");
     await userEvent.click(await screen.findByRole("button", { name: /^54652, sold/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Customer and price" }));
+    await userEvent.click(screen.getByRole("button", { name: "Price or credit" }));
     const sheet = await screen.findByTestId("sale-sheet");
     await userEvent.type(within(sheet).getByTestId("ed-who"), "Ravi");
     await userEvent.clear(within(sheet).getByTestId("ed-price"));
@@ -123,13 +123,19 @@ describe("customer names and the ₹7 price", () => {
     await userEvent.click(screen.getByTestId("guard-yes"));
     expect(seller().batches[0]?.sales).toMatchObject([{ n: 54652, who: "Ravi", price: 7 }]);
   });
+});
 
-  it("runs the latest activity on the desk, and opens the ledger from it", async () => {
+describe("closing the app", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const openedBy = (type: string) => vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type }] as unknown as PerformanceEntryList);
+
+  it("signs out, but a refresh does not", () => {
     signedIn(true);
-    markDrawSeen(`${TODAY}|1pm`);
-    shopLedgerStore().replaceSample("", { bundles: [{ ...bundle, supplier: "Agency not written" }], credit: [], history: [], requests: [] });
-    const { router } = open("/premium/seller");
-    await userEvent.click(await screen.findByRole("button", { name: /New tickets added/ }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/premium/shop-ledger"));
+    openedBy("reload");
+    resetPremiumStore(localStorage);
+    expect(premiumStore().get().role).toBe("seller");
+    openedBy("navigate");
+    resetPremiumStore(localStorage);
+    expect([premiumStore().get().role, seller().name]).toEqual([null, "My Shop"]);
   });
 });

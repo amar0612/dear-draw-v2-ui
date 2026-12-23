@@ -154,6 +154,4 @@
 .setup__foot .btn { flex: 1 1 130px; }
 .setup__foot p { order: 1; width: 100%; font-weight: 400; }
 /* What just happened, running at the top of the desk. */
-.desk-tape { --panel: #14183a; --hair: rgb(235 205 138 / 0.4); --quiet: #b9bde0; --gold-text: #ebcd8a; --ink: 255 255 255; --ivory: #fff; --up: #8fd6b1; --down: #ffb0a4; }
-.desk-tape .tape { border-radius: 24px; }
-.desk-tape .tape h2 { font-size: 1.0625rem; font-weight: 600; color: #ffe3a1; }
+.calls-empty { padding: 18vh var(--s-4); text-align: center; }

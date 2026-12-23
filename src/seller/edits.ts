@@ -16,7 +16,7 @@ import { shopLedgerStore, type ShopLedger } from "./store";
  */
 export type Op =
   /** Tickets of some numbers kept or returned; the rest of each number is sold. */
-  | { kind: "counts"; bundle: string; set: { num: string; kept: number; returned: number }[] }
+  | { kind: "counts"; bundle: string; set: { num: string; kept: number; returned: number }[]; /** Who bought the ones marked sold. */ who?: string }
   | ({ kind: "purchase"; bundle: string } & Pick<Bundle, "supplier" | "buyPrice" | "sellPrice" | "paid">)
   | { kind: "sale"; bundle: string; nums: number[]; who: string; price: number; credit: boolean }
   | { kind: "first"; bundle: string; first: Bundle["first"] | null }
@@ -109,8 +109,12 @@ function counts(op: Extract<Op, { kind: "counts" }>, b: Bundle): Draft {
     unsold = withCount(unsold, x.num, Math.max(0, Math.min(x.kept, b.perNumber - back)));
   }
   const at = new Date().toISOString();
+  const batch = batchOf(b);
+  const who = tidy(op.who ?? "");
+  // A number on credit already has its customer, whose dues hang on the name.
+  const named = new Set(!who ? [] : nums.map((x) => Number(x.num)).filter((k) => soldOf({ ...b, unsold, returned }, pad5(k)) > 0 && batch && !batch.sales?.some((s) => s.n === k && s.credit)));
   const moved = nums.some((x) => (b.returned?.[x.num] ?? 0) !== (returned[x.num] ?? 0));
-  const next: Bundle = { ...b, unsold, returned, unsoldAt: at, ...(moved ? { returnedAt: at } : {}) };
+  const next: Bundle = { ...b, unsold, returned, unsoldAt: at, ...(moved ? { returnedAt: at } : {}), ...(b.winners ? { winners: Object.fromEntries(Object.entries(b.winners).filter(([k]) => !named.has(Number(k)))) } : {}) };
   // Numbers that change in the same way are one line.
   const same = new Map<string, { from: string; to: string; nums: number[] }>();
   for (const { num } of nums) {
@@ -121,15 +125,19 @@ function counts(op: Extract<Op, { kind: "counts" }>, b: Bundle): Draft {
     same.set(`${from}|${to}`, g);
   }
   const pairs: Pair[] = [...same.values()].map((g) => [rangeText(g.nums), g.from, g.to]);
-  const batch = batchOf(b);
   if (!batch) return ofBundle(op, changeOf(b, pairs), next);
+  const had = new Map((batch.sales ?? []).map((s) => [s.n, s]));
+  if (named.size) pairs.push(["Customer", [...new Set([...named].map((k) => b.winners?.[pad5(k)] ?? had.get(k)?.who ?? UNNAMED))].join(", "), who]);
   const touched = new Set(nums.map((x) => Number(x.num)));
   const isSold = (k: number) => soldOf(next, pad5(k)) > 0;
   const after: StockBatch = {
     ...batch,
     sold: [...batch.sold.filter((k) => !touched.has(k)), ...[...touched].filter(isSold)].sort((x, y) => x - y),
     returned: [...(batch.returned ?? []).filter((k) => !touched.has(k)), ...[...touched].filter((k) => returned[pad5(k)] === b.perNumber)].sort((x, y) => x - y),
-    sales: (batch.sales ?? []).filter((s) => !touched.has(s.n) || isSold(s.n))
+    sales: [
+      ...(batch.sales ?? []).filter((s) => !named.has(s.n) && (!touched.has(s.n) || isSold(s.n))),
+      ...[...named].map((k) => ({ ...(had.get(k) ?? { n: k, at: Date.now(), price: b.sellPrice }), who }))
+    ]
   };
   const ids = new Set((batch.sales ?? []).filter((s) => touched.has(s.n) && s.credit).map((s) => s.credit as string));
   const bill = rebill(book().credit, ids, after, next);

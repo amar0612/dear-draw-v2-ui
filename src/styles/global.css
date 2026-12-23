@@ -3809,20 +3809,6 @@ a.chip {
   gap: var(--s-3);
   margin: var(--s-3) 0;
 }
-.call-list { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-2); }
-.call-list__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding: var(--s-3);
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: rgb(255 255 255 / 0.02);
-}
-.call-list__actions { display: flex; gap: var(--s-2); }
-
 .call-screen {
   position: fixed;
   inset: 0;

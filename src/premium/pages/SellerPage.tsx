@@ -3,18 +3,16 @@ import { Link } from "react-router";
 import { IconCamera, IconLayers, IconMap, IconStore } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { useSettleDraws } from "../../seller/settle";
-import { BackupCard, RestoreShop } from "../../account/BackupCard";
 import { useShopLedger } from "../../seller/store";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { goTo, usePageAction } from "../pageAction";
 import { SLOT_LABEL } from "../receipt";
-import { byDraw, countStock } from "../stock";
+import { allHeld, byDraw, countStock } from "../stock";
 import { premiumStore, usePremium } from "../store";
 import { AddTickets, ReceiptArt, TicketArt, type AddWay } from "../desk/AddTickets";
 import { DayFeed } from "../desk/DayFeed";
 import { endGreeting, useDrawCall, useGreeting } from "../desk/drawSeen";
-import { DeskFeed } from "../desk/DeskFeed";
 import { DayGuide, SetupSteps } from "../desk/Guide";
 import { clearSample, isSample, loadSample } from "../desk/sample";
 import { ShopNameSheet } from "../desk/ShopName";
@@ -23,14 +21,13 @@ import { Shopfront } from "../desk/Shopfront";
 import "../desk/desk.css";
 import "../desk/paper.css";
 import "../desk/tickets.css";
-import { CallRequests } from "../components/CallRequests";
 import { goLive } from "../shopOpen";
 import { ThemeSheet } from "../storefront/ThemeSheet";
 
 export function SellerPage() {
   const now = useNow(60_000).getTime();
   const state = usePremium();
-  const { seller, calls } = state;
+  const { seller } = state;
   const [adding, setAdding] = useState<AddWay | null>(null);
   const [naming, setNaming] = useState(false);
   const [theming, setTheming] = useState(false);
@@ -52,14 +49,11 @@ export function SellerPage() {
   const toAdd = () => setAdding("scan");
   usePageAction((a) => {
     if (a === "add") toAdd();
-    if (a === "calls") goTo("desk-sec-calls");
   });
-  const waiting = (calls ?? []).filter((c) => c.shopId === "own").length;
 
   return (
     <div className="premium-page desk">
       <DashboardTabs side="seller" />
-      <DeskFeed now={now} />
       <Shopfront seller={seller} now={now} upcoming={stockNow} openNumbers={openNumbers} onRename={() => setNaming(true)} onThemes={() => setTheming(true)} onChange={setProfile} />
       {sample ? (
         <p className="desk__sample">This is a made-up sample shop. <button type="button" onClick={clearSample} data-testid="clear-sample">Clear it and start mine</button></p>
@@ -68,7 +62,7 @@ export function SellerPage() {
       <dl className="till" aria-label="Your counter now">
         <div><dt>Numbers left</dt><dd data-testid="open-numbers">{openNumbers}</dd></div>
         <div><dt>Sold</dt><dd>{soldNow}</dd></div>
-        <div><dt>Calls waiting</dt><dd>{waiting}</dd></div>
+        <div><dt>On hold</dt><dd>{allHeld(seller.batches, now).length}</dd></div>
       </dl>
       <nav className="quick quick--desk" aria-label="Quick actions">
         <button type="button" onClick={toAdd}><IconCamera aria-hidden="true" />Add tickets</button>
@@ -77,8 +71,6 @@ export function SellerPage() {
         <Link to="/premium/explore"><IconMap aria-hidden="true" />Customer view</Link>
       </nav>
 
-      <CallRequests />
-      <BackupCard now={now} />
       <DayFeed batches={seller.batches} now={now} onAdd={toAdd} />
       <DayGuide open={!ready} />
 
@@ -108,7 +100,7 @@ export function SellerPage() {
       {call || (ready && !(greeting && !seller.sharing)) ? null : (
         <SetupSteps
           {...(seller.hasOpened ? { onClose: endGreeting } : {})} {...(empty ? { onSample: () => { loadSample(); endGreeting(); } } : {})}
-          foot={seller.hasOpened ? <button type="button" className="btn" onClick={endGreeting}>Not now</button> : <div className="setup__foot">{empty ? <RestoreShop /> : null}<Link to="/premium" className="btn">Sign out</Link></div>}
+          foot={seller.hasOpened ? <button type="button" className="btn" onClick={endGreeting}>Not now</button> : <div className="setup__foot"><Link to="/premium" className="btn">Sign out</Link></div>}
           steps={[
             { title: "Name your shop", text: "Customers see this name on the map and on your board.", done: !!seller.name.trim(), action: "Type the name", go: () => setNaming(true) },
             { title: "Put it on the map", text: "Tap your place on the map, or use your phone's location.", done: !!seller.loc, action: "Open the map", go: () => setPicking(true) },

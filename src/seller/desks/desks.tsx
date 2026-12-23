@@ -6,7 +6,7 @@ import { addDays, drawInstant } from "../../premium/draws";
 import type { StockBatch } from "../../premium/receipt";
 import { agencies, boughtLines, customers, plural, plusMinus, prizeLines, unsoldLines, type PrizeLine, type SoldLine } from "../book";
 import { balances, SELLER_KEEP_DAYS, shopTotals, type BundleOutcome } from "../domain";
-import { downloadBlob, downloadText } from "../download";
+import { saveFile, type Saved } from "../download";
 import { askText, drawOf, rangeOf, takeBack } from "../edits";
 import { tablesPdf } from "../pdf";
 import { ProfitLine } from "../ProfitLine";
@@ -193,24 +193,34 @@ export function DuesDesk({ v, ledger }: DeskProps) {
   );
 }
 
+const SAVED: Record<Saved, string> = {
+  saved: "Saved. Look in your phone's downloads.",
+  declined: "Not saved. Tap Download again when you want it.",
+  failed: "This browser could not save the file. Open the app in Chrome and try again."
+};
+const sizeOf = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 export function ExportDesk({ v, now, today, rows, ledger, batches, shop }: DeskProps) {
   const [which, setWhich] = useState<Report[]>(REPORTS.filter((r) => r.id !== "edits").map((r) => r.id));
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const tables = () => reportTables(REPORTS.map((r) => r.id).filter((r) => which.includes(r)), { rows, ledger, batches, first: v.first, last: v.last, now });
+  const [files, setFiles] = useState<{ name: string; kind: string; about: string; blob: Blob }[]>([]);
+  const picked = REPORTS.map((r) => r.id).filter((r) => which.includes(r));
+  const tables = () => reportTables(picked, { rows, ledger, batches, first: v.first, last: v.last, now });
   const name = `shop-ledger-${v.first}-to-${v.last < today || v.span !== "all" ? v.last : today}`;
-  const done = (ok: boolean, what: string) => setNote(ok ? `${what} made. Look in your phone's downloads.` : "This browser could not save the file.");
-  const pdf = async () => {
+  const make = async (kind: "PDF" | "CSV") => {
     setBusy(true);
-    setNote("Making the PDF…");
+    setNote(`Making the ${kind}…`);
     try {
-      done(downloadBlob(`${name}.pdf`, await tablesPdf(shop, `Shop ledger · ${v.when}`, tables())), "PDF");
+      const blob = kind === "PDF" ? await tablesPdf(shop, `Shop ledger · ${v.when}`, tables()) : new Blob([tablesCsv(tables())], { type: "text/csv;charset=utf-8" });
+      setFiles((had) => [{ name: `${name}.${kind.toLowerCase()}`, kind, about: `${v.when}, ${picked.length} ${picked.length === 1 ? "part" : "parts"}`, blob }, ...had.filter((f) => f.kind !== kind)]);
+      setNote(`Your ${kind} is ready below. Tap Download to keep it.`);
     } catch {
-      setNote("The PDF could not be made on this phone. Try the spreadsheet.");
+      setNote(`The ${kind} could not be made on this phone.`);
     } finally {
       setBusy(false);
     }
   };
+  const get = async (f: (typeof files)[number]) => setNote(SAVED[await saveFile(f.name, f.blob)]);
   return (
     <section className="bank" data-testid="desk-export">
       <DeskHead title="Export">Save your book as a file to keep, print or send.</DeskHead>
@@ -220,10 +230,15 @@ export function ExportDesk({ v, now, today, rows, ledger, batches, shop }: DeskP
         {REPORTS.map((r) => <label key={r.id}><input type="checkbox" checked={which.includes(r.id)} onChange={(e) => setWhich(e.target.checked ? [...which, r.id] : which.filter((x) => x !== r.id))} /><span>{r.label}</span></label>)}
       </fieldset>
       <div className="bank-do__main">
-        <button type="button" className="btn btn--primary" disabled={!which.length || busy} onClick={() => void pdf()} data-testid="save-pdf">Save PDF</button>
-        <button type="button" className="btn" disabled={!which.length || busy} onClick={() => done(downloadText(`${name}.csv`, tablesCsv(tables()), "text/csv;charset=utf-8"), "Spreadsheet (CSV)")} data-testid="save-csv">Save CSV</button>
+        <button type="button" className="btn btn--primary" disabled={!which.length || busy} onClick={() => void make("PDF")} data-testid="make-pdf">Create PDF</button>
+        <button type="button" className="btn" disabled={!which.length || busy} onClick={() => void make("CSV")} data-testid="make-csv">Create CSV</button>
       </div>
       {note ? <p className="bank-warn" role="status">{note}</p> : null}
+      {files.length ? (
+        <ul className="bank-files" aria-label="Your files">
+          {files.map((f) => <li key={f.kind} data-testid="export-file"><i aria-hidden="true">{f.kind}</i><span><b>{f.name}</b><small>{f.about}, {sizeOf(f.blob.size)}</small></span><button type="button" className="btn btn--primary" onClick={() => void get(f)} aria-label={`Download ${f.kind}`}>Download</button></li>)}
+        </ul>
+      ) : null}
       <p className="bank__small">PDF is for reading and printing. CSV opens in Excel or Google Sheets. The file has your customers' names in it, so share it with care.</p>
     </section>
   );

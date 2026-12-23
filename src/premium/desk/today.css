@@ -87,3 +87,9 @@
 .marks__to .btn[data-state] { border-color: transparent; background: #17663f; color: #fff; }
 .marks__to .btn[data-state="returned"] { background: #2b5876; }
 .marks__to .btn[data-state="kept"] { background: #8d2335; }
+.marks__who { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-3); font-size: var(--fs-sm); }
+.marks__do .marks__who .input { min-height: 46px; border-color: #8a6420; background: #fff; color: #2b1804; }
+.marks__who .input::placeholder { color: #6b5836; }
+.marks__owed { margin: 0; font-size: var(--fs-sm); }
+/* The number just picked stays above the box that opens for it. */
+.marks__grid button { scroll-margin-block: 90px 400px; }

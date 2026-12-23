@@ -1,8 +1,7 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense } from "react";
 import { NavLink } from "react-router";
 import { IconCredit, IconLayers, IconLedger, IconMap, IconSheet, IconStore, IconTrophy } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
-import { startBackup } from "../../account/backup";
 import { creditItems } from "../../seller/credits";
 import { useShopLedger } from "../../seller/store";
 
@@ -33,7 +32,6 @@ export function DashboardTabs({ side }: { side: keyof typeof TABS }) {
 }
 
 function SellerTabs() {
-  useEffect(startBackup, []);
   const now = useNow(60_000).getTime();
   const late = creditItems(useShopLedger(), now).filter((x) => x.late).length;
   return <><Tabs side="seller" late={late} /><Suspense fallback={null}><DrawCall now={now} /></Suspense></>;

@@ -6,8 +6,8 @@ const DESK = { seller: "/premium/seller", customer: "/premium/explore" } as cons
 
 /**
  * The hosted preview has no addresses of its own, so the phone's Back button
- * would close it, and reopening it would look like being signed out. Someone
- * signed in starts on their dashboard, and one spare history entry catches
+ * would close it. Someone still signed in after a refresh starts on their
+ * dashboard, and one spare history entry catches
  * Back and turns it into a step back inside the app.
  */
 export function hostedRouter() {

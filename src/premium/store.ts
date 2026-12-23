@@ -96,6 +96,26 @@ function prune(s: PremiumState, now: number): PremiumState {
   };
 }
 
+/** Pages for someone signed in. */
+export const isDashboard = (path: string) => /^\/premium\/(seller|tickets|today|prizes|credit|calls|on-hold|shop-ledger|explore|ledger)/.test(path);
+
+const IN = "dd.in";
+/**
+ * Closing the app signs the person out. Who is signed in is kept only in this
+ * tab, and read back only when the same tab was refreshed, or was put to sleep
+ * by the phone (as when its camera opens).
+ */
+function stillIn(): Role | null {
+  try {
+    const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (nav?.type !== "reload" && !(document as Document & { wasDiscarded?: boolean }).wasDiscarded) return null;
+    const r = sessionStorage.getItem(IN);
+    return r === "seller" || r === "customer" ? r : null;
+  } catch {
+    return null;
+  }
+}
+
 class PremiumStore {
   private state: PremiumState;
   private listeners = new Set<() => void>();
@@ -112,7 +132,7 @@ class PremiumStore {
       loaded = EMPTY;
     }
     // The app was closed or reloaded, so the shop starts closed until the seller taps Go live.
-    this.state = prune({ ...loaded, seller: { ...loaded.seller, sharing: false } }, Date.now());
+    this.state = prune({ ...loaded, role: stillIn(), seller: { ...loaded.seller, sharing: false } }, Date.now());
   }
 
   get = () => this.state;
@@ -128,7 +148,8 @@ class PremiumStore {
     if (next.seller !== prev.seller) next = { ...next, seller: { ...next.seller, updatedAt: Date.now() } };
     this.state = prune(next, Date.now());
     try {
-      this.storage?.setItem(KEY, JSON.stringify(this.state));
+      this.storage?.setItem(KEY, JSON.stringify({ ...this.state, role: null }));
+      if (this.state.role) sessionStorage.setItem(IN, this.state.role); else sessionStorage.removeItem(IN);
     } catch {
       // Storage full or blocked: keep the state for this visit only.
     }
@@ -142,7 +163,7 @@ class PremiumStore {
       if (!raw) return;
       const parsed = JSON.parse(raw) as PremiumState;
       if (parsed.version !== 1) return;
-      this.state = prune(migrate({ ...EMPTY, ...parsed, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } }), Date.now());
+      this.state = prune(migrate({ ...EMPTY, ...parsed, role: this.state.role, seller: { ...EMPTY.seller, ...parsed.seller }, customer: { ...EMPTY.customer, ...parsed.customer } }), Date.now());
       for (const l of this.listeners) l();
     } catch {
       // unreadable: keep what we have
@@ -183,8 +204,4 @@ export function requestCallBack(shopId: string, shopName: string) {
     ...s,
     calls: [...(s.calls ?? []).filter((c) => c.shopId !== shopId), { id: `c${Date.now().toString(36)}`, shopId, shopName, at: Date.now() }]
   }));
-}
-
-export function clearCallRequest(id: string) {
-  premiumStore().update((s) => ({ ...s, calls: (s.calls ?? []).filter((c) => c.id !== id) }));
 }

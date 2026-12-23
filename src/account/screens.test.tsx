@@ -1,8 +1,9 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockClient } from "../api/mock/mockClient";
 import { renderApp } from "../test/render";
+import { BackupCard } from "./BackupCard";
 import { AccountError, setAccount, type Account, type AdminList, type AdminMe } from "./client";
 import { createPracticeAccount } from "./practice";
 import { resetBackup } from "./backup";
@@ -22,7 +23,7 @@ afterEach(() => { cleanup(); setAccount(undefined); setSession({ signedIn: false
 
 describe("signing in to back up", () => {
   it("asks for the number, a code and the password, and never keeps the password", async () => {
-    renderApp("/premium/seller", createMockClient(), "mock");
+    render(<BackupCard now={Date.now()} />);
     await userEvent.click(await screen.findByTestId("backup-on"));
     const box = await screen.findByTestId("sign-in");
     await userEvent.type(within(box).getByTestId("acc-phone"), "9800000000");

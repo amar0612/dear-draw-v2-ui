@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { formatDrawDate } from "../domain/time";
 import { istDate } from "../premium/draws";
 import type { FeedItem } from "./feed";
@@ -17,8 +17,8 @@ function ago(at: number, now: number): string {
 }
 
 /** The shop's latest events, moving up one at a time. It waits while someone reads or touches it. */
-export function LedgerFeed({ items, now, rows = 1, onOpen }: { items: FeedItem[]; now: number; /** Lines in view at a time. */ rows?: number; onOpen: (bundle: string) => void }) {
-  const moves = items.length > rows;
+export function LedgerFeed({ items, now, onOpen }: { items: FeedItem[]; now: number; onOpen: (bundle: string) => void }) {
+  const moves = items.length > 1;
   const [top, setTop] = useState(0);
   const [stopped, setStopped] = useState(stillPhone);
   const [held, setHeld] = useState(false);
@@ -29,14 +29,14 @@ export function LedgerFeed({ items, now, rows = 1, onOpen }: { items: FeedItem[]
   }, [moves, stopped, held, items.length]);
 
   // Stopped by hand, the whole list is there to scroll.
-  const shown = !moves || stopped ? items : Array.from({ length: rows }, (_, i) => items[(top + i) % items.length] as FeedItem);
+  const shown = !moves || stopped ? items : [items[top % items.length] as FeedItem];
   return (
     <section className="tape" aria-labelledby="tape-title" data-testid="sl-feed">
       <header>
         <h2 id="tape-title">Latest in your shop</h2>
         {moves ? <button type="button" onClick={() => setStopped(!stopped)}>{stopped ? "Play" : "See all"}</button> : null}
       </header>
-      <ul style={{ "--rows": Math.min(items.length, rows) } as CSSProperties} data-all={stopped || undefined} data-many={rows > 1 || undefined}
+      <ul data-all={stopped || undefined}
         onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onPointerCancel={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
         {shown.map((x) => {
           const body = <><i aria-hidden="true" /><span><b>{x.text}</b><small>{ago(x.at, now)}</small></span><strong data-kind={x.kind}>{x.amount}</strong></>;

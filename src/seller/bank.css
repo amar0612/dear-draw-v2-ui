@@ -32,7 +32,7 @@ html[data-ledger="dark"] :is(.sl, .banked) {
 .bank__small, .bank__none { margin-top: 4px; font-size: var(--fs-sm); color: var(--quiet); }
 .bank__none { padding: var(--s-3) 0; }
 .bank-ring { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--rule); border-radius: 50%; color: var(--gold-text); font: 500 1rem var(--font-display); }
-.bank-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); border-bottom: 1px solid var(--hair); }
+.bank-tabs { column-gap: 10px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); border-bottom: 1px solid var(--hair); }
 .bank-tabs button { position: relative; min-height: 46px; padding: 0; border: 0; background: none; color: var(--quiet); font: 500 1rem var(--font-ui); cursor: pointer; }
 .bank-tabs button[aria-pressed="true"] { color: var(--ivory); font-weight: 600; }
 .bank-tabs button[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--gold-text); }
@@ -355,3 +355,14 @@ html[data-ledger="dark"] :is(.sl, .banked) {
 .bank-asks [data-status="approved"] strong { color: var(--up); }
 .bank-asks [data-status="declined"] strong { color: var(--down); }
 .bank-date.bank-date--all { display: block; padding: 12px 0; }
+
+/* The two rows of tabs sit together, straight under the header. */
+.bank-nav { display: grid; gap: var(--s-2); }
+.bank-nav .dash-tabs { margin: 0; }
+.bank-files { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.bank-files li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--hair); border-radius: 14px; background: var(--tint); }
+.bank-files i { display: grid; place-items: center; height: 54px; border: 1px solid var(--gold-text); border-radius: 4px 12px 4px 4px; color: var(--gold-text); font: 700 0.8125rem var(--font-ui); }
+.bank-files b { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.bank-files small { font-size: 0.8125rem; color: var(--quiet); }
+.bank-files .btn { min-height: 46px; padding-inline: 14px; }
+@media (max-width: 419px) { .bank-files .btn { grid-column: 1 / -1; } }

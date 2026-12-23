@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { useApiRuntime } from "../../api/context";
+import { MockBanner } from "../../components/layout/MockBanner";
 import { IconChart, IconExport, IconGauge, IconHistory, IconTrophy } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { DashboardTabs } from "../components/DashboardTabs";
@@ -23,7 +24,7 @@ import "../../seller/bank.css";
 
 const line = (d: string) => () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 const HOME = "/premium/shop-ledger";
-/** `tool` desks are in the header on a phone, so the row on the page holds only the books. */
+/** `tool` desks are in the header on a phone, so the row on the page holds only the books. Analysis opens from the overview. */
 const DESKS: Record<string, { label: string; tool?: boolean; Icon: ComponentType; Desk: ComponentType<DeskProps> }> = {
   analysis: { label: "Analysis", tool: true, Icon: () => <IconChart strokeWidth={1.5} />, Desk: AnalysisDesk },
   bought: { label: "Bought", Icon: line("M4 8h16l-1.2 12H5.2zM8 8a4 4 0 0 1 8 0M12 11v5m-2.2-2 2.2 2.2 2.2-2.2"), Desk: BoughtDesk },
@@ -93,11 +94,14 @@ export function ShopLedgerPage() {
   return (
     <Guard>
       <div className="premium-page sl">
+        <div className="bank-nav">
         <DashboardTabs side="seller" />
         <nav className="bank-desks" aria-label="Ledger desks">
           <Link data-tool to={`${HOME}${v.keep}`} aria-current={at ? undefined : "page"}><IconGauge strokeWidth={1.5} aria-hidden="true" />Overview</Link>
-          {Object.entries(DESKS).map(([id, { label, tool, Icon }]) => <Link key={id} data-tool={tool} to={`${HOME}/${id}${v.keep}`} aria-current={desk === id ? "page" : undefined}><Icon />{label}</Link>)}
+          {Object.entries(DESKS).filter(([id]) => id !== "analysis").map(([id, { label, tool, Icon }]) => <Link key={id} data-tool={tool} to={`${HOME}/${id}${v.keep}`} aria-current={desk === id ? "page" : undefined}><Icon />{label}</Link>)}
         </nav>
+        </div>
+        <MockBanner />
 
         {at ? <at.Desk key={desk} {...props} /> : (
           <>

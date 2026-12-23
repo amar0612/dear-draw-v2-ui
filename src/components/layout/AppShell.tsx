@@ -24,7 +24,7 @@ const NAV: NavItem[] = [
   { to: "/insights", label: "nav.insights", short: "nav.insightsShort", Icon: IconPulse, end: false },
   { to: "/saved", label: "nav.saved", short: "nav.saved", Icon: IconBookmark, end: false }
 ];
-const isSellerPage = (path: string) => /^\/premium\/(seller|tickets|today|prizes|credit|on-hold|shop-ledger)/.test(path);
+const isSellerPage = (path: string) => /^\/premium\/(seller|tickets|today|prizes|credit|calls|on-hold|shop-ledger)/.test(path);
 const isKey = (x: string): x is Key => x.includes(".");
 /** Dashboard plus one link per draw. */
 const RESULTS_LINKS = 1 + RELEASE_1_DRAWS.length;
@@ -118,7 +118,8 @@ export function AppShell() {
 
       <main className="main" id="main" ref={mainRef} tabIndex={-1} style={{ outline: "none" }}>
         <div className="main__inner">
-          <MockBanner />
+          {/* In the ledger the page puts it under its tabs. */}
+          {location.pathname.startsWith("/premium/shop-ledger") ? null : <MockBanner />}
           <Outlet />
         </div>
       </main>

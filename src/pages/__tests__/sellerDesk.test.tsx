@@ -138,11 +138,13 @@ describe("seller header", () => {
     await userEvent.click(within(bar).getByRole("link", { name: "Add tickets" }));
     expect(await screen.findByTestId("add-tickets")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(within(bar).getByRole("link", { name: "Shop ledger" }));
+    await userEvent.click(within(bar).getByRole("link", { name: "Calls" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Calls" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Shop ledger" }));
     expect(await screen.findByRole("navigation", { name: "Ledger desks" })).toBeInTheDocument();
     // The ledger has its own tools, and nothing there adds tickets.
     const tools = within(screen.getByRole("navigation", { name: "Ledger tools" }));
-    expect(tools.getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Overview", "Analysis", "Export", "Edits"]);
+    expect(tools.getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Overview", "Export", "Edits"]);
     await userEvent.click(tools.getByRole("link", { name: "Home" }));
     expect(await screen.findByTestId("top-menu")).toBeInTheDocument();
   });

@@ -17,6 +17,7 @@ import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { Sheet } from "../components/Sheet";
 import { drawInstant, istDate, SLOTS, untilDraw } from "../draws";
+import { RibbonFeed } from "../desk/RibbonFeed";
 import { markDrawSeen } from "../desk/drawSeen";
 import { SLOT_LABEL, type DrawSlot } from "../receipt";
 import "../desk/paper.css";
@@ -79,6 +80,8 @@ export function TodayPage() {
           <p className="day__lock"><IconLock aria-hidden="true" />{left > 0 ? `Locks at 11:59 pm, ${untilDraw(left)}` : "Locking now."}</p>
         </header>
 
+        <RibbonFeed today={today} now={now} rows={rows} ledger={ledger} batches={seller.batches} />
+
         <div className="day__draws" role="group" aria-label="Draw">
           {SLOTS.map((s) => {
             const n = shopTotals(mine.filter((r) => r.bundle.slot === s)).tickets;
@@ -130,7 +133,7 @@ export function TodayPage() {
               {here.map((r) => (
                 <div key={r.bundle.id} className="day__bundle" data-testid="day-bundle">
                   <h3>{r.bundle.series} {rangeOf(r.bundle)}<small>{r.bundle.perNumber} of each, from {r.bundle.supplier}</small></h3>
-                  <NumberMarks key={show} r={r} show={show} {...(canName.has(r.bundle.id) ? { onBuyer: (nums: number[]) => buyer(r.bundle.id, nums) } : {})} />
+                  <NumberMarks key={show} r={r} show={show} {...(canName.has(r.bundle.id) ? { onBuyer: (nums: number[]) => buyer(r.bundle.id, nums), buyerOf: (n: number) => { const l = lines.find((x) => x.bundle.id === r.bundle.id && x.nums.includes(n)); return l && { ...(l.who ? { who: l.who } : {}), credit: !!l.credit }; } } : {})} />
                   <button type="button" className="sl-link" onClick={() => setOpen({ kind: "purchase", bundle: r.bundle.id })}>{r.bundle.buyPrice ? `Bought at ${formatRupees(r.bundle.buyPrice)}` : "Add the buying price"}, sold at {formatRupees(r.bundle.sellPrice)}. Change</button>
                 </div>
               ))}

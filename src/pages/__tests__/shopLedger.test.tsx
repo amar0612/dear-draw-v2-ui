@@ -1,7 +1,7 @@
 import { enter } from "../../premium/admin/office";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockClient } from "../../api/mock/mockClient";
 import { addDays, istDate } from "../../premium/draws";
 import type { StockBatch } from "../../premium/receipt";
@@ -42,13 +42,31 @@ describe("shop ledger", () => {
     fill();
     open();
     await screen.findByRole("heading", { name: "Shop ledger" });
-    expect(desks().getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Analysis", "Bought", "Sold", "Prizes", "Profit", "Dues", "Export", "Edits"]);
-    for (const [name, title] of [["Analysis", "Analysis"], ["Bought", "Tickets bought"], ["Sold", "Tickets sold"], ["Prizes", "Prize money"], ["Profit", "Profit and loss"], ["Dues", "Dues"], ["Export", "Export"], ["Edits", "Edit history"]] as const) {
+    expect(desks().getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Bought", "Sold", "Prizes", "Profit", "Dues", "Export", "Edits"]);
+    for (const [name, title] of [["Bought", "Tickets bought"], ["Sold", "Tickets sold"], ["Prizes", "Prize money"], ["Profit", "Profit and loss"], ["Dues", "Dues"], ["Export", "Export"], ["Edits", "Edit history"]] as const) {
       await userEvent.click(desks().getByRole("link", { name }));
       expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
       expect(desks().getByRole("link", { name })).toHaveAttribute("aria-current", "page");
       expect(within(screen.getByRole("main")).queryByRole("button", { name: /^(add|delete|upload|write)/i })).toBeNull();
     }
+  });
+
+  it("creates a file first, then downloads it, through the page around the preview when there is one", async () => {
+    fill();
+    const save = vi.fn().mockResolvedValue({ status: "saved" });
+    vi.stubGlobal("claude", { use: () => Promise.resolve({ save }) });
+    open("/export?p=all");
+    await userEvent.click(await screen.findByTestId("make-csv"));
+    const file = await screen.findByTestId("export-file");
+    expect(file).toHaveTextContent(/shop-ledger-.*\.csv/);
+    expect(save).not.toHaveBeenCalled();
+    await userEvent.click(within(file).getByRole("button", { name: "Download CSV" }));
+    expect(await screen.findByText(/^Saved\./)).toBeInTheDocument();
+    expect(save).toHaveBeenCalledWith({ filename: expect.stringMatching(/\.csv$/) as string, data: expect.any(Blob) as Blob });
+    save.mockRejectedValue({ code: "declined" });
+    await userEvent.click(within(file).getByRole("button", { name: "Download CSV" }));
+    expect(await screen.findByText(/^Not saved\./)).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it("changes a locked day only after the admin approves", async () => {
