@@ -95,7 +95,7 @@ export function DrawDay({
     const view = toDrawView(q.data);
     if (view.kind === "published") published = view.result;
     content =
-      view.kind === "published" ? <PublishedResult result={view.result} heading="Result" />
+      view.kind === "published" ? <PublishedResult result={view.result} heading="Full result" />
       : view.kind === "no_result" ? <DrawStatePanel state={view.state} />
       : <InconsistentPanel />;
   }

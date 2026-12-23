@@ -196,7 +196,7 @@ describe("number history", () => {
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     const board = await screen.findByTestId("result-board");
     await waitFor(() => expect(screen.getByTestId("warmth-legend")).not.toHaveTextContent(/reading history/i));
-    expect(within(board).queryAllByRole("button").filter((b) => b.dataset.testid !== "sheet-search-open")).toHaveLength(0);
+    expect(within(board).queryAllByRole("button", { name: /show past wins/i })).toHaveLength(0);
     expect(within(board).getByText("3333")).toBeInTheDocument();
   });
 

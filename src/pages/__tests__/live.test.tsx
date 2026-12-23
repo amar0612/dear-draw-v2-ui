@@ -29,6 +29,27 @@ describe("draw moment", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("never gives the 1st prize away early, and keeps unopened characters as stars", async () => {
+    const result = makeResult({
+      tiers: [
+        { id: "first", label: "1st prize", ordered: false, entries: ["37Y 81111"] },
+        { id: "consolation", label: "Consolation", ordered: false, entries: ["81111"] },
+        { id: "second", label: "2nd prize", ordered: false, entries: ["10734", "26620"] }
+      ]
+    });
+    renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
+    await userEvent.click(await screen.findByRole("button", { name: /play draw moment/i }));
+    const show = screen.getByTestId("draw-moment");
+    expect(within(show).getByRole("heading")).toHaveTextContent("2nd prize");
+    expect(show).not.toHaveTextContent("81111");
+    expect(within(show).queryByText("Consolation")).toBeNull();
+    await userEvent.click(within(show).getByRole("button", { name: /skip to 1st prize/i }));
+    expect(show.querySelector(".show__chars")).toHaveTextContent("★★★★★★★★");
+    await userEvent.click(within(show).getByRole("button", { name: /show it now/i }));
+    expect(show.querySelector(".show__chars")).toHaveTextContent("37Y81111");
+    expect(show).toHaveTextContent("Consolation 81111");
+  });
+
   it("is not offered for a draw that is not published", async () => {
     renderApp("/draws/nl-dear-1pm:2026-12-09", stubApi({ draw: drawOf("under_review"), result: makeResult() }));
     await screen.findByTestId("draw-state-panel");

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useSearchParams } from "react-router";
 import type { Result } from "../api/types";
-import { LiveNumber } from "./LiveNumber";
+import { tierMetals } from "../domain/tierStyle";
 import { useApiRuntime } from "../api/context";
 import { MockBadge } from "./Badges";
 import { useHitIndex } from "../hooks/useHitIndex";
@@ -11,7 +11,9 @@ import { HitPopup, type PopupOrigin } from "./HitPopup";
 import { formatDrawDate } from "../domain/time";
 import { Flames } from "./Flames";
 import { SheetSearch } from "./SheetSearch";
+import { NumberTiles } from "./home/NumberTiles";
 import { IconCrown } from "./icons";
+import "./sheet/sheet.css";
 
 interface Open {
   level: WarmthLevel;
@@ -21,23 +23,23 @@ interface Open {
   origin: PopupOrigin | null;
 }
 
-/** Legend for the warm scale; the swatches use the same classes as the entries. */
+/** Key to the colours; the swatches use the same styles as the numbers. The full rule opens on request. */
 function WarmthLegend({ scanned, oldest, loading, capped }: { scanned: number; oldest: string | null; loading: boolean; capped: boolean }) {
   return (
-    <div className="warmth-legend" data-testid="warmth-legend">
-      <span className="warmth-legend__scale" aria-hidden="true">
-        <span className="heat-swatch heat-0" />
-        <span className="heat-swatch heat-1" />
-        <span className="heat-swatch heat-2" />
-        <span className="heat-swatch heat-3" />
-        <span className="heat-swatch heat-4" />
-        <span className="heat-swatch heat-4 is-fire" />
-      </span>
-      <span>
-        Warmer = its last four digits won more often, and in higher prizes, before this draw, compared with the other numbers on this sheet. Fire border = was a 1st prize.
+    <details className="key" data-testid="warmth-legend">
+      <summary>
+        <span>Won less before</span>
+        <span className="key__scale" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((h) => <i key={h} data-heat={h} />)}
+          <i className="is-hot" />
+        </span>
+        <span>more</span>
+      </summary>
+      <p>
+        Warmer = its last four digits won more often, and in higher prizes, before this draw, compared with the other numbers on this sheet. Flames = it was a 1st prize before. Past wins do not change any future draw.
         {loading ? " Reading history…" : scanned > 0 && oldest ? ` Based on ${scanned} results since ${formatDrawDate(oldest, "short")}${capped ? " (latest only)" : ""}.` : ""}
-      </span>
-    </div>
+      </p>
+    </details>
   );
 }
 
@@ -82,44 +84,49 @@ export function ResultBoard({ result }: { result: Result }) {
     setOpen({ level, entry, tierLabel, hits, origin: r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null });
   };
 
+  const metals = tierMetals(result);
+  const jump = (id: string) => boardRef.current?.querySelector(`#tier-${CSS.escape(`${result.draw_id}-${id}`)}`)?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+
   return (
-    <div className={`board${mode === "mock" ? " board--mock" : ""}`} data-testid="result-board" ref={boardRef}>
+    <div className="board" data-testid="result-board" ref={boardRef}>
       {mode === "mock" ? (
-        <p className="board__watermark">
+        <p className="board__mock">
           <MockBadge /> Generated for development. Not a real lottery result.
         </p>
       ) : null}
-      <div className="board__tools">
-        <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
-        <SheetSearch result={result} />
-      </div>
+      <SheetSearch result={result} />
+      <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
+      <nav className="medals" aria-label="Jump to a prize">
+        {result.tiers.map((t, i) => metals[i] === "echo" ? null : (
+          <button key={t.id} type="button" data-metal={metals[i]} aria-label={`Go to ${t.label}`} onClick={() => jump(t.id)}>
+            {t.label.split(" ")[0]}
+          </button>
+        ))}
+      </nav>
       {result.tiers.map((tier, i) => {
         const headline = i === 0;
-        const wide = tier.entries.some((e) => e.length > 5);
         return (
-          <section key={tier.id} className={`tier${headline ? " tier--headline" : ""}`} aria-labelledby={`tier-${result.draw_id}-${tier.id}`}>
-            <div className="tier__head">
-              <h3 className="tier__label" id={`tier-${result.draw_id}-${tier.id}`}>
-                {headline ? <IconCrown className="crown" aria-hidden="true" /> : null}
-                {tier.label}
-              </h3>
-              <span className="tier__count">
-                {tier.entries.length} {tier.entries.length === 1 ? "entry" : "entries"}
-                {tier.entries.length > 1 && !tier.ordered ? " · sorted" : ""}
-              </span>
-            </div>
-            <ol className={`tier__entries${wide ? " tier__entries--wide" : ""}`}>
+          <section key={tier.id} className="prize" data-metal={metals[i]} aria-labelledby={`tier-${result.draw_id}-${tier.id}`}>
+            <h3 id={`tier-${result.draw_id}-${tier.id}`}>
+              {headline ? <IconCrown aria-hidden="true" /> : null}
+              <span>{tier.label}</span>
+            </h3>
+            {tier.entries.length > 1 ? (
+              <p className="prize__count">
+                {tier.entries.length} numbers{tier.ordered ? "" : ", low to high"}
+              </p>
+            ) : null}
+            <ol>
               {tier.entries.map((entry, idx) => {
                 const hits = byEntry.get(entry) ?? [];
                 const w = { fire: warmthOf(hits).fire, level: levels.get(entry) ?? 0 };
                 const lit = highlight !== null && endingKey(entry) === highlight;
-                const cls = `tier__entry heat-${w.level}${w.fire ? " is-fire" : ""}${lit ? " is-highlight" : ""}`;
-                const style = { "--i": idx } as CSSProperties;
+                const cls = `cell${headline ? " cell--top" : ""}${w.fire && !headline ? " is-fire" : ""}${lit ? " is-highlight" : ""}`;
                 const body = (
                   <>
-                    {w.fire ? <Flames /> : null}
-                    {tier.ordered && tier.entries.length > 1 ? <span className="tier__pos">{idx + 1}</span> : null}
-                    {headline ? <LiveNumber value={entry} size="lg" /> : <span className="tier__value">{entry}</span>}
+                    {w.fire && !headline ? <Flames /> : null}
+                    {tier.ordered && tier.entries.length > 1 ? <span className="cell__pos">{idx + 1}</span> : null}
+                    {headline ? <NumberTiles value={entry} /> : <span>{entry}</span>}
                   </>
                 );
                 return (
@@ -128,7 +135,6 @@ export function ResultBoard({ result }: { result: Result }) {
                       <button
                         type="button"
                         className={cls}
-                        style={style}
                         onClick={onPick(entry, tier.label, hits, w.level)}
                         aria-haspopup="dialog"
                         aria-label={`${entry}: won ${hits.length} ${hits.length === 1 ? "time" : "times"} before${w.fire ? ", including 1st prize" : ""}. Show past wins`}
@@ -138,7 +144,7 @@ export function ResultBoard({ result }: { result: Result }) {
                         {body}
                       </button>
                     ) : (
-                      <span className={cls} style={style} data-heat={0}>
+                      <span className={cls} data-heat={0}>
                         {body}
                       </span>
                     )}
@@ -149,9 +155,11 @@ export function ResultBoard({ result }: { result: Result }) {
           </section>
         );
       })}
-      <p className="tier__hint">Tap a warm number to see when and in which prize it won before.</p>
-      <p className="tier__note">
-        Format {result.format.id} v{result.format.version}. Entries are listed in the order published{result.tiers.some((t) => !t.ordered) ? "; in sorted tiers position carries no meaning" : ""}.
+      <p className="board__note">
+        Tap a warm number to see when it won before.
+        <small>
+          Format {result.format.id} v{result.format.version}. Entries are listed in the order published{result.tiers.some((t) => !t.ordered) ? "; in sorted tiers position carries no meaning" : ""}.
+        </small>
       </p>
       {open ? <HitPopup level={open.level} entry={open.entry} tierLabel={open.tierLabel} current={result} hits={open.hits} origin={open.origin} onClose={close} /> : null}
     </div>
