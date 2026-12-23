@@ -92,5 +92,4 @@
 @keyframes sf-burst { 0% { transform: scale(0.2); opacity: 0; } 30% { opacity: 1; } 65% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.15); opacity: 0; } }
 @keyframes sf-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.1); } }
 .sf-stage ~ .shop-facts { justify-items: center; text-align: center; }
-.sf-stage ~ .call-actions { justify-content: center; }
 .sf-stage ~ .card__meta { text-align: center; }

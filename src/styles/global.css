@@ -3190,54 +3190,6 @@ a.chip {
   color: var(--text-3);
   font-size: var(--fs-xs);
 }
-.shop-stock {
-  display: grid;
-  gap: var(--s-2);
-  max-height: 46vh;
-  overflow: auto;
-}
-.shop-stock__batch {
-  padding: var(--s-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-}
-.shop-stock__batch.is-hit {
-  border-color: rgb(124 240 168 / 0.6);
-}
-.shop-stock__batch header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s-2);
-}
-.shop-stock__code {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--cyan);
-}
-.shop-stock__meta {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
-.shop-stock__label {
-  margin: var(--s-2) 0 2px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-.shop-stock__nums {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
-}
-.shop-stock__nums.is-sold {
-  color: var(--text-3);
-  text-decoration: line-through;
-}
-
 /* Seller desk */
 .scan {
   display: grid;
@@ -3803,12 +3755,6 @@ a.chip {
 
 /* ---------- Private in-app calls ---------- */
 .shop-facts__private { color: var(--text-2); }
-.call-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
-  margin: var(--s-3) 0;
-}
 .call-screen {
   position: fixed;
   inset: 0;

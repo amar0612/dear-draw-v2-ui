@@ -3,6 +3,7 @@ import { NavLink, Link, useSearchParams } from "react-router";
 import { IconExport, IconGauge, IconHistory, IconHome } from "../icons";
 import { useNow } from "../../hooks/useNow";
 import { allHeld } from "../../premium/stock";
+import { waitingForSeller } from "../../premium/asks";
 import { usePremium } from "../../premium/store";
 import { BookArt, CallArt, HoldArt, HomeArt, ShopArt, StockArt, TicketPlusArt } from "./topArt";
 
@@ -17,9 +18,10 @@ interface Item { to: string; end?: boolean; label: string; name?: string; art: R
  * on this page. "On hold" joins it only while a ticket is on hold.
  */
 export function SellerMenu({ path }: { path: string }) {
-  const { seller } = usePremium();
+  const { seller, asks } = usePremium();
   const now = useNow(30_000).getTime();
   const held = allHeld(seller.batches, now).length;
+  const asked = waitingForSeller(asks, now).length;
   const [params] = useSearchParams();
   // The ledger has its own tools here: nothing is added in it, so nothing leads to adding.
   const fine = path.startsWith(LEDGER);
@@ -36,7 +38,7 @@ export function SellerMenu({ path }: { path: string }) {
         { to: `${LEDGER}/edits${keep}`, label: "Edits", art: <IconHistory aria-hidden="true" /> }
       ]
     : path.startsWith(DESK)
-      ? [tickets, add, { to: "/premium/calls", label: "Calls", art: <CallArt /> }, ledger]
+      ? [tickets, add, { to: "/premium/calls", label: "Chat", name: asked ? `Messages, ${asked} waiting` : "Messages", ...(asked ? { badge: asked } : {}), art: <CallArt /> }, ledger]
       : [desk, tickets, add, ledger];
   if (held && !fine) items.splice(path.startsWith(DESK) ? 1 : 2, 0, { to: HOLD, label: "On hold", name: `On hold, ${held} ${held === 1 ? "ticket" : "tickets"}`, art: <HoldArt />, badge: held });
   return (

@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState, type CSSProperties, type UIEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type UIEvent } from "react";
 import { useSearchParams } from "react-router";
 import { IconClose, IconLock, IconMoon, IconPin, IconSearch, IconStore, IconSun, IconSunset, IconUnlock } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
+import { askText, openAsks, settleDemoAsks } from "../asks";
 import { canSee, parseNumberQuery, searchNumber, stockSummary, type Access, type Match } from "../availability";
 import type { MapShop } from "../components/DemoMap";
 import { AreaMap } from "../components/AreaMap";
@@ -60,11 +61,13 @@ export function ExplorePage() {
   // Re-read the shops' stock on every live refresh, so sales show up by themselves.
   const now = useNow(LIVE_REFRESH_MS).getTime();
   const { shops, zones } = useDemoWorld(now);
-  const { customer } = usePremium();
+  const { customer, asks } = usePremium();
+  const questions = openAsks(asks, now).filter((a) => a.shopId !== "own" || shops.some((s) => s.own)).reverse().slice(0, 4);
   const [asked] = useSearchParams();
   const [slot, setSlot] = useState<DrawSlot>(() => nextSlot(Date.now()));
   const date = nextDrawDate(slot, now);
   const [query, setQuery] = useState("");
+  useEffect(settleDemoAsks, []);
   const [shopId, setShopId] = useState<string | null>(() => (asked.get("shop") === "own" ? "own" : null));
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
@@ -172,6 +175,15 @@ export function ExplorePage() {
             </>
           ) : null}
         </section>
+      ) : null}
+
+      {questions.length ? (
+        <ul className="bz-asks" aria-label="Your questions to shops" aria-live="polite">
+          {questions.map((a) => {
+            const r = a.reply;
+            return <li key={a.id}><button type="button" data-state={r} onClick={() => { setSlot(a.slot); setShopId(a.shopId); }}><b>{askText(a)}</b><small>{a.shopName}</small><em>{r === "yes" ? "Yes · call" : r === "no" ? "No" : "Waiting"}</em></button></li>;
+          })}
+        </ul>
       ) : null}
 
       <section className="bz-map" aria-label="Map">

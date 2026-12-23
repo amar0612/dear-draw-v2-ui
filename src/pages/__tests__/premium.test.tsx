@@ -2,6 +2,8 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CallSheet } from "../../premium/components/CallSheet";
+import { answerAsk, sendAsk } from "../../premium/asks";
+import { nextDrawDate } from "../../premium/draws";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
 import { drawOf, makeResult, stubApi } from "../../test/fixtures";
 import { renderApp } from "../../test/render";
@@ -188,9 +190,9 @@ describe("premium demo", () => {
     const own = { id: "mine", slot: "8pm" as const, code: "E5", perNumber: 5, drawDate: new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10), series: "11Q", from: 100, to: 109, qty: 50, sold: [] };
     act(() => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: [...s.seller.batches, own] } })));
     await userEvent.click(screen.getByTestId("clear-sample"));
-    const { seller, calls } = premiumStore().get();
+    const { seller, asks } = premiumStore().get();
     expect(seller.batches.map((b) => b.id)).toEqual(["mine"]);
-    expect([seller.name, seller.loc, calls]).toEqual(["", null, []]);
+    expect([seller.name, seller.loc, asks]).toEqual(["", null, []]);
   });
 
   it("shows the seller's own winning numbers in today's feed", async () => {
@@ -215,7 +217,7 @@ describe("premium demo", () => {
     expect(s.seller.name).toBe("A");
   });
 
-  it("hides shop phone numbers, and offers no calls for now", async () => {
+  it("hides shop phone numbers, and offers a call only after the seller says yes", async () => {
     premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: { x: 74.7, y: 30.3 } } }));
     renderApp("/premium/explore", api(), "mock");
     const rows = await screen.findAllByRole("button", { name: /numbers available/ });
@@ -223,14 +225,44 @@ describe("premium demo", () => {
     if (!first) throw new Error("no shops");
     await userEvent.click(first);
     const sheet = await screen.findByTestId("shop-sheet");
-    expect(sheet).toHaveTextContent(/Phone number kept private/);
+    expect(sheet).toHaveTextContent(/Phone numbers stay private/);
     expect(sheet).not.toHaveTextContent(/Demo 00000/);
-    // Calls are off for now, so nobody waits for one that never comes.
     const way = within(sheet).getByRole("link", { name: "Directions" });
     expect(way.getAttribute("href")).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=26\.\d{3}%2C89\.\d{3}$/);
     expect(way).toHaveAttribute("rel", "noopener noreferrer");
     expect(within(sheet).queryByRole("button", { name: /call/i })).toBeNull();
-    expect(sheet).not.toHaveTextContent(/call/i);
+    const no = within(sheet).getAllByRole("button", { name: /^\d{2}[A-Z] \d{5}$/ })[0]!;
+    const what = no.getAttribute("aria-label")!;
+    await userEvent.click(no);
+    await userEvent.click(within(sheet).getByTestId("ask-send"));
+    expect(sheet).toHaveTextContent(`Is ${what} available?`);
+    expect(within(sheet).queryByRole("button", { name: /call/i })).toBeNull();
+    const ask = premiumStore().get().asks![0]!;
+    act(() => answerAsk(ask.id, "yes"));
+    expect(sheet).toHaveTextContent(`Yes, ${what} is available.`);
+    expect(within(sheet).getAllByRole("button", { name: /call/i })).toHaveLength(2);
+    // A no opens nothing.
+    act(() => premiumStore().update((s) => ({ ...s, asks: [{ ...ask, reply: "no" }] })));
+    expect(within(sheet).queryByRole("button", { name: /call/i })).toBeNull();
+  });
+
+  it("brings a customer's question to the seller, and keeping a number puts it on hold", async () => {
+    const date = nextDrawDate("8pm", Date.now());
+    const batch = { id: "m1", slot: "8pm" as const, code: "M5", perNumber: 5, drawDate: date, series: "78G", from: 100, to: 102, qty: 15, sold: [100] };
+    premiumStore().update((s) => ({ ...s, role: "seller", seller: { ...s.seller, name: "Joy", batches: [batch] } }));
+    renderApp("/premium/calls", api(), "mock");
+    sendAsk({ id: "own", name: "Joy" }, batch, 101, "keep");
+    sendAsk({ id: "own", name: "Joy" }, batch, 101, "have"); // the same number again: ignored
+    const [msg] = await screen.findAllByTestId("msg");
+    expect(msg).toHaveTextContent("Can you keep 78G 00101 for me?");
+    await userEvent.click(within(msg!).getByRole("button", { name: "Yes, keep it" }));
+    expect(msg).toHaveTextContent(/They can call you in the app now. It is on hold for them/);
+    expect(premiumStore().get().asks).toMatchObject([{ n: 101, reply: "yes" }]);
+    expect(premiumStore().get().seller.batches[0]!.holds).toMatchObject([{ n: 101, who: "App customer" }]);
+    // Three waiting at most.
+    premiumStore().update((s) => ({ ...s, asks: [] }));
+    for (const n of [100, 101, 102, 103]) sendAsk({ id: "own", name: "Joy" }, batch, n, "have");
+    expect(premiumStore().get().asks).toHaveLength(3);
   });
 
   it("keeps the call screen a demo that places no call", () => {

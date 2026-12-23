@@ -129,7 +129,7 @@ describe("seller header", () => {
   it("keeps the way home and shows seller buttons that fit the page", async () => {
     open();
     const bar = await screen.findByRole("navigation", { name: "Seller" });
-    expect(within(bar).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Tickets", "Add", "Calls", "Ledger"]);
+    expect(within(bar).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Tickets", "Add", "Chat", "Ledger"]);
     expect(screen.queryByTestId("top-menu")).toBeNull();
     await userEvent.click(within(bar).getByRole("link", { name: "Add tickets" }));
     await userEvent.keyboard("{Escape}");
@@ -138,8 +138,8 @@ describe("seller header", () => {
     await userEvent.click(within(bar).getByRole("link", { name: "Add tickets" }));
     expect(await screen.findByTestId("add-tickets")).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(within(bar).getByRole("link", { name: "Calls" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Calls" })).toBeInTheDocument();
+    await userEvent.click(within(bar).getByRole("link", { name: "Messages" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Messages" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("link", { name: "Shop ledger" }));
     expect(await screen.findByRole("navigation", { name: "Ledger desks" })).toBeInTheDocument();
     // The ledger has its own tools, and nothing there adds tickets.

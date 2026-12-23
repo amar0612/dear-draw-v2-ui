@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { Ask } from "./asks";
 import type { Pt } from "./geo";
 import type { StockBatch } from "./receipt";
 
@@ -34,14 +35,6 @@ export interface SellerProfile {
   updatedAt?: number;
 }
 
-/** A customer asked a shop to call them back through the app. No phone number is shared either way. */
-export interface CallRequest {
-  id: string;
-  shopId: string;
-  shopName: string;
-  at: number;
-}
-
 export interface PremiumState {
   version: 1;
   /** Which demo map the saved positions belong to; positions from another map are dropped. */
@@ -54,7 +47,8 @@ export interface PremiumState {
     unlocked: Record<string, number>;
     passUntil: number | null;
   };
-  calls?: CallRequest[];
+  /** Customers' questions about a number (asks.ts). */
+  asks?: Ask[];
 }
 
 /** Sellers' stock records are kept for three months, then deleted. */
@@ -76,7 +70,7 @@ const EMPTY: PremiumState = {
   area: DEMO_AREA,
   seller: { name: "", phone: "", loc: null, sharing: false, outOfStock: false, batches: [] },
   customer: { home: null, unlocked: {}, passUntil: null },
-  calls: []
+  asks: []
 };
 
 /** Saved positions from an earlier demo map would land in the wrong place: clear them. */
@@ -90,7 +84,7 @@ function prune(s: PremiumState, now: number): PremiumState {
   const unlocked = Object.fromEntries(Object.entries(s.customer.unlocked).filter(([, until]) => until > now));
   return {
     ...s,
-    calls: (s.calls ?? []).filter((c) => c.at > now - 2 * 86400_000),
+    asks: (s.asks ?? []).filter((a) => a.at > now - 2 * 86400_000),
     seller: { ...s.seller, batches: s.seller.batches.filter((b) => b.drawDate >= cutoff) },
     customer: { ...s.customer, unlocked, passUntil: s.customer.passUntil && s.customer.passUntil > now ? s.customer.passUntil : null }
   };
@@ -197,14 +191,4 @@ export function resetPremiumStore(storage?: Storage) {
 export function usePremium(): PremiumState {
   const s = premiumStore();
   return useSyncExternalStore(s.subscribe, s.get, s.get);
-}
-
-/** Calls between customers and shops are off until it is decided how they work. */
-export const CALLS_ON: boolean = false;
-
-export function requestCallBack(shopId: string, shopName: string) {
-  premiumStore().update((s) => ({
-    ...s,
-    calls: [...(s.calls ?? []).filter((c) => c.shopId !== shopId), { id: `c${Date.now().toString(36)}`, shopId, shopName, at: Date.now() }]
-  }));
 }
