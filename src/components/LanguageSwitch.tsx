@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { LANGS, setLang, useLang, useT } from "../i18n";
 
 /** Globe button with a short menu of languages. Used in the top bar, sidebar and login screens. */
-export function LanguageSwitch({ variant = "top" }: { variant?: "top" | "side" | "glass" }) {
+export function LanguageSwitch({ variant = "top" }: { variant?: "top" | "side" }) {
   const lang = useLang();
   const t = useT();
   const [open, setOpen] = useState(false);

@@ -5201,7 +5201,6 @@ a.chip {
 .lang__btn svg { width: 18px; height: 18px; flex: none; }
 .lang__btn:focus-visible { outline: 2px solid var(--focus, #7dd3fc); outline-offset: 2px; }
 .lang--side .lang__btn { width: 100%; justify-content: flex-start; }
-.lang--glass .lang__btn { color: #fff; border-color: rgb(255 255 255 / 0.4); background: rgb(255 255 255 / 0.16); }
 .lang__menu {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 200px; display: grid; gap: 4px; padding: 10px;
   border-radius: 16px; background: #111827; border: 1px solid rgb(255 255 255 / 0.12); box-shadow: 0 16px 40px rgb(0 0 0 / 0.45); color: #f3f4f6;
@@ -5222,6 +5221,18 @@ a.chip {
   .topbar .lang__short { display: none; }
   .topbar__end { gap: 6px; }
   .topbar { gap: 8px; }
+  /* Sentence case at normal spacing, so the whole line fits beside the buttons. */
+  .topbar .brand__sub { letter-spacing: 0; text-transform: none; }
+}
+@media (max-width: 389px) {
+  .topbar .brand__sub { font-size: 0.6875rem; }
+}
+/* Very small phones: room for the name only. */
+@media (max-width: 359px) {
+  .topbar .brand__sub { display: none; }
+  .topbar .brand { gap: 6px; font-size: var(--fs-md); }
+  .topbar .brand__mark { width: 24px; height: 24px; }
+  .topbar__end { gap: 4px; }
 }
 
 /* ---------- Latest published number: glow sweeps first digit to last ---------- */

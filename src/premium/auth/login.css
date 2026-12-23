@@ -1,124 +1,132 @@
-/* Login screens: full-screen scene with a frosted-glass card. */
+/* Login screens: the app's own background, card, field and button styles, laid out as one centred form. */
 .lg {
-  --lg-accent-1: #9cc8de;
-  --lg-accent-2: #3c6d89;
-  --lg-tint: rgb(28 40 72 / 0.46);
-  --lg-top: rgb(46 62 110 / 0.3);
   position: relative;
+  z-index: 1;
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
-  overflow: hidden;
-  color: #fff;
-  font-family: var(--font-ui);
-  isolation: isolate;
 }
-.lg--seller {
-  --lg-accent-1: #f2b46b;
-  --lg-accent-2: #8a4fb0;
-  --lg-tint: rgb(24 16 48 / 0.42);
-  --lg-top: rgb(255 255 255 / 0.12);
-}
-.lg-scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
-
 .lg-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: calc(14px + env(safe-area-inset-top)) 16px 8px;
+  gap: var(--s-3);
+  padding: calc(var(--s-3) + env(safe-area-inset-top)) var(--s-4) var(--s-3);
+  background: rgb(7 11 20);
+  border-bottom: 1px solid var(--line);
 }
 .lg-back {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
-  color: #fff; background: rgb(255 255 255 / 0.16); border: 1px solid rgb(255 255 255 / 0.4);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-1);
+  color: var(--text-2);
 }
 .lg-back svg { width: 20px; height: 20px; }
-.lg-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; text-shadow: 0 1px 8px rgb(0 0 0 / 0.25); }
-.lg-brand__mark { width: 24px; height: 24px; color: #fff; }
-.lg-role {
-  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-  font-size: 13px; font-weight: 600; background: rgb(255 255 255 / 0.16); border: 1px solid rgb(255 255 255 / 0.4);
-}
-.lg-role svg { width: 15px; height: 15px; }
+.lg-top .brand { white-space: nowrap; }
+.lg-top .lang { margin-left: auto; }
 
-.lg-main { display: grid; place-items: center; padding: 12px 16px calc(28px + env(safe-area-inset-bottom)); }
-
-.lg-card {
-  width: min(100%, 400px);
+.lg-main {
+  position: relative;
+  z-index: 1;
   display: grid;
-  gap: 14px;
-  padding: 30px 22px 22px;
-  border-radius: 28px;
-  border: 1.5px solid rgb(255 255 255 / 0.6);
-  background: linear-gradient(180deg, var(--lg-top), var(--lg-tint));
-  box-shadow: 0 24px 60px rgb(10 16 40 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.35);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
-  backdrop-filter: blur(16px) saturate(1.25);
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: var(--s-5) var(--s-4) calc(var(--s-6) + env(safe-area-inset-bottom));
 }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .lg-card { background: rgb(36 48 84 / 0.88); }
-  .lg--seller .lg-card { background: rgb(36 26 64 / 0.9); }
+.lg-card {
+  width: min(100%, 420px);
+  display: grid;
+  gap: var(--s-4);
 }
-@media (prefers-reduced-transparency: reduce) {
-  .lg-card { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgb(36 48 84 / 0.96); }
-  .lg--seller .lg-card { background: rgb(36 26 64 / 0.96); }
-}
+.lg-head { display: grid; gap: var(--s-2); }
+.lg-role { display: inline-flex; align-items: center; gap: var(--s-2); }
+.lg-role svg { width: 16px; height: 16px; }
 
-.lg-card h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; text-shadow: 0 1px 12px rgb(0 0 0 / 0.2); }
-.lg-lede { margin: -4px 0 6px; font-size: 15px; line-height: 1.45; color: rgb(255 255 255 / 0.92); }
-
+/* Fields keep their floating label, in the colours of .input */
 .lg-field { position: relative; }
-.lg-field input {
-  width: 100%; height: 56px; padding: 20px 50px 6px 18px; border-radius: 16px;
-  border: 1.5px solid rgb(255 255 255 / 0.55); background: rgb(255 255 255 / 0.08);
-  color: #fff; font: 500 16px var(--font-ui); outline: none; transition: border-color 0.15s, background 0.15s;
+.lg-field .input {
+  height: 56px;
+  padding: 20px 52px 6px var(--s-4);
+  border-radius: var(--radius);
+  font-size: 1rem; /* below 16px iOS zooms the page on focus */
 }
-.lg-field input:focus { border-color: #fff; background: rgb(255 255 255 / 0.16); }
 .lg-field label {
-  position: absolute; left: 18px; top: 50%; transform: translateY(-50%); pointer-events: none;
-  font-size: 16px; color: rgb(255 255 255 / 0.85); transition: top 0.15s, font-size 0.15s, transform 0.15s;
+  position: absolute;
+  left: var(--s-4);
+  right: 52px;
+  top: 50%;
+  transform: translateY(-50%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--text-2);
+  transition: top 0.15s var(--ease), font-size 0.15s var(--ease), transform 0.15s var(--ease);
 }
-.lg-field input:focus + label,
-.lg-field input:not(:placeholder-shown) + label { top: 9px; transform: none; font-size: 12px; font-weight: 600; }
-.lg-field__icon, .lg-field__btn { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #fff; }
-.lg-field__icon { width: 24px; height: 24px; pointer-events: none; display: grid; }
-.lg-field__icon svg { width: 24px; height: 24px; }
-.lg-field__btn { display: grid; place-items: center; width: 40px; height: 40px; right: 6px; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
-.lg-field__btn svg { width: 24px; height: 24px; }
-.lg-field__btn:focus-visible, .lg-back:focus-visible, .lg-submit:focus-visible, .lg-alt:focus-visible, .lg-link:focus-visible,
-.lg-switch button:focus-visible, .lg-switch a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-
-.lg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.lg-check { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; min-height: 40px; }
-.lg-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.lg-check span {
-  width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid rgb(255 255 255 / 0.75); background: rgb(255 255 255 / 0.1);
-  display: grid; place-items: center;
+.lg-field .input:focus + label,
+.lg-field .input:not(:placeholder-shown) + label { top: 7px; transform: none; font-size: var(--fs-xs); font-weight: 600; }
+.lg-field__icon,
+.lg-field__btn { position: absolute; top: 50%; transform: translateY(-50%); color: var(--text-2); }
+.lg-field__icon { right: 16px; width: 22px; height: 22px; display: grid; pointer-events: none; }
+.lg-field__btn {
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
 }
-.lg-check input:checked + span { background: linear-gradient(135deg, var(--lg-accent-1), var(--lg-accent-2)); border-color: transparent; }
-.lg-check input:checked + span::after { content: ""; width: 10px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
-.lg-check input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
-.lg-link { border: 0; background: none; color: #fff; font: 600 14px var(--font-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 40px; padding: 0; }
+.lg-field__btn:hover { color: var(--text); }
+.lg-field__btn svg { width: 22px; height: 22px; }
 
-.lg-submit {
-  height: 56px; border: 0; border-radius: 16px; cursor: pointer; color: #fff; font: 700 18px var(--font-ui); letter-spacing: 0.01em;
-  background: linear-gradient(110deg, var(--lg-accent-1), var(--lg-accent-2));
-  box-shadow: 0 10px 24px rgb(10 20 50 / 0.3); text-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+.lg-row { display: flex; align-items: center; justify-content: space-between; gap: 0 var(--s-3); flex-wrap: wrap; font-size: var(--fs-sm); }
+.lg-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text-2); cursor: pointer; }
+.lg-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--gold); color-scheme: dark; }
+.lg-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--cyan);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
 }
-.lg-submit:active { transform: translateY(1px); }
-.lg-alt {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border-radius: 16px; cursor: pointer;
-  border: 1.5px solid rgb(255 255 255 / 0.55); background: rgb(255 255 255 / 0.08); color: #fff; font: 600 15px var(--font-ui);
+.lg-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.lg-card .btn { min-height: 52px; border-radius: var(--radius); font-size: var(--fs-md); }
+.lg-card .btn svg { width: 20px; height: 20px; }
+
+.lg-msg {
+  padding: var(--s-3);
+  border-radius: 10px;
+  border: 1px solid rgb(95 215 165 / 0.3);
+  background: var(--positive-soft);
+  color: var(--positive);
+  font-size: var(--fs-sm);
 }
-.lg-alt svg { width: 20px; height: 20px; }
+.lg-msg--bad { border-color: rgb(240 123 123 / 0.3); background: var(--critical-soft); color: var(--critical); }
 
-.lg-msg { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.4; background: rgb(255 255 255 / 0.9); color: #1c4a2e; }
-.lg-msg--bad { color: #8a1c1c; }
-.lg-switch { margin: 0; text-align: center; font-size: 14.5px; }
-.lg-switch button, .lg-switch a { border: 0; background: none; padding: 6px 2px; color: #fff; font: 700 14.5px var(--font-ui); cursor: pointer; text-decoration: none; }
-.lg-switch--other { font-size: 13.5px; color: rgb(255 255 255 / 0.9); margin-top: -8px; }
-.lg-switch--other a { text-decoration: underline; text-underline-offset: 3px; font-size: 13.5px; }
-.lg-note { margin: 4px 0 0; text-align: center; font-size: 12px; color: rgb(255 255 255 / 0.85); }
+.lg-foot { padding-top: var(--s-3); border-top: 1px solid var(--line); text-align: center; font-size: var(--fs-sm); color: var(--text-2); }
+.lg-note { margin-top: var(--s-2); font-size: var(--fs-xs); }
 
+@media (max-width: 359px) {
+  .lg-field label { right: 44px; font-size: var(--fs-sm); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .lg-field input, .lg-field label { transition: none; }
+  .lg-field label { transition: none; }
 }
