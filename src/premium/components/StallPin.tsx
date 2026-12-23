@@ -6,7 +6,7 @@ export function StallPin({ theme = "basic", own, hit, left, name }: { theme?: st
   const text = !left ? "" : left > 99 ? "99+" : String(left);
   return (
     <>
-      <circle r="17" cy="-8" fill="transparent" />
+      <circle r="23" cy="-12" fill="transparent" />
       <g className="dm-dot"><circle r="5.500" fill={hit ? "#c8f560" : a} /></g>
       <g className="dm-stall" opacity={left === 0 ? 0.55 : 1}>
         {hit ? <circle className="dm-stall__ring" r="24" cy="-12" /> : null}

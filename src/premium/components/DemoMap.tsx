@@ -23,6 +23,8 @@ const STALLS_FROM = 13;
 /** How close the map comes when the customer turns on location. */
 const NEAR_HOME = 21;
 const TAP_MS = 280;
+/** How far a finger or the mouse may wander and still be a tap. */
+const slop = (kind: string) => (kind === "mouse" ? 5 : 14);
 
 /** A stable offset so a locked shop's dot never gives away its exact spot. */
 function blurOffset(id: string): Pt {
@@ -102,6 +104,12 @@ export function DemoMap({ shops, zones, home, unlocked, statePass, selectedShop 
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   /** What the fingers held when they last changed: the map point under them and how far apart they were. */
   const grip = useRef<{ at: Pt; apart: number; z: number; x: number; y: number; moved: boolean } | null>(null);
+  /**
+   * A tapped shop opens on the click that follows the lifted finger, never
+   * before it: the click would land on the pop-up and close it again. A long
+   * press sends no click, so it opens a moment later by itself.
+   */
+  const pressed = useRef<{ id: string; wait: number } | null>(null);
   const tap = useRef<{ t: number; x: number; y: number; wait: number } | null>(null);
 
   const go = useCallback((v: View) => { now.current = hold(v); setView(now.current); }, []);
@@ -119,7 +127,7 @@ export function DemoMap({ shops, zones, home, unlocked, statePass, selectedShop 
     };
     anim.current = requestAnimationFrame(step);
   }, [go]);
-  useEffect(() => () => { cancelAnimationFrame(anim.current); clearTimeout(tap.current?.wait); }, []);
+  useEffect(() => () => { cancelAnimationFrame(anim.current); clearTimeout(tap.current?.wait); clearTimeout(pressed.current?.wait); }, []);
 
   useLayoutEffect(() => {
     const el = svgRef.current;
@@ -180,11 +188,31 @@ export function DemoMap({ shops, zones, home, unlocked, statePass, selectedShop 
     const h = hands();
     if (!h) return;
     if (!g.moved) {
-      if (Math.hypot(h.x - g.x, h.y - g.y) < 7) return;
+      if (Math.hypot(h.x - g.x, h.y - g.y) < slop(e.pointerType)) return;
       g.moved = true;
       svgRef.current?.setPointerCapture?.(e.pointerId);
     }
     go(keep(g.at, h.x, h.y, g.apart > 10 && h.apart ? g.z * (h.apart / g.apart) : g.z));
+  };
+  /** Where stalls stand close together, the one whose middle is nearest the finger. */
+  const nearestShop = (x: number, y: number): string | null => {
+    const r = box();
+    const k = kmPerPx(now.current.z, r);
+    const mid = now.current.z >= STALLS_FROM ? 12 : 0;
+    let best: { id: string; d: number } | null = null;
+    for (const { shop, visible } of shops) {
+      if (!visible) continue;
+      const d = Math.hypot(r.left + r.width / 2 + (shop.loc.x - now.current.c.x) / k - x, r.top + r.height / 2 + (shop.loc.y - now.current.c.y) / k - mid - y);
+      if (d < 26 && (!best || d < best.d)) best = { id: shop.id, d };
+    }
+    return best?.id ?? null;
+  };
+  const openPressed = () => {
+    const p = pressed.current;
+    if (!p) return;
+    clearTimeout(p.wait);
+    pressed.current = null;
+    onSelectShop?.(p.id);
   };
   const onUp = (e: PointerEvent<SVGSVGElement>) => {
     const g = grip.current;
@@ -193,7 +221,8 @@ export function DemoMap({ shops, zones, home, unlocked, statePass, selectedShop 
     if (!g || g.moved || fingers.current.size) return;
     const target = e.target as Element;
     const shopEl = target.closest<SVGElement>("[data-shop]");
-    if (shopEl && !picking) { onSelectShop?.(shopEl.dataset.shop ?? ""); return; }
+    const shopId = shopEl ? nearestShop(e.clientX, e.clientY) ?? shopEl.dataset.shop ?? "" : "";
+    if (shopEl && !picking) { pressed.current = { id: shopId, wait: window.setTimeout(openPressed, 400) }; return; }
     const at = under(e.clientX, e.clientY);
     if (picking) { onPick?.({ x: Math.min(WORLD_KM, Math.max(0, at.x)), y: Math.min(WORLD_KM, Math.max(0, at.y)) }); return; }
     const last = tap.current;
@@ -242,7 +271,7 @@ export function DemoMap({ shops, zones, home, unlocked, statePass, selectedShop 
         ref={svgRef} className="demo-map__svg" role="img" aria-label={label}
         viewBox={`${view.c.x - span / 2} ${view.c.y - span / 2} ${span} ${span}`} preserveAspectRatio="xMidYMid slice"
         style={{ "--px": px } as CSSProperties}
-        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onClick={openPressed}
       >
         <Scenery />
         {showZones ? <Mist id={uid} zones={zones} unlocked={unlocked} statePass={statePass} selected={selectedZone} home={home} radius={FREE_RADIUS_KM} /> : null}
@@ -252,12 +281,12 @@ export function DemoMap({ shops, zones, home, unlocked, statePass, selectedShop 
           </g>
         )) : null}
         <TownNames />
-        <Shops shops={shops} selected={selectedShop} onKey={onKey} />
         {home ? (
           <g className="dm-me" style={{ transform: `translate(${home.x}px, ${home.y}px) scale(var(--px))` }}>
             <circle className="dm-me__ring" r="22" /><circle r="9" fill="#fff" /><circle r="6" className="dm-me__dot" />
           </g>
         ) : null}
+        <Shops shops={shops} selected={selectedShop} onKey={onKey} />
       </svg>
       <div className="demo-map__tools">
         <button type="button" className="demo-map__btn" aria-label="Zoom in" disabled={view.z >= MAX * 0.99} onClick={() => glide({ z: now.current.z * 2, c: now.current.c })}><IconPlus /></button>

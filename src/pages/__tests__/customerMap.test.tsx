@@ -50,12 +50,22 @@ describe("touching the map", () => {
     expect(span(map)).toBe(Number(before?.split(" ")[2]));
   });
 
-  it("opens a tapped shop at once and a tapped zone after a moment", () => {
+  it("opens a tapped shop with its click and a tapped zone after a moment", () => {
     const { map, onSelectShop, onSelectZone } = open();
     const pin = screen.getByRole("button", { name: "Star Point" });
     finger(pin, "pointerDown", 1, 200);
     finger(pin, "pointerUp", 1, 200);
-    expect(onSelectShop).toHaveBeenCalledWith("s1");
+    // Not yet: the click still to come would close the pop-up again.
+    expect(onSelectShop).not.toHaveBeenCalled();
+    fireEvent.click(pin);
+    expect(onSelectShop).toHaveBeenCalledExactlyOnceWith("s1");
+    vi.advanceTimersByTime(1000);
+    expect(onSelectShop).toHaveBeenCalledTimes(1);
+    // A long press sends no click.
+    finger(pin, "pointerDown", 1, 200);
+    finger(pin, "pointerUp", 1, 200);
+    vi.advanceTimersByTime(500);
+    expect(onSelectShop).toHaveBeenCalledTimes(2);
     const zone = map.querySelector("[data-zone]");
     if (!zone) throw new Error("no zone");
     const tap = () => { finger(zone, "pointerDown", 1, 120); finger(zone, "pointerUp", 1, 120); };
