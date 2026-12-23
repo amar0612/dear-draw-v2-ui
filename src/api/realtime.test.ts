@@ -30,9 +30,9 @@ describe("mock realtime", () => {
     expect(rt.realtime).toBeTruthy();
     const now = rt.clock!();
     const iso = now.toISOString();
-    // The mock clock sits ~12 s before a scheduled 1 PM / 8 PM IST draw.
+    // The mock clock sits ~12 s before the next scheduled 1 PM, 6 PM or 8 PM IST draw.
     const ist = new Date(now.getTime() + 12_000 + 5.5 * 3600e3).toISOString().slice(11, 16);
-    expect(["13:00", "20:00"]).toContain(ist);
+    expect(["13:00", "18:00", "20:00"]).toContain(ist);
     expect(iso).toMatch(/Z$/);
   });
 });
