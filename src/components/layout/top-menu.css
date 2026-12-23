@@ -1,0 +1,48 @@
+/* Phone header: coloured pictures with a word under each. */
+.topbar__end { gap: 0; }
+.top-link { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 48px; height: 50px; padding: 0 3px; border: 0; border-radius: 14px; background: none; color: var(--text); text-decoration: none; cursor: pointer; }
+.top-link svg { width: 26px; height: 26px; }
+.top-link > span { font: 600 0.6875rem/1.1 var(--font-ui); white-space: nowrap; }
+.top-link.active { background: rgb(235 205 138 / 0.16); color: #ffe3a1; }
+.top-link:active svg { transform: scale(0.88); }
+.top-link:focus-visible { outline: 2px solid var(--cyan); }
+.top-link > i { position: absolute; top: 0; right: 3px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #c3291d; color: #fff; font: 700 11px/18px var(--font-ui); text-align: center; }
+.top-link[data-on]::after, .top-link[data-down]::after { content: ""; position: absolute; top: 3px; right: 9px; width: 10px; height: 10px; border: 2px solid #070b14; border-radius: 50%; background: #5fe0a0; }
+.top-link[data-down]::after { background: #ff6b5c; }
+.topbar .brand { flex: 0 1 auto; overflow: hidden; }
+.guide { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.guide__row { display: grid; grid-template-columns: 60px minmax(0, 1fr); align-items: center; gap: var(--s-3); width: 100%; min-height: 84px; padding: var(--s-3); border: 1px solid rgb(235 205 138 / 0.18); border-radius: 20px; background: linear-gradient(110deg, #2a2f62, #1a1d42); color: #fff; font: inherit; text-align: left; text-decoration: none; }
+a.guide__row, button.guide__row { cursor: pointer; transition: transform 0.15s; }
+:is(a, button).guide__row:active { transform: scale(0.98); }
+:is(a, button).guide__row:focus-visible { outline: 3px solid var(--cyan); }
+.guide__art { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; background: radial-gradient(circle at 50% 30%, #434a8c, #1b1e47); }
+.guide__art svg { width: 40px; height: 40px; }
+.guide__text { display: grid; gap: 2px; }
+.guide__text > b { font: 700 1.125rem var(--font-display); letter-spacing: -0.02em; }
+.guide__text > span { font-size: var(--fs-sm); color: #d3d6f3; }
+.guide__langs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s-2); }
+.guide__langs button { flex: 1 0 auto; min-height: 44px; padding: 0 10px; border: 1px solid rgb(255 255 255 / 0.35); border-radius: 12px; background: rgb(0 0 0 / 0.25); color: #fff; font: 600 0.9375rem var(--font-ui); cursor: pointer; }
+.guide__langs button[aria-pressed="true"] { border-color: #ffe3a1; background: #ffe3a1; color: #2b1804; }
+.guide__row--status { color: #c78bff; }
+.guide__row--status[data-status="ok"] { color: #5fe0a0; }
+.guide__row--status[data-status="down"] { color: #ff8a7a; }
+.guide__row--status b { color: #fff; }
+@media (min-width: 390px) { .topbar__end { gap: 2px; } }
+@media (max-width: 389px) { .topbar { padding-inline: 10px; } .topbar .brand__mark { display: none; } .topbar .brand__sub { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .guide li { animation: guide-in 0.4s ease-out backwards; }
+  .guide li:nth-child(2) { animation-delay: 0.06s; } .guide li:nth-child(3) { animation-delay: 0.12s; } .guide li:nth-child(4) { animation-delay: 0.18s; } .guide li:nth-child(5) { animation-delay: 0.24s; }
+  .guide__light { animation: guide-light 1.8s ease-in-out infinite; transform-origin: 16px 16px; }
+}
+@keyframes guide-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes guide-light { 50% { transform: scale(1.25); opacity: 0.12; } }
+[data-testid="alerts-panel"] .signed__body > svg { justify-self: center; width: 84px; height: 84px; }
+[data-testid="alerts-panel"] .popup__summary { text-align: center; font-size: var(--fs-md); color: #e6e8fa; }
+[data-testid="alerts-panel"] .alerts__actions { justify-content: center; }
+.topbar__end--seller .top-link { min-width: 50px; }
+@media (max-width: 374px) { .topbar__end--seller .top-link { min-width: 48px; } }
+@media (max-width: 345px) { .topbar:has(.topbar__end--seller) .brand { display: none; } .topbar__end--seller { flex: 1; justify-content: space-between; } }
+/* The brand steps aside when "On hold" joins the row; Home is still first. */
+@media (max-width: 430px) { .topbar:has([data-full]) .brand { display: none; } .topbar__end[data-full] { flex: 1; justify-content: space-between; } }
+@media (prefers-reduced-motion: no-preference) { .topbar__end--seller .top-link[href$="/on-hold"] { animation: hold-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); } }
+@keyframes hold-in { from { opacity: 0; transform: scale(0.3); } }

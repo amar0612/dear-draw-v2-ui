@@ -16,7 +16,7 @@ describe("schedule", () => {
     expect(previousScheduled(pm1, at)?.at).toBe("2026-12-10T07:30:00Z");
     expect(soonest([pm1, pm8], at)?.drawId).toBe("nl-dear-8pm:2026-12-10");
     expect(nextScheduled(pm6, at)?.at).toBe("2026-12-10T12:30:00Z");
-    expect(soonest([pm1, pm6, pm8], at)?.drawId).toBe("nl-dear-6pm:2026-12-10");
+    expect(soonest([pm1, pm6, pm8], at)?.drawId).toBe("sk-dear-6pm:2026-12-10");
   });
 
   it("has nothing to count down to without a schedule or when paused", () => {

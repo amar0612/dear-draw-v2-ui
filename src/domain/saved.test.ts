@@ -6,7 +6,7 @@ import { deleteAt, normaliseSaved, remainingShare, savedAlert, tally, unannounce
 
 const all = MOCK_DEFINITIONS.filter((d) => d.status === "active");
 // Most cases use the 1 PM and 8 PM draws only; the 6 PM draw is checked separately.
-const defs = all.filter((d) => d.id !== "nl-dear-6pm");
+const defs = all.filter((d) => d.id !== "sk-dear-6pm");
 const at = (iso: string) => new Date(iso);
 // 15:30 IST on 10 Dec: the 1 PM draw is done, 8 PM is next.
 const NOW = at("2026-12-10T10:00:00Z");
@@ -39,7 +39,7 @@ describe("saved numbers", () => {
       "nl-dear-8pm:2026-12-10", "nl-dear-1pm:2026-12-11", "nl-dear-8pm:2026-12-11"
     ]);
     expect(windowDraws(saved(), all).map((d) => d.drawId)).toEqual([
-      "nl-dear-6pm:2026-12-10", "nl-dear-8pm:2026-12-10", "nl-dear-1pm:2026-12-11", "nl-dear-6pm:2026-12-11", "nl-dear-8pm:2026-12-11"
+      "sk-dear-6pm:2026-12-10", "nl-dear-8pm:2026-12-10", "nl-dear-1pm:2026-12-11", "sk-dear-6pm:2026-12-11", "nl-dear-8pm:2026-12-11"
     ]);
     expect(windowDraws(saved({ draws: "nl-dear-8pm" }), defs).map((d) => d.drawId)).toEqual(["nl-dear-8pm:2026-12-10", "nl-dear-8pm:2026-12-11"]);
   });

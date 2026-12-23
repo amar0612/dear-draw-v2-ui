@@ -1,0 +1,7 @@
+/* "Do you want to sign out?" */
+.sign-out { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
+.sign-out svg { width: 120px; height: 84px; }
+.sign-out p { max-width: 36ch; color: #d3d6f3; text-wrap: balance; }
+.sign-out .btn { min-height: 52px; }
+@media (prefers-reduced-motion: no-preference) { .sign-out__arrow { animation: sign-out-go 1.4s ease-in-out infinite; } }
+@keyframes sign-out-go { 50% { transform: translateX(6px); } }

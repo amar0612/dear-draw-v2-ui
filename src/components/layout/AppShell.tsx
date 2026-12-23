@@ -1,11 +1,14 @@
 import { NavLink, Outlet, Link, useLocation } from "react-router";
 import { useEffect, useRef } from "react";
 import { RELEASE_1_DRAWS } from "../../app/release";
-import { BrandMark, IconBookmark, IconHistory, IconHome, IconInfo, IconLedger, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
+import { BrandMark, IconBookmark, IconGear, IconHistory, IconHome, IconLedger, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
 import { SavedWatcher } from "../../saved/SavedWatcher";
-import { useSavedNumbers } from "../../saved/store";
 import { HealthIndicator } from "./HealthIndicator";
 import { MockBanner } from "./MockBanner";
+import { useShopOpen } from "../../premium/shopOpen";
+import { SignOutGuard } from "../../premium/components/SignOutGuard";
+import { SellerMenu } from "./SellerMenu";
+import { TopMenu } from "./TopMenu";
 import { useApiRuntime } from "../../api/context";
 import { useRealtimeSync } from "../../api/realtimeSync";
 import { AlertsControl } from "../AlertsControl";
@@ -19,9 +22,9 @@ const NAV: NavItem[] = [
   ...RELEASE_1_DRAWS.map((d) => ({ to: `/results/${d.id}`, label: `Dear ${d.short}`, short: d.short, Icon: d.icon === "sun" ? IconSun : d.icon === "dusk" ? IconSunset : IconMoon, end: false })),
   { to: "/history", label: "nav.history", short: "nav.history", Icon: IconHistory, end: false },
   { to: "/insights", label: "nav.insights", short: "nav.insightsShort", Icon: IconPulse, end: false },
-  { to: "/saved", label: "nav.saved", short: "nav.saved", Icon: IconBookmark, end: false },
-  { to: "/about", label: "nav.about", short: "nav.about", Icon: IconInfo, end: false }
+  { to: "/saved", label: "nav.saved", short: "nav.saved", Icon: IconBookmark, end: false }
 ];
+const isSellerPage = (path: string) => /^\/premium\/(seller|tickets|today|prizes|credit|calls|on-hold|shop-ledger)/.test(path);
 const isKey = (x: string): x is Key => x.includes(".");
 /** Dashboard plus one link per draw. */
 const RESULTS_LINKS = 1 + RELEASE_1_DRAWS.length;
@@ -30,20 +33,8 @@ const PREMIUM_NAV: { to: string; label: Key; Icon: typeof IconMap }[] = [
   { to: "/premium/ledger", label: "nav.ledger", Icon: IconLedger },
   { to: "/premium/seller", label: "nav.sellerDesk", Icon: IconStore }
 ];
-/** The bottom bar has room for five; "How results work" stays reachable from pages that explain states. */
-const BOTTOM_NAV = NAV.filter((n) => n.to !== "/about" && n.to !== "/saved");
-
-/** Saved numbers in the top bar on phones, with how many are being watched. */
-function SavedLink() {
-  const n = useSavedNumbers().length;
-  const t = useT();
-  return (
-    <NavLink to="/saved" className="saved-link" aria-label={n ? t("nav.savedCount", { n }) : t("nav.saved")}>
-      <IconBookmark aria-hidden="true" />
-      {n ? <span className="saved-link__count">{n}</span> : null}
-    </NavLink>
-  );
-}
+/** Saved numbers live in the top bar on phones. */
+const BOTTOM_NAV = NAV.filter((n) => n.to !== "/saved");
 
 function Brand() {
   // Keyed on the location, so the mark is remounted and its intro animation
@@ -64,6 +55,7 @@ function Brand() {
 export function AppShell() {
   const { mode } = useApiRuntime();
   const updates = useRealtimeSync();
+  useShopOpen();
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const t = useT();
@@ -108,6 +100,7 @@ export function AppShell() {
               <Icon /> {t(l)}
             </NavLink>
           ))}
+          <NavLink to="/settings" className="side-nav__link"><IconGear /> {t("set.title")}</NavLink>
         </nav>
         <div className="sidebar__foot">
           <LanguageSwitch variant="side" />
@@ -120,25 +113,19 @@ export function AppShell() {
 
       <header className="topbar">
         <Brand />
-        <div className="topbar__end">
-          <HealthIndicator />
-          <LanguageSwitch />
-          <NavLink to="/premium" className="saved-link" aria-label={t("shell.premiumLink")}>
-            <IconMap />
-          </NavLink>
-          <SavedLink />
-          <AlertsControl variant="top" />
-        </div>
+        {isSellerPage(location.pathname) ? <SellerMenu path={location.pathname} /> : <TopMenu />}
       </header>
 
       <main className="main" id="main" ref={mainRef} tabIndex={-1} style={{ outline: "none" }}>
         <div className="main__inner">
-          <MockBanner />
+          {/* In the ledger the page puts it under its tabs. */}
+          {location.pathname.startsWith("/premium/shop-ledger") ? null : <MockBanner />}
           <Outlet />
         </div>
       </main>
 
       <SavedWatcher />
+      <SignOutGuard />
 
       <nav className="bottom-nav" aria-label="Main">
         {BOTTOM_NAV.map(({ to, short, Icon, end }) => (

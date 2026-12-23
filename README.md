@@ -1,7 +1,7 @@
 # Dear Draw V2 UI
 
 Public frontend for Dear Draw V2, Release 1: published Nagaland Dear 1 PM and
-8 PM results with verification status, draw state and source provenance.
+8 PM results and draw state.
 
 > **Status:** foundation (M2). Runs on **synthetic mock data** only. No API
 > host is approved yet, and nothing is deployed. Mock numbers are not real
@@ -67,11 +67,9 @@ Components never import a concrete client (enforced by ESLint
   `published` *and* a result for that same draw is present. Every other state
   renders a state panel; components have no result to render. Tested for all
   five non-published states with a result deliberately injected.
-- **Verification:** shown on every result. Only the exact value `verified` is
-  displayed as verified; anything else is shown as provisional.
-- **Provenance:** approved sources, established by/at (in the draw's time zone),
-  basis, version (with a note when > 1), observation count including those from
-  unapproved sources, payload hash.
+- **Verification:** a result that is not `verified` says "Provisional. This result may
+  still change." on its page. `displayVerification` never upgrades an unknown value.
+- **Provenance:** carried in the API result but not shown on the result page (owner decision, 23 Dec 2026).
 - **Tiers:** rendered in array order with API labels; positions only for
   `ordered` tiers.
 - **Cursors:** `next_cursor` is passed back unchanged with the same filters;
@@ -87,12 +85,11 @@ Components never import a concrete client (enforced by ESLint
 | Path | Screen | API calls |
 |---|---|---|
 | `/` | Dashboard: today's 1 PM, 6 PM and 8 PM draw state, latest published, recent results, legend | definitions, draws/{today}, results/latest, results?limit=6 |
-| `/results/:definitionId` | Draw page: today, latest full result with provenance, earlier results | definitions, draws/{today}, results/latest?definition, results?definition |
+| `/results/:definitionId` | Draw page: today, latest full result, earlier results | definitions, draws/{today}, results/latest?definition, results?definition |
 | `/draws/:drawId` | One draw (deep link), any state; previous/next day | draws/{id} |
 | `/history` | Explorer: draw + date filters, quick ranges, cursor "Load more", open a draw by date | definitions, results?definition&from&to&cursor |
 | `/numbers/:entry` | Number history: every published result where this exact entry appears (tier, draw, date, time, verification), timeline | results?limit=100, cursor walk |
 | `/insights` | Number search, 4-digit heat grid, most frequent entries, back-to-back repeats, longest runs | results?from&definition&limit=100, cursor walk (capped at 2,000) |
-| `/about` | How verification, states and provenance work | — |
 
 ## Live features
 
@@ -103,7 +100,6 @@ Components never import a concrete client (enforced by ESLint
 
 - **Draw moment:** when a draw goes from awaiting to published while you watch, a full-screen sequence reveals the tiers from last to first and ends on the 1st prize. It can be skipped, closed with Esc, and replayed from any published draw page. It only ever receives a published result.
 - **Realtime push:** `src/api/realtime.ts` carries "draw X changed" events (no numbers); the UI then refetches through the contract. The mock pushes; API mode polls until the backend adds a stream (`docs/REALTIME_PROPOSAL.md`). Try `?mock=live`: the next draw is due about 12 s after load and publishes 15 s later.
-- **Provenance trail:** an animated path from approved sources, through observations and the canonical version, to the published verification.
 - **Insights and search:** descriptive statistics only, always shown with a note that every draw is independent. Search and history use exact entry matches; no prize rules are applied.
 
 - **Warm numbers:** every number on a result sheet is coloured by how often its last four digits won before that draw, weighted by prize tier, and ranked against the other numbers on the sheet. A number that was once a 1st prize gets an animated fire border. Tap a warm number for a pop-up of its past wins (prize, entry, date, draw time, verification); each row opens that day's full result sheet with the number highlighted.

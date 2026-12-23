@@ -26,7 +26,7 @@ export function findInStock(batches: StockBatch[], digits: string, series: strin
 export function nearestInStock(batches: StockBatch[], n: number, limit = 6): Hit[] {
   const out: (Hit & { d: number })[] = [];
   for (const b of batches) {
-    const sold = new Set(b.sold);
+    const sold = new Set([...b.sold, ...(b.holds ?? []).map((h) => h.n), ...(b.returned ?? [])]);
     for (let k = Math.max(b.from, n - 100); k <= Math.min(b.to, n + 100); k++) if (!sold.has(k) && k !== n) out.push({ batch: b, num: k, d: Math.abs(k - n) });
   }
   return out.sort((a, b) => a.d - b.d).slice(0, limit);

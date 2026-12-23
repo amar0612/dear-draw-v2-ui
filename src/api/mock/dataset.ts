@@ -9,14 +9,15 @@ import { digits, hashString, hex64, mulberry32 } from "./prng";
 
 export const MOCK_TIME_ZONE = "Asia/Kolkata";
 const STATE = { code: "NL", name: "Nagaland" };
+const SIKKIM = { code: "SK", name: "Sikkim" };
 const DAILY = [0, 1, 2, 3, 4, 5, 6];
 
 export const MOCK_DEFINITIONS: DrawDefinition[] = [
   { id: "nl-dear-1pm", state: STATE, lottery: "Dear", name: "Nagaland Dear 1 PM", time_zone: MOCK_TIME_ZONE, status: "active",
     schedule: { local_time: "13:00", days_of_week: DAILY, effective_from: "2026-11-13" } },
-  // The backend registry still seeds 6 PM as paused with no schedule; the
-  // mock runs it daily so the UI can be built ahead of the registry change.
-  { id: "nl-dear-6pm", state: STATE, lottery: "Dear", name: "Nagaland Dear 6 PM", time_zone: MOCK_TIME_ZONE, status: "active",
+  // Sikkim State Dear 6 PM (backend registry id sk-dear-6pm, still paused);
+  // the mock runs it daily so the UI can be built ahead of the registry change.
+  { id: "sk-dear-6pm", state: SIKKIM, lottery: "Dear", name: "Sikkim Dear 6 PM", time_zone: MOCK_TIME_ZONE, status: "active",
     schedule: { local_time: "18:00", days_of_week: DAILY, effective_from: "2026-11-13" } },
   { id: "nl-dear-8pm", state: STATE, lottery: "Dear", name: "Nagaland Dear 8 PM", time_zone: MOCK_TIME_ZONE, status: "active",
     schedule: { local_time: "20:00", days_of_week: DAILY, effective_from: "2026-11-13" } }

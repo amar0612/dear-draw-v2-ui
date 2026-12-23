@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { IconCheck, IconMic, IconSearch, IconUndo } from "../../components/icons";
 import { drawInstant } from "../draws";
 import { HAPTIC_SOLD, haptic } from "../haptics";
-import { premiumStore } from "../store";
+import { undoSale } from "../../seller/sales";
+import { heldIn, markSold } from "../stock";
 import { SLOT_LABEL, type StockBatch } from "../receipt";
 import { parseSpoken } from "../voice";
 import { useTilt } from "../tilt";
@@ -30,16 +31,6 @@ function speechCtor(): RecognitionCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-function toggleSold(batchId: string, num: number) {
-  premiumStore().update((s) => ({
-    ...s,
-    seller: {
-      ...s.seller,
-      batches: s.seller.batches.map((b) => (b.id !== batchId ? b : { ...b, sold: b.sold.includes(num) ? b.sold.filter((k) => k !== num) : [...b.sold, num] }))
-    }
-  }));
-}
-
 function BigNumber({ hit, sold }: { hit: Hit; sold: boolean }) {
   const digits = pad(hit.num).split("");
   const tilt = useTilt(12);
@@ -60,6 +51,7 @@ function BigNumber({ hit, sold }: { hit: Hit; sold: boolean }) {
 
 function Spotlight({ hit, now }: { hit: Hit; now: number }) {
   const sold = hit.batch.sold.includes(hit.num);
+  const hold = heldIn(hit.batch).find((h) => h.n === hit.num);
   const [pulse, setPulse] = useState(0);
   const past = drawInstant(hit.batch.drawDate, hit.batch.slot) <= now;
   return (
@@ -67,7 +59,7 @@ function Spotlight({ hit, now }: { hit: Hit; now: number }) {
       <BigNumber hit={hit} sold={sold} />
       <div className="spotlight-num__side">
         <p className="hud-label">{SLOT_LABEL[hit.batch.slot]} · {hit.batch.drawDate}</p>
-        <p className="spotlight-num__state">{sold ? "Marked sold" : `In stock · ${hit.batch.perNumber} series`}</p>
+        <p className="spotlight-num__state">{sold ? "Marked sold" : hold ? `On hold${hold.who ? ` for ${hold.who}` : ""}` : `In stock · ${hit.batch.perNumber} ${hit.batch.perNumber === 1 ? "ticket" : "tickets"}`}</p>
         <p className="card__meta">From your {hit.batch.code} row {hit.batch.series} {pad(hit.batch.from)}–{pad(hit.batch.to)}</p>
         <button
           type="button"
@@ -77,7 +69,7 @@ function Spotlight({ hit, now }: { hit: Hit; now: number }) {
           onClick={() => {
             haptic(sold ? 12 : HAPTIC_SOLD);
             setPulse((p) => p + 1);
-            toggleSold(hit.batch.id, hit.num);
+            if (sold) undoSale(hit.batch.id, hit.num); else markSold(hit.batch.id, hit.num);
           }}
           data-testid="mark-sold"
         >
@@ -160,7 +152,7 @@ export function VoiceFinder({ batches, now }: { batches: StockBatch[]; now: numb
           <input
             className="input"
             inputMode="numeric"
-            placeholder="e.g. 54660 or 78G 54660"
+            placeholder="e.g. 54660"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setPick(null); }}
             aria-label="Number the customer wants"

@@ -6,18 +6,17 @@ import type { DrawDefinition, Result } from "../api/types";
 import { useDraw } from "../api/queries";
 import { isApiError } from "../api/errors";
 import { makeDrawId } from "../domain/drawId";
-import { displayVerification, headlineTier, toDrawView } from "../domain/drawView";
-import { dayOfWeek, formatDrawDate, formatLocalTime, formatTime, todayIn, zonedToUtcIso } from "../domain/time";
+import { headlineTier, toDrawView } from "../domain/drawView";
+import { addDays, dayOfWeek, formatDrawDate, formatLocalTime, formatTime, todayIn, zonedToUtcIso } from "../domain/time";
 import { numberPath } from "../domain/numberHistory";
 import { PUBLICATION_WINDOW_MS, previousScheduled } from "../domain/schedule";
 import { useNow } from "../hooks/useNow";
-import { AmbientNumber } from "./AmbientNumber";
 import { Countdown } from "./Countdown";
-import { LiveNumber } from "./LiveNumber";
-import { DrawStateBadge, VerificationBadge } from "./Badges";
+import { NumberTiles } from "./home/NumberTiles";
+import { DrawStateBadge } from "./Badges";
 import { DrawStatePanel, InconsistentPanel } from "./DrawStatePanel";
 import { ErrorBlock, Skeleton } from "./StatusBlocks";
-import { IconChevronRight, IconCrown } from "./icons";
+import { IconCrown, IconMoon, IconSun, IconSunset } from "./icons";
 
 function awaitingBody(scheduledAt: string | null, now: Date, definition: DrawDefinition, live: boolean, extra?: string) {
   if (scheduledAt && Date.parse(scheduledAt) > now.getTime()) {
@@ -37,11 +36,16 @@ function scheduleLine(def: DrawDefinition): string {
   return `${days} · ${formatLocalTime(def.schedule.local_time)}`;
 }
 
-/** Today's draw for one definition, plus its latest published result. */
 /** Re-poll interval while today's draw is due but not yet published. */
 const LIVE_POLL_MS = 30_000;
 
-export function DrawSpotlight({ definition, latest, title, linkToDefinition = true }: { definition: DrawDefinition; latest: Result | undefined; title?: string; linkToDefinition?: boolean }) {
+const TONE_ICON = { sun: IconSun, dusk: IconSunset, night: IconMoon };
+
+/**
+ * One draw as a ticket: its newest published number on the printed face, and
+ * today's draw (countdown, state or badge) on the stub.
+ */
+export function DrawSpotlight({ definition, latest }: { definition: DrawDefinition; latest: Result | undefined }) {
   const now = useNow(1000);
   const today = todayIn(definition.time_zone, now);
   const scheduledToday = !!definition.schedule && definition.schedule.days_of_week.includes(dayOfWeek(today));
@@ -82,23 +86,9 @@ export function DrawSpotlight({ definition, latest, title, linkToDefinition = tr
   } else {
     const view = toDrawView(q.data);
     if (view.kind === "published") {
-      const head = headlineTier(view.result);
       body = (
-        <div style={{ display: "grid", gap: 12 }}>
-          <div className="badge-row">
-            <DrawStateBadge state="published" />
-            <VerificationBadge verification={displayVerification(view.result)} />
-          </div>
-          {head ? (
-            <div>
-              <p className="spotlight__label"><IconCrown className="crown" aria-hidden="true" />{head.label}</p>
-              {head.entries.map((e) => (
-                <Link key={e} to={`${numberPath(e)}?from=${encodeURIComponent(drawId)}`} className="number-link" title={`History of ${e}`}>
-                  <LiveNumber value={e} testId="headline-number" />
-                </Link>
-              ))}
-            </div>
-          ) : null}
+        <div className="badge-row">
+          <DrawStateBadge state="published" />
         </div>
       );
     } else if (view.kind === "no_result") {
@@ -108,56 +98,47 @@ export function DrawSpotlight({ definition, latest, title, linkToDefinition = tr
     }
   }
 
-  const showLatest = latest && latest.draw_id !== drawId;
-  const latestHead = latest ? headlineTier(latest) : undefined;
+  // The face carries today's result once it is published, and the last one until then.
+  const shown = publishedResult ?? (latest && latest.draw_id !== drawId ? latest : undefined);
+  const head = shown ? headlineTier(shown) : undefined;
+  const tone = toneOf(definition.id);
+  const Icon = TONE_ICON[tone ?? "sun"];
+  const when = !shown ? "" : shown.draw_date === today ? "Today" : shown.draw_date === addDays(today, -1) ? "Yesterday" : formatDrawDate(shown.draw_date);
 
   return (
-    <article className="card spotlight" data-tone={toneOf(definition.id)} data-testid={`spotlight-${definition.id}`}>
-      <div className="spotlight__top">
-        <div>
-          {live ? (
-            <p className="hud-label hud-label--live">
-              <span className="live-dot" aria-hidden="true" /> Live · checking for the result
+    <article className="tk" data-tone={tone} data-testid={`spotlight-${definition.id}`}>
+      <div className="tk__face">
+        <Icon className="tk__art" aria-hidden="true" />
+        <h3>{definition.name}</h3>
+        {shown && head ? (
+          <>
+            <p className="tk__when">
+              <IconCrown aria-hidden="true" /> {head.label} · {when}
             </p>
-          ) : null}
-          <h2 className="spotlight__name">{title ?? definition.name}</h2>
-          <p className="spotlight__when">
-            {formatDrawDate(today)} · {q.data?.draw.scheduled_at ? formatTime(q.data.draw.scheduled_at, definition.time_zone) : scheduleLine(definition)}
+            {head.entries.map((e) => (
+              <Link key={e} to={`${numberPath(e)}?from=${encodeURIComponent(shown.draw_id)}`} className="tk__number" title={`History of ${e}`}>
+                <NumberTiles value={e} label={head.label} testId={publishedResult ? "headline-number" : "latest-number"} />
+              </Link>
+            ))}
+          </>
+        ) : <p className="tk__when">No published result yet</p>}
+      </div>
+      <div className="tk__stub">
+        {live ? (
+          <p className="hud-label hud-label--live">
+            <span className="live-dot" aria-hidden="true" /> Live · checking for the result
           </p>
+        ) : null}
+        <p className="tk__today">
+          Today · {q.data?.draw.scheduled_at ? formatTime(q.data.draw.scheduled_at, definition.time_zone) : scheduleLine(definition)}
+        </p>
+        {body}
+        <div className="tk__actions">
+          {shown ? <Link className="btn btn--primary" to={`/draws/${encodeURIComponent(shown.draw_id)}`}>Full result</Link> : null}
+          <Link className="btn btn--ghost" to={`/results/${definition.id}`} aria-label={`${definition.name} results by day`}>By day</Link>
         </div>
       </div>
-      {body}
-      {showLatest && latestHead ? (
-        <>
-          <div className="spotlight__divider" />
-          <Link to={`/draws/${encodeURIComponent(latest.draw_id)}`} className="result-row" style={{ background: "var(--bg-raise)" }}>
-            <span className="result-row__when">
-              <span className="result-row__date">Latest published</span>
-              <span className="result-row__draw">{formatDrawDate(latest.draw_date)}</span>
-            </span>
-            <span className="result-row__num spotlight__latest-num">
-              <AmbientNumber value={latestHead.entries.join(", ")} label={latestHead.label} testId="latest-number" />
-            </span>
-            <span className="result-row__badges">
-              <VerificationBadge verification={displayVerification(latest)} />
-            </span>
-            <IconChevronRight className="result-row__chev" />
-          </Link>
-        </>
-      ) : null}
       {moment ? <DrawMoment result={moment} onClose={() => setMoment(null)} /> : null}
-      <div className="spotlight__actions">
-        {q.data && toDrawView(q.data).kind === "published" ? (
-          <Link className="btn btn--primary" to={`/draws/${encodeURIComponent(drawId)}`}>
-            Full result
-          </Link>
-        ) : null}
-        {linkToDefinition ? (
-          <Link className="btn btn--ghost" to={`/results/${definition.id}`}>
-            {definition.name.replace(/^Nagaland /, "")} results
-          </Link>
-        ) : null}
-      </div>
     </article>
   );
 }

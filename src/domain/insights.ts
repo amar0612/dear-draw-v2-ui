@@ -1,4 +1,5 @@
 import type { Result } from "../api/types";
+import { tierMetals } from "./tierStyle";
 
 // Descriptive statistics over published results only. Nothing here predicts,
 // ranks the likelihood of, or recommends any number.
@@ -33,13 +34,6 @@ const FOUR = /^[0-9]{4}$/;
 const FIVE = /^[0-9]{5}$/;
 export const isFourDigit = (e: string) => FOUR.test(e);
 export const isFiveDigit = (e: string) => FIVE.test(e);
-
-/** Counts for 0000–9999, indexed by numeric value. */
-export function fourDigitGrid(stats: Map<string, EntryStat>): Uint32Array {
-  const g = new Uint32Array(10000);
-  for (const s of stats.values()) if (isFourDigit(s.entry)) g[Number(s.entry)] = s.count;
-  return g;
-}
 
 /** Most frequent entries matching `filter`; ties broken by most recent, then entry. */
 export function topEntries(stats: Map<string, EntryStat>, filter: (e: string) => boolean, n: number): EntryStat[] {
@@ -116,3 +110,25 @@ export function longestStreaks(results: Result[], n: number): Streak[] {
   }
   return streaks.sort((a, b) => b.length - a.length || (a.to < b.to ? 1 : a.to > b.to ? -1 : a.entry.localeCompare(b.entry))).slice(0, n);
 }
+
+/**
+ * How many published entries end in each digit, 0 to 9. A tier that only
+ * repeats the headline's digits is left out so no number is counted twice.
+ */
+export function lastDigitCounts(results: Result[]): number[] {
+  const counts = Array.from({ length: 10 }, () => 0);
+  for (const r of results) {
+    const metals = tierMetals(r);
+    r.tiers.forEach((t, i) => {
+      if (metals[i] === "echo") return;
+      for (const e of t.entries) {
+        const last = /[0-9]$/.exec(e);
+        if (last) counts[Number(last[0])] = (counts[Number(last[0])] ?? 0) + 1;
+      }
+    });
+  }
+  return counts;
+}
+
+/** "Nagaland Dear 1 PM" as "1 PM", where the page already says which lottery it is. */
+export const shortDraw = (name: string) => name.replace(/^(Nagaland|Sikkim) (Dear )?/, "");

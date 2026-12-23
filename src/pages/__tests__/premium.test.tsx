@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CallSheet } from "../../premium/components/CallSheet";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
-import { drawOf, stubApi } from "../../test/fixtures";
+import { drawOf, makeResult, stubApi } from "../../test/fixtures";
 import { renderApp } from "../../test/render";
 
 const api = () => stubApi({ draw: drawOf("pending"), result: null });
@@ -50,6 +51,30 @@ describe("login screens", () => {
   });
 });
 
+describe("login popup", () => {
+  it("opens over the sign-in page, switches role, and closes with Escape", async () => {
+    renderApp("/premium", api(), "mock");
+    expect(await screen.findByTestId("role-customer")).toHaveAccessibleName("Find my ticket Customer login");
+    expect(screen.getByTestId("role-seller")).toHaveAccessibleName("Open my shop Seller login");
+    await userEvent.click(screen.getByTestId("role-customer"));
+    expect(await screen.findByRole("dialog", { name: "Login" })).toBeInTheDocument();
+    expect(screen.getByTestId("role-customer")).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("login-as-seller"));
+    expect(await screen.findByRole("dialog", { name: "Seller login" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByTestId("role-seller")).toBeInTheDocument();
+  });
+
+  it("closes without signing in when opened from a link", async () => {
+    renderApp("/premium/login/seller", api(), "mock");
+    await screen.findByTestId("login-seller");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(premiumStore().get().role).toBeNull();
+  });
+});
+
 describe("premium demo", () => {
   it("signs in as a seller, reads the sample receipt, and lists the stock", async () => {
     renderApp("/premium", api(), "mock");
@@ -58,13 +83,17 @@ describe("premium demo", () => {
     await userEvent.type(screen.getByTestId("login-user"), "DD-1024");
     await userEvent.type(screen.getByTestId("login-pass"), "secret123");
     await userEvent.click(screen.getByTestId("login-submit"));
-    await userEvent.click(await screen.findByTestId("sample-receipt", {}, { timeout: 4000 }));
+    await userEvent.click(await screen.findByTestId("add-scan", {}, { timeout: 4000 }));
+    await userEvent.click(await screen.findByTestId("sample-receipt"));
     const review = await screen.findByTestId("receipt-review");
     expect(within(review).getAllByTestId("review-row")).toHaveLength(10);
     await userEvent.click(within(review).getByTestId("review-save"));
     expect(premiumStore().get().seller.batches).toHaveLength(10);
     expect(premiumStore().get().role).toBe("seller");
-    expect(screen.getAllByTestId("stock-item").length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByTestId("add-tickets")).toBeNull();
+    await userEvent.click(screen.getByRole("link", { name: "Open your tickets" }));
+    expect((await screen.findAllByTestId("stock-item")).length).toBeGreaterThan(0);
     expect(screen.getByText(/made up/)).toBeInTheDocument();
   });
 
@@ -73,7 +102,7 @@ describe("premium demo", () => {
       ...s,
       seller: {
         ...s.seller,
-        name: "Test Shop",
+        sharing: true, name: "Test Shop",
         loc: { x: 75.2, y: 30.6 },
         batches: (["1pm", "6pm", "8pm"] as const).flatMap((slot) =>
           ["2026-12-14", "2026-12-15", new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10), new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10)].map((d, i) => ({ id: `t-${slot}-${i}`, slot, code: "M5", perNumber: 5, drawDate: d, series: "11Q", from: 99901, to: 99950, qty: 250, sold: [] }))
@@ -111,10 +140,10 @@ describe("premium demo", () => {
       role: "seller",
       seller: { ...s.seller, name: "Test Shop", batches: [{ id: "v1", slot: "8pm", code: "E5", perNumber: 5, drawDate: future, series: "78G", from: 54650, to: 54699, qty: 250, sold: [] }] }
     }));
-    renderApp("/premium/seller", api(), "mock");
+    renderApp("/premium/tickets", api(), "mock");
     await userEvent.type(await screen.findByTestId("voice-input"), "five four six six zero");
     const hit = await screen.findByTestId("voice-hit");
-    expect(hit).toHaveTextContent(/In stock · 5 series/);
+    expect(hit).toHaveTextContent(/In stock · 5 tickets/);
     await userEvent.click(within(hit).getByTestId("mark-sold"));
     expect(vibrate).toHaveBeenCalled();
     expect(premiumStore().get().seller.batches[0]?.sold).toEqual([54660]);
@@ -134,6 +163,8 @@ describe("premium demo", () => {
     }));
     renderApp("/premium/seller", api(), "mock");
     const status = await screen.findByTestId("shop-status");
+    expect(status).toHaveTextContent(/Offline · hidden from customers.*closed until you tap Go live/);
+    await userEvent.click(within(status).getByRole("button", { name: "Go live" }));
     expect(status).toHaveTextContent(/Live · customers nearby can see you/);
     await userEvent.click(within(status).getByRole("button", { name: "Out of stock" }));
     expect(premiumStore().get().seller.outOfStock).toBe(true);
@@ -141,6 +172,38 @@ describe("premium demo", () => {
     await userEvent.click(within(status).getByRole("button", { name: "Go offline" }));
     expect(premiumStore().get().seller.sharing).toBe(false);
     expect(status).toHaveTextContent(/Offline · hidden from customers/);
+  });
+
+  it("guides a new seller, fills a sample shop on request and clears only the sample", async () => {
+    renderApp("/premium/seller", api(), "mock");
+    const setup = await screen.findByTestId("setup");
+    expect(setup).toHaveTextContent("0 of 4 done");
+    await userEvent.click(within(setup).getByRole("button", { name: "Type the name" }));
+    expect(screen.getByTestId("shop-name")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(within(setup).getByTestId("sample-shop"));
+    expect(screen.queryByTestId("setup")).toBeNull();
+    expect(screen.queryByText("Customers asking for a call")).toBeNull();
+    expect(Number(screen.getByTestId("open-numbers").textContent)).toBeGreaterThan(0);
+    const own = { id: "mine", slot: "8pm" as const, code: "E5", perNumber: 5, drawDate: new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10), series: "11Q", from: 100, to: 109, qty: 50, sold: [] };
+    act(() => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: [...s.seller.batches, own] } })));
+    await userEvent.click(screen.getByTestId("clear-sample"));
+    const { seller, calls } = premiumStore().get();
+    expect(seller.batches.map((b) => b.id)).toEqual(["mine"]);
+    expect([seller.name, seller.loc, calls]).toEqual(["", null, []]);
+  });
+
+  it("shows the seller's own winning numbers in today's feed", async () => {
+    const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+    const now = new Date(`${today}T14:00:00+05:30`);
+    const result = makeResult({ draw_id: `nl-dear-1pm:${today}`, draw_date: today, tiers: [{ id: "first", label: "1st prize", ordered: false, entries: ["67Z 98148"] }, { id: "third", label: "3rd prize", ordered: false, entries: ["4653"] }] });
+    premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: [{ id: "w", slot: "1pm", code: "M5", perNumber: 5, drawDate: today, series: "78G", from: 54650, to: 54659, qty: 50, sold: [] }] } }));
+    renderApp("/premium/seller", stubApi({ draw: drawOf("published"), result }, { listResults: async () => ({ data: [result], page: { limit: 100, next_cursor: null } }) }), "mock", { clock: () => now });
+    const feed = await screen.findByTestId("day-feed");
+    expect(await within(feed).findByText("1 winning number")).toBeInTheDocument();
+    expect(feed).toHaveTextContent(/54653 3rd/);
+    expect(feed).toHaveTextContent("67Z 98148");
+    expect(feed).toHaveTextContent(/Dear 6 PM.*in 4 h 0 min/);
   });
 
   it("clears saved positions from an earlier demo map", () => {
@@ -152,7 +215,7 @@ describe("premium demo", () => {
     expect(s.seller.name).toBe("A");
   });
 
-  it("hides shop phone numbers and calls through the app", async () => {
+  it("hides shop phone numbers, and offers no calls for now", async () => {
     premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: { x: 74.7, y: 30.3 } } }));
     renderApp("/premium/explore", api(), "mock");
     const rows = await screen.findAllByRole("button", { name: /numbers available/ });
@@ -162,9 +225,13 @@ describe("premium demo", () => {
     const sheet = await screen.findByTestId("shop-sheet");
     expect(sheet).toHaveTextContent(/Phone number kept private/);
     expect(sheet).not.toHaveTextContent(/Demo 00000/);
-    await userEvent.click(within(sheet).getByTestId("call-back"));
-    expect(premiumStore().get().calls).toHaveLength(1);
-    await userEvent.click(within(sheet).getByTestId("call-shop"));
-    expect(await screen.findByTestId("call-screen")).toHaveTextContent(/no real call is made/);
+    // Calls are off for now, so nobody waits for one that never comes.
+    expect(within(sheet).queryByRole("button", { name: /call/i })).toBeNull();
+    expect(sheet).not.toHaveTextContent(/call/i);
+  });
+
+  it("keeps the call screen a demo that places no call", () => {
+    render(<CallSheet name="Shop" subtitle="Lottery shop" onClose={() => undefined} />);
+    expect(screen.getByTestId("call-screen")).toHaveTextContent(/no real call is made/);
   });
 });

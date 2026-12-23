@@ -1,15 +1,18 @@
+import type { CSSProperties } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useResultsHistory } from "../api/queries";
-import { VerificationBadge } from "../components/Badges";
-import { HitTimeline } from "../components/HitTimeline";
+import { NightSky, Telescope } from "../components/insights/Observatory";
+import { Nightfall } from "../components/insights/Nightfall";
+import { Reveal } from "../components/insights/Reveal";
+import { Track } from "../components/insights/Track";
 import { LiveNumber } from "../components/LiveNumber";
 import { NumberSearch } from "../components/NumberSearch";
 import { IndependenceNote } from "../components/IndependenceNote";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
 import { IconChevronLeft, IconChevronRight, IconCrown, IconHourglass } from "../components/icons";
-import { displayVerification } from "../domain/drawView";
 import { parseDrawId } from "../domain/drawId";
 import { countByTier, dueSummary, ENDING_RE, endingPath, ENTRY_RE, findEndingHits, findEntryHits, formatDays, hitGaps, numberPath, type HitGap } from "../domain/numberHistory";
+import { shortDraw } from "../domain/insights";
 import { endingKey } from "../domain/warmth";
 import { MatchedEntry } from "../components/HitPopup";
 import { formatDrawDate, formatTime, todayIn } from "../domain/time";
@@ -19,6 +22,11 @@ function gapText(g: HitGap): string {
   if (g.kind === "same-draw") return "Same draw, another prize";
   if (g.kind === "first") return "First hit in the searched results";
   return g.days === 0 ? "Same day as the previous hit" : `Came after ${formatDays(g.days)} without a hit`;
+}
+
+/** Space on the trail for a wait: grows with the days, within reason. */
+function waitSpace(g: HitGap | undefined): number {
+  return g?.kind === "days" ? Math.round(14 + Math.min(80, Math.sqrt(g.days) * 11)) : 12;
 }
 
 /** Published results scanned per request (the contract's maximum page size). */
@@ -48,7 +56,8 @@ export function NumberPage() {
 
   return (
     <>
-      <header className="page-head">
+      <header className="obs obs--number">
+        <NightSky><Telescope reach={72} /></NightSky>
         {fromDraw ? (
           <Link className="section__link" to={`/draws/${encodeURIComponent(fromDraw)}`}>
             <IconChevronLeft style={{ width: 14, height: 14, verticalAlign: "-2px" }} /> Back to draw
@@ -73,6 +82,9 @@ export function NumberPage() {
             </Link>
           </div>
         ) : null}
+        {q.data ? (
+          <p className="obs__count"><b data-testid="hit-count">{hits.length}</b> {hits.length === 1 ? "appearance" : "appearances"}{byTier[0] ? `, most often ${byTier[0].label}` : ""}</p>
+        ) : null}
       </header>
       <NumberSearch key={entry} compact />
 
@@ -82,32 +94,12 @@ export function NumberPage() {
         <ErrorBlock error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <>
-          <section className="stat-grid stat-grid--3" aria-label="Summary">
-            <div className="stat hud">
-              <span className="hud-label">Appearances</span>
-              <span className="stat__value" data-testid="hit-count">{hits.length}</span>
-            </div>
-            <div className="stat hud">
-              <span className="hud-label">Last seen</span>
-              <span className="stat__value stat__value--sm">{hits[0] ? formatDrawDate(hits[0].result.draw_date) : "—"}</span>
-            </div>
-            <div className="stat hud stat--due" data-testid="due-now">
-              <span className="hud-label">Not hit for</span>
-              <span className="stat__value stat__value--sm">{due.sinceLast === null ? "—" : due.sinceLast === 0 ? "Hit today" : formatDays(due.sinceLast)}</span>
-            </div>
-            <div className="stat hud">
-              <span className="hud-label">Longest gap</span>
-              <span className="stat__value stat__value--sm">{due.longest === null ? "—" : formatDays(due.longest)}</span>
-            </div>
-            <div className="stat hud">
-              <span className="hud-label">Average gap</span>
-              <span className="stat__value stat__value--sm">{due.average === null ? "—" : formatDays(due.average)}</span>
-            </div>
-            <div className="stat hud">
-              <span className="hud-label">Most often</span>
-              <span className="stat__value stat__value--sm">{byTier[0] ? `${byTier[0].label} ×${byTier[0].count}` : "—"}</span>
-            </div>
-          </section>
+          <dl className="numfacts numfacts--2" aria-label="Summary">
+            <div><dt>Last seen</dt><dd>{hits[0] ? formatDrawDate(hits[0].result.draw_date) : "—"}</dd></div>
+            <div data-testid="due-now"><dt>Not hit for</dt><dd>{due.sinceLast === null ? "—" : due.sinceLast === 0 ? "Hit today" : formatDays(due.sinceLast)}</dd></div>
+            <div><dt>Longest gap</dt><dd>{due.longest === null ? "—" : formatDays(due.longest)}</dd></div>
+            <div><dt>Average gap</dt><dd>{due.average === null ? "—" : formatDays(due.average)}</dd></div>
+          </dl>
 
           <p className="card__meta" data-testid="scan-coverage">
             {scanned.length > 0 && oldest && newest
@@ -117,16 +109,20 @@ export function NumberPage() {
           </p>
 
           {hits.length > 1 ? <IndependenceNote /> : null}
-          {hits.length > 0 && oldest && newest ? <HitTimeline hits={hits} from={oldest} to={newest} /> : null}
+          <Nightfall>
+          <Reveal className="journey">
+          <h2>{hits.length ? "Its journey so far" : "A quiet sky"}</h2>
+          <p>{hits.length > 1 ? "Newest first. The longer the trail between two stars, the longer the wait." : hits.length ? "One star for its one appearance." : "No star for this number yet."}</p>
+          {hits.length > 0 && oldest && newest ? <div className="track-card"><Track hits={hits} draws={[...new Map(scanned.map((x) => [x.definition_id, { id: x.definition_id, name: x.draw_name }])).values()].sort((x, y) => shortDraw(x.name).localeCompare(shortDraw(y.name)))} from={oldest} to={newest} /></div> : null}
 
           {hits.length === 0 ? (
             <EmptyBlock title="No appearances found">
               This entry does not appear in the published results searched{q.hasNextPage ? " so far" : ""}.
             </EmptyBlock>
           ) : (
-            <ul className="result-list" aria-label="Appearances">
+            <ul className="trail-stars" aria-label="Appearances">
               {hits.map((h, i) => (
-                <li key={`${h.result.draw_id}-${h.tierId}-${i}`}>
+                <li key={`${h.result.draw_id}-${h.tierId}-${i}`} className={h.tierIndex === 0 ? "is-top" : undefined} style={{ "--gap": `${waitSpace(gaps[i - 1])}px` } as CSSProperties}>
                   <Link to={`/draws/${encodeURIComponent(h.result.draw_id)}${ending ? `?hl=${ending}` : ""}`} className="result-row hit-row" data-testid="hit-row">
                     <span className="result-row__when">
                       <span className="result-row__date">{formatDrawDate(h.result.draw_date)}</span>
@@ -153,7 +149,6 @@ export function NumberPage() {
                       {h.position ? <small> · position {h.position}</small> : null}
                     </span>
                     <span className="result-row__badges">
-                      <VerificationBadge verification={displayVerification(h.result)} />
                     </span>
                     <IconChevronRight className="result-row__chev" />
                   </Link>
@@ -168,6 +163,8 @@ export function NumberPage() {
               {q.isFetchingNextPage ? "Searching…" : `Search ${SCAN_PAGE} older results`}
             </button>
           ) : null}
+          </Reveal>
+          </Nightfall>
         </>
       )}
     </>

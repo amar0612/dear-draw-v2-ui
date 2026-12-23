@@ -1,0 +1,111 @@
+/* The full result: one centred column, five numbers to a row, a metal per prize. */
+.sheet { min-width: 0; padding: var(--s-6) var(--s-4); border-radius: 28px; border: 1px solid var(--line-strong); background: radial-gradient(120% 290px at 50% 0%, color-mix(in srgb, var(--tone-a, var(--gold)) 20%, transparent), transparent 70%), linear-gradient(180deg, var(--surface-2), var(--bg-raise, #080d18)); }
+.sheet__head { text-align: center; }
+.sheet__head h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.035em; }
+.sheet__head p { margin-top: 2px; font-size: var(--fs-sm); color: var(--text-2); }
+
+[data-metal] { --m-deep: #7d4d00; --m1: #ffe9ad; --m2: #d9a441; --m-ink: #2b1804; }
+[data-metal="silver"] { --m-deep: #3e4c69; --m1: #f3f7ff; --m2: #93a7c8; --m-ink: #111b2e; }
+[data-metal="bronze"] { --m-deep: #8a3d12; --m1: #ffd3b4; --m2: #c66f3a; --m-ink: #2c1003; }
+[data-metal="jade"] { --m-deep: #0b6647; --m1: #b9f5dc; --m2: #1fa577; --m-ink: #03251a; }
+[data-metal="sapphire"] { --m-deep: #1c4aa3; --m1: #c4e0ff; --m2: #4380e6; --m-ink: #051a3d; }
+
+/* The notice board: cork in a wooden frame, with one pinned paper card per prize. */
+.board {
+  --cork-pad: 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; margin: var(--s-4) calc(var(--s-3) * -1) 0; padding: 0 var(--cork-pad) var(--s-5); border: 9px solid #6b3d1f; border-radius: 18px;
+  background: radial-gradient(circle, rgb(90 50 20 / 0.4) 0 1.3px, transparent 1.6px) 0 0 / 14px 14px, radial-gradient(circle, rgb(255 236 196 / 0.45) 0 1.1px, transparent 1.4px) 7px 5px / 19px 17px, #c58f50;
+  box-shadow: inset 0 0 0 2px #3f210f, inset 0 10px 26px rgb(60 30 8 / 0.5), 0 0 0 2px #8f5a32, 0 24px 44px -20px #000;
+}
+.bunting { display: block; width: calc(100% + var(--cork-pad) * 2); margin: 0 calc(var(--cork-pad) * -1) -28px; }
+.pinned { position: relative; min-width: 0; padding: var(--s-5) 9px var(--s-4); border-radius: 8px; background: linear-gradient(180deg, #fffdf6, #fbf1d9); color: #2b1804; box-shadow: 0 1px 0 #fff inset, 0 12px 18px -8px rgb(50 24 4 / 0.75); text-align: center; }
+/* The one pin that holds the card, in the prize's own colour. */
+.pinned::before { content: ""; position: absolute; z-index: 2; top: -11px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff 0 8%, var(--m1, #ff9d8c) 22%, var(--m2, #c3291d) 62%, var(--m-deep, #7c120b)); box-shadow: 2px 7px 5px -1px rgb(40 18 2 / 0.55); }
+.pinned--key { display: grid; gap: var(--s-2); }
+.board .sheet-search__open { justify-self: center; justify-content: center; min-height: 50px; width: min(100%, 320px); border: 0; border-radius: 99px; background: #6d1826; color: #fff; }
+.board__mock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px var(--s-2); text-align: center; font-size: var(--fs-xs); color: #5b2d91; }
+.board__mock .badge { border-color: #5b2d91; background: #efe4ff; color: #4b2080; }
+.board__note { padding: var(--s-3); border-radius: 8px; background: #fbf1d9; text-align: center; font-size: var(--fs-sm); color: #3d2a10; }
+.board__note small { display: block; margin-top: var(--s-2); font-size: var(--fs-xs); color: #6a5230; }
+
+.key { text-align: center; font-size: var(--fs-sm); color: #4a3514; }
+.key summary { display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 44px; cursor: pointer; list-style: none; }
+.key summary::-webkit-details-marker { display: none; }
+.key summary::after { content: "?"; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #8a6a35; font-weight: 700; }
+.key summary span:not(.key__scale) { white-space: nowrap; }
+.key__scale { display: flex; align-items: center; gap: 6px; }
+.key__scale i { height: 4px; border-radius: 4px; background: var(--heat-c); width: var(--heat-w); }
+[data-heat="1"] { --heat-c: #d8a63f; --heat-w: 7px; }
+[data-heat="2"] { --heat-c: #e8871e; --heat-w: 14px; }
+[data-heat="3"] { --heat-c: #e0531c; --heat-w: 22px; }
+[data-heat="4"] { --heat-c: #c41c1c; --heat-w: 32px; }
+.key p { max-width: 46ch; margin: 0 auto var(--s-2); line-height: 1.5; }
+
+.ribbon { position: sticky; top: 72px; z-index: 5; display: flex; margin: -6px 0; padding: 4px; border-radius: 16px; border: 2px solid #8f5a32; background: #2b160a; box-shadow: 0 12px 20px -8px rgb(40 18 2 / 0.9); }
+.ribbon button { position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: #f6e3c0; font: 700 var(--fs-md) var(--font-display); cursor: pointer; transition: color 0.2s, background 0.2s; }
+.ribbon button::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 5px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--m1), var(--m2)); transition: opacity 0.2s; }
+.ribbon button[aria-current] { color: var(--m-ink); background: linear-gradient(160deg, var(--m1), var(--m2)); }
+.ribbon button[aria-current]::after { opacity: 0; }
+.ribbon button:active { transform: scale(0.96); }
+
+.prize { scroll-margin-top: 156px; padding-top: 0; }
+/* The band across the card matches its tab. */
+.prize h3 { display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 62px; margin: 0 -9px; padding: 8px var(--s-3) 4px; border-radius: 8px 8px 0 0; background: linear-gradient(160deg, var(--m1), var(--m2)); color: var(--m-ink); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; }
+.prize h3 svg { width: 32px; height: 40px; }
+.prize__count { margin-top: var(--s-3); font-size: var(--fs-sm); line-height: 1.4; color: #5a4524; text-wrap: balance; }
+.prize__count b { display: block; color: #2b1804; font-size: var(--fs-md); }
+.prize__starts { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-4); font-size: var(--fs-sm); color: #5a4524; }
+.prize__starts::before, .prize__starts::after { content: ""; flex: 1; border-top: 1.5px dashed #cdb27c; }
+.prize__starts b { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-left: 2px; border-radius: 50%; background: var(--m-deep); color: #fff; font: 700 1rem var(--font-mono); }
+.prize ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 4px; margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.prize__starts + ol { margin-top: var(--s-2); }
+.prize li { flex: 0 0 calc((100% - 16px) / 5); min-width: 0; }
+
+.cell {
+  position: relative; display: grid; place-items: center; width: 100%; min-height: 46px; padding: 0 0 4px; border: 1px solid #dcc794; border-radius: 9px; background: #fff;
+  font: 700 clamp(0.875rem, 4.1vw, 1.125rem) var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: #1a1206;
+  box-shadow: 0 2px 0 #e9d8ad;
+}
+button.cell { cursor: pointer; transition: transform 0.16s var(--ease); }
+button.cell:active { transform: scale(0.93); }
+.cell__pos { position: absolute; top: 2px; left: 5px; font-size: 0.5625rem; opacity: 0.75; }
+button.cell:not(.cell--top, .is-fire)::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: var(--heat-w); height: 4px; margin-left: calc(var(--heat-w) / -2); border-radius: 3px; background: var(--heat-c); }
+.cell.is-fire { border-color: transparent; background: #2a0d04; color: #fff; }
+.cell .cell__pos { position: absolute; }
+
+.prize[data-metal="gold"] { background: repeating-radial-gradient(circle at 50% 0, transparent 0 11px, rgb(217 164 65 / 0.13) 11px 12px), linear-gradient(180deg, #fffdf6, #fdeec4); }
+.prize[data-metal="gold"] li { flex: 0 1 400px; }
+.prize[data-metal="gold"] h3 { min-height: 72px; font-size: 1.875rem; }
+.prize[data-metal="gold"] h3 svg { width: 42px; height: 52px; }
+.cell--top, .cell--top[data-heat] { overflow: hidden; border: 2px solid #b97f1c; padding: var(--s-3) var(--s-2); border-radius: 14px; background: linear-gradient(135deg, #ffeebb, #e3a838 55%, #ffe39a); box-shadow: 0 10px 20px -10px rgb(140 90 10 / 0.8), inset 0 0 0 3px rgb(255 255 255 / 0.4); }
+.cell--top .tiles { width: 100%; }
+.cell--top .tiles__row { justify-content: center; letter-spacing: 0; }
+/* The consolation prize is the lower half of the 1st prize card. */
+.prize[data-metal="gold"]:has(+ [data-metal="echo"]) { padding-bottom: var(--s-3); border-radius: 8px 8px 0 0; box-shadow: none; }
+.prize[data-metal="echo"] { margin-top: -30px; border-radius: 0 0 8px 8px; border-top: 2px dashed #d3b06a; background: #fdeec4; }
+.prize[data-metal="echo"]::before { content: none; }
+.prize[data-metal="echo"] h3 { min-height: 0; padding-top: var(--s-3); background: none; color: #5d3900; font-size: 1.1875rem; }
+.prize[data-metal="echo"] .prize__count { margin-top: 0; }
+.prize[data-metal="echo"] li { flex: 0 0 auto; }
+.prize[data-metal="echo"] .cell { min-width: 148px; min-height: 52px; border: 2px solid #b97f1c; font-size: 1.5rem; letter-spacing: 0.04em; }
+
+.cell.is-highlight { outline: 4px solid #1f8f57; outline-offset: 1px; z-index: 1; background: #dff7e8; }
+.cell:focus-visible { outline: 3px solid #0b5fd0; outline-offset: 2px; z-index: 1; }
+.ribbon button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; z-index: 1; }
+
+@media (min-width: 760px) { .sheet { padding-inline: var(--s-6); } .cell { min-height: 46px; } }
+@media (max-width: 359px) { .sheet { padding-inline: var(--s-3); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cell--top::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.6) 50%, transparent 60%); transform: translateX(-100%); animation: sheet-shine 4.5s 1s ease-in-out infinite; pointer-events: none; }
+  .bunting path { transform-box: fill-box; transform-origin: 50% 0; animation: flag-sway 2.6s ease-in-out infinite alternate; }
+  .bunting path:first-child { animation: none; }
+  .bunting path:nth-child(odd) { animation-delay: -1.3s; }
+  /* Cards are pinned up as they scroll into view, straight from the scroll position. */
+  @supports (animation-timeline: view()) {
+    .prize:not([data-metal="gold"], [data-metal="echo"]) h3 svg { animation: rosette-in linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+  }
+}
+@keyframes flag-sway { from { transform: skewX(-7deg); } to { transform: skewX(7deg); } }
+@keyframes rosette-in { from { transform: rotate(-70deg) scale(0.3); opacity: 0; } }
+@keyframes sheet-shine { 30%, 100% { transform: translateX(100%); } }
+.board__prov { text-align: center; font-size: var(--fs-sm); font-weight: 700; color: #8a3d12; }

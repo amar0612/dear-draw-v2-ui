@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { IconLock, IconPin, IconSearch, IconStore, IconUnlock } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { canSee, parseNumberQuery, searchNumber, stockSummary, type Access, type Match } from "../availability";
@@ -51,10 +52,11 @@ export function ExplorePage() {
   const now = useNow(LIVE_REFRESH_MS).getTime();
   const { shops, zones } = useDemoWorld(now);
   const { customer } = usePremium();
+  const [asked] = useSearchParams();
   const [slot, setSlot] = useState<DrawSlot>(() => nextSlot(Date.now()));
   const date = nextDrawDate(slot, now);
   const [query, setQuery] = useState("");
-  const [shopId, setShopId] = useState<string | null>(null);
+  const [shopId, setShopId] = useState<string | null>(() => (asked.get("shop") === "own" ? "own" : null));
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
@@ -235,7 +237,7 @@ export function ExplorePage() {
                           <span className="cx-shop__name">
                             {shop.name}
                             {shop.own ? <span className="cx-badge">Your shop</span> : null}
-                            {st.soldOut && !st.available ? <span className="cx-badge cx-badge--out">Out of stock</span> : null}
+                            {st.listed && !st.available ? <span className="cx-badge cx-badge--out">Out of stock</span> : null}
                           </span>
                           <span className="cx-shop__meta">{formatKm(distKm(home, shop.loc))}{st.soldOut ? ` · ${st.soldOut} sold out` : ""}</span>
                         </span>
@@ -264,7 +266,7 @@ export function ExplorePage() {
             <strong>{zone.shopCount}</strong> {zone.shopCount === 1 ? "shop" : "shops"} · about {Math.round(zone.size)} × {Math.round(zone.size)} km.{" "}
             {zone.size >= 15 ? "A large zone: shops are spread out here." : "A small zone: shops are close together here."}
           </p>
-          <p className="card__meta">Unlocking shows every shop in this zone, with its phone number, location and tickets, for 1 week.</p>
+          <p className="card__meta">Unlocking shows every shop in this zone, with its location and tickets, for 1 week.</p>
           <div className="sheet-actions">
             <button
               type="button"

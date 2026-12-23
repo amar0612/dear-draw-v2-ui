@@ -23,6 +23,13 @@ export function nextDrawDate(slot: DrawSlot, now: number): string {
   return drawInstant(today, slot) > now ? today : addDays(today, 1);
 }
 
+/** "in 1 h 20 min", for a draw still to come. */
+export function untilDraw(ms: number): string {
+  const m = Math.max(1, Math.ceil(ms / 60_000));
+  if (m >= 1440) { const d = Math.floor(m / 1440); const h = Math.floor((m % 1440) / 60); return `in ${d} ${d === 1 ? "day" : "days"}${h ? ` ${h} h` : ""}`; }
+  return m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
 /** The slot whose draw comes soonest. */
 export function nextSlot(now: number): DrawSlot {
   return [...SLOTS].sort((a, b) => drawInstant(nextDrawDate(a, now), a) - drawInstant(nextDrawDate(b, now), b))[0] ?? "1pm";

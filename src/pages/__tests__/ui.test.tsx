@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createMockClient } from "../../api/mock/mockClient";
@@ -20,7 +20,7 @@ describe("draw page", () => {
     expect(document.body.textContent).not.toContain("9999");
   });
 
-  it("shows a published result with its tiers in contract order and its provenance", async () => {
+  it("shows a published result with its tiers in contract order, without source details", async () => {
     const result = makeResult();
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     const board = await screen.findByTestId("result-board");
@@ -28,16 +28,20 @@ describe("draw page", () => {
     expect(headings).toEqual(["1st prize", "Zeta tier", "Alpha tier"]);
     const zeta = within(board).getByRole("heading", { name: "Zeta tier" }).closest("section")!;
     expect(within(zeta).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["19999", "21111"]); // positions shown: ordered tier
-    expect(screen.getByText("Test Source One")).toBeInTheDocument();
-    expect(screen.getByText(/1 from sources not currently approved/)).toBeInTheDocument();
+    expect(screen.queryByText("Test Source One")).toBeNull();
+    expect(screen.queryByText(/provenance|where this result comes from|how results work/i)).toBeNull();
   });
 
-  it("shows provisional results as provisional and never as verified", async () => {
+  it("says when a result is provisional, and nothing when it is verified", async () => {
     const result = makeResult({ verification: "provisional" });
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     await screen.findByTestId("result-board");
-    expect(document.querySelectorAll('[data-verification="provisional"]').length).toBeGreaterThan(0);
-    expect(document.querySelector('[data-verification="verified"]')).toBeNull();
+    expect(screen.getByTestId("provisional")).toHaveTextContent("Provisional. This result may still change.");
+    cleanup();
+    const ok = makeResult({ verification: "verified" });
+    renderApp(`/draws/${ok.draw_id}`, stubApi({ draw: drawOf("published"), result: ok }));
+    await screen.findByTestId("result-board");
+    expect(screen.queryByTestId("provisional")).toBeNull();
   });
 
   it("shows nothing for a published draw whose result is missing", async () => {
@@ -94,8 +98,8 @@ describe("dashboard", () => {
   });
 
   it("does not label API-mode data as synthetic", async () => {
-    renderApp("/about", stubApi({ draw: drawOf("pending"), result: null }), "api");
-    await screen.findByText("How results work", { selector: "h1" });
+    renderApp("/saved", stubApi({ draw: drawOf("pending"), result: null }), "api");
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByTestId("mock-banner")).toBeNull();
   });
 });
@@ -114,6 +118,19 @@ describe("search on a result sheet", () => {
     await userEvent.click(await screen.findByTestId("sheet-search-open"));
     return screen.getByTestId("sheet-search");
   }
+
+  it("keeps the keyboard up while the page behind refreshes, and puts it away after a search", async () => {
+    const dialog = await openSearch();
+    const box = within(dialog).getByRole("textbox");
+    const moved = vi.fn();
+    box.addEventListener("blur", moved);
+    await userEvent.type(box, "98");
+    await new Promise((r) => setTimeout(r, 1200)); // the page's clock ticks every second
+    expect(moved).not.toHaveBeenCalled();
+    expect(box).toHaveFocus();
+    await userEvent.type(box, "100{Enter}");
+    expect(box).not.toHaveFocus();
+  });
 
   it("shows a crowned Hit badge for the 1st prize", async () => {
     const dialog = await openSearch();
@@ -146,39 +163,48 @@ describe("search on a result sheet", () => {
   });
 });
 
-describe("history explorer", () => {
-  it("passes next_cursor back unchanged with the same filters and stops at null", async () => {
-    const page1 = makeResult({ draw_id: "nl-dear-8pm:2026-12-09" });
-    const page2 = makeResult({ draw_id: "nl-dear-8pm:2026-12-08" });
+describe("history archive", () => {
+  it("loads the month for the calendar, follows next_cursor, and lists the chosen day", async () => {
+    const a = makeResult({ draw_id: "nl-dear-8pm:2026-11-09", draw_date: "2026-11-09" });
+    const b = makeResult({ draw_id: "nl-dear-8pm:2026-11-08", draw_date: "2026-11-08" });
     const listResults = vi.fn(async (q?: { cursor?: string }) =>
       q?.cursor === "opaque_TOKEN-1"
-        ? { data: [page2], page: { limit: 20, next_cursor: null } }
-        : { data: [page1], page: { limit: 20, next_cursor: "opaque_TOKEN-1" } }
+        ? { data: [b], page: { limit: 100, next_cursor: null } }
+        : { data: [a], page: { limit: 100, next_cursor: "opaque_TOKEN-1" } }
     );
-    const api = stubApi({ draw: drawOf("pending"), result: null }, { listResults });
-    renderApp("/history?definition=nl-dear-8pm&from=2026-12-01&to=2026-12-09", api);
-    await screen.findAllByTestId("result-row");
-    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
-    await waitFor(() => expect(screen.getAllByTestId("result-row")).toHaveLength(2));
+    renderApp("/history?definition=nl-dear-8pm&month=2026-11&day=2026-11-09", stubApi({ draw: drawOf("pending"), result: null }, { listResults }));
+    await waitFor(() => expect(listResults).toHaveBeenCalledTimes(2));
     expect(listResults.mock.calls.map((c) => c[0])).toEqual([
-      { limit: 20, definition: "nl-dear-8pm", from: "2026-12-01", to: "2026-12-09" },
-      { limit: 20, definition: "nl-dear-8pm", from: "2026-12-01", to: "2026-12-09", cursor: "opaque_TOKEN-1" }
+      { limit: 100, definition: "nl-dear-8pm", from: "2026-11-01", to: "2026-11-30" },
+      { limit: 100, definition: "nl-dear-8pm", from: "2026-11-01", to: "2026-11-30", cursor: "opaque_TOKEN-1" }
     ]);
-    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
-    expect(screen.getByText("End of results.")).toBeInTheDocument();
+    expect(await screen.findAllByTestId("result-row")).toHaveLength(1);
+    expect(screen.getAllByTestId("calendar-day")).toHaveLength(30);
+    await userEvent.click(screen.getAllByTestId("calendar-day")[7]!); // 8 November
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: /8 Nov/i })).toBeInTheDocument());
+    expect(screen.getAllByTestId("result-row")).toHaveLength(1);
   });
 
-  it("validates dates before calling the API", async () => {
-    const api = stubApi({ draw: drawOf("pending"), result: null });
-    const spy = vi.spyOn(api, "listResults");
-    renderApp("/history?from=2026-12-09&to=2026-12-01", api);
-    expect(await screen.findByText("Check your filters")).toBeInTheDocument();
-    expect(spy).not.toHaveBeenCalled();
+  it("shows an empty day", async () => {
+    renderApp("/history?month=2026-11&day=2026-11-05", createMockClient({ latencyMs: 0, scenario: "empty" }));
+    expect(await screen.findByText("No published results on this day")).toBeInTheDocument();
   });
 
-  it("shows an empty state", async () => {
-    renderApp("/history", createMockClient({ latencyMs: 0, scenario: "empty" }));
-    expect(await screen.findByText("No published results match")).toBeInTheDocument();
+  it("checks a number from the archive", async () => {
+    renderApp("/history", stubApi({ draw: drawOf("pending"), result: null }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Check a number" }), "42590");
+    await userEvent.click(screen.getByRole("button", { name: /find every date it won/i }));
+    expect(await screen.findByTestId("scan-coverage")).toBeInTheDocument();
+  });
+});
+
+describe("draw tabs", () => {
+  it("shows the full sheet for the chosen date with previous and next days", async () => {
+    const result = makeResult();
+    renderApp(`/results/nl-dear-1pm?date=2026-12-09`, stubApi({ draw: drawOf("published"), result }));
+    await screen.findByTestId("result-board");
+    expect(screen.getByRole("link", { name: /previous day/i })).toHaveAttribute("href", "/results/nl-dear-1pm?date=2026-12-08");
+    expect(screen.getByRole("link", { name: /next day/i })).toHaveAttribute("href", "/results/nl-dear-1pm?date=2026-12-10");
   });
 });
 
@@ -188,7 +214,7 @@ describe("number history", () => {
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     const board = await screen.findByTestId("result-board");
     await waitFor(() => expect(screen.getByTestId("warmth-legend")).not.toHaveTextContent(/reading history/i));
-    expect(within(board).queryAllByRole("button").filter((b) => b.dataset.testid !== "sheet-search-open")).toHaveLength(0);
+    expect(within(board).queryAllByRole("button", { name: /show past wins/i })).toHaveLength(0);
     expect(within(board).getByText("3333")).toBeInTheDocument();
   });
 
@@ -212,7 +238,6 @@ describe("number history", () => {
     const rows = screen.getAllByTestId("hit-row");
     expect(rows[0]).toHaveTextContent("Alpha tier");
     expect(rows[0]).toHaveTextContent(/Nagaland Dear 8 PM · 8:00\s?pm IST/i);
-    expect(rows[0]!.querySelector('[data-verification="verified"]')).not.toBeNull();
     expect(rows[1]).toHaveTextContent("5th prize"); // "33330" in the 1st prize is not an exact match
     const gaps = screen.getAllByTestId("hit-gap").map((g) => g.textContent);
     expect(gaps).toEqual(["Came after 8 days without a hit", "First hit in the searched results"]);

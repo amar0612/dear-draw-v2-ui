@@ -1,0 +1,16 @@
+/* Settings and Regulation. */
+.prefs { display: grid; gap: var(--s-3); width: min(100%, 620px); margin-inline: auto; }
+.prefs h1 { text-align: center; font-size: clamp(1.75rem, 7.4vw, 2.375rem); font-weight: 700; letter-spacing: -0.035em; }
+.prefs__row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 22px; align-items: center; gap: var(--s-3); min-height: 84px; padding: var(--s-3) var(--s-4); border: 1px solid rgb(235 205 138 / 0.3); border-radius: 20px; background: linear-gradient(150deg, #1c2450, #12152f); color: #d3d6f3; text-decoration: none; }
+.prefs__row > svg:first-child { width: 44px; height: 44px; }
+.prefs__row > svg:last-child { width: 22px; height: 22px; color: #ebcd8a; }
+.prefs__row span { font-size: 0.9375rem; line-height: 1.4; }
+.prefs__row b { display: block; font: 700 1.125rem var(--font-display); letter-spacing: -0.02em; color: #fff; }
+.prefs__row--open { grid-template-columns: 44px minmax(0, 1fr); }
+.prefs__row--open div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; grid-column: 1 / -1; }
+.prefs__row--open button { min-height: 46px; padding: 0; border: 1px solid rgb(255 255 255 / 0.35); border-radius: 12px; background: none; color: #fff; font: 600 0.9375rem var(--font-ui); cursor: pointer; }
+.prefs__row--open button[aria-pressed="true"] { border-color: #ffe3a1; background: #ffe3a1; color: #2b1804; }
+.prefs :is(a, button):focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.prefs .alerts-btn { width: 100%; min-height: 60px; border-radius: 20px; }
+.prefs__back { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; color: #ebcd8a; }
+.prefs__rules { display: grid; gap: var(--s-3); margin: 0; padding: var(--s-4) var(--s-4) var(--s-4) var(--s-6); border-radius: 20px; background: #fff6df; color: #2b1804; }

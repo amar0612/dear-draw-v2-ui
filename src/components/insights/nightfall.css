@@ -1,0 +1,110 @@
+/* One continuous night under both Insights pages, ending in a sunrise. */
+.nightfall { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 28px; text-align: center; color: #f3f1ff; background: linear-gradient(180deg, #0b0f2b, #1a1b54 34%, #3a2468 66%, #6a2f70 86%, #b04f6d); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13); }
+.nightfall__stars { position: absolute; inset: 0 0 30%; z-index: -1; opacity: 0.6; background: radial-gradient(1.3px 1.3px at 24px 38px, #fff, transparent), radial-gradient(1px 1px at 96px 122px, #fff, transparent), radial-gradient(1.6px 1.6px at 152px 66px, #ffe6b0, transparent), radial-gradient(1px 1px at 58px 176px, #fff, transparent); background-size: 190px 210px; mask-image: linear-gradient(#000, transparent); }
+.nightfall > section { min-width: 0; padding: var(--s-6) var(--s-4) var(--s-5); }
+.nightfall h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; }
+.nightfall h2 + p { max-width: 40ch; margin: 4px auto 0; font-size: var(--fs-sm); color: #d2d4f2; }
+.nightfall .seg { max-width: 300px; margin: var(--s-4) auto 0; background: rgb(8 10 34 / 0.6); }
+
+/* Last digits: ten beams of light rising from a village. */
+.beams { position: relative; margin-top: var(--s-5); }
+.beams__plot { position: relative; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); height: 200px; border-bottom: 1px solid rgb(255 255 255 / 0.4); }
+.beams button { position: relative; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.beams button i { position: relative; width: 62%; max-width: 24px; border-radius: 4px 4px 0 0; background: linear-gradient(0deg, #8d6bd6, #ffc766 78%, #fff0c8); transform-origin: bottom; transition: filter 0.2s; }
+.beams button[aria-pressed="true"] i { filter: brightness(1.25); box-shadow: 0 0 26px 4px rgb(255 205 120 / 0.75); }
+.beams__even { position: absolute; left: 0; right: 0; border-top: 1.5px dashed #fff; pointer-events: none; z-index: 1; }
+.beams__town { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.beams__town b { position: relative; margin: 11px 2px 0; padding: 5px 0 4px; border-radius: 0 0 4px 4px; background: #11143c; color: #ffe2a0; font: 700 1rem var(--font-mono); }
+.beams__town b::before { content: ""; position: absolute; left: -2px; right: -2px; top: -10px; height: 11px; background: #2b2f72; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.beams__read { min-height: 3em; margin-top: var(--s-4); font-size: var(--fs-md); color: #e6e6fa; }
+
+/* Most frequent: comets, whose length is the count. */
+.comets { display: grid; gap: 2px; margin: var(--s-4) 0 0; padding: 0; list-style: none; }
+.comets a { display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px; align-items: center; gap: var(--s-2); min-height: 46px; border-radius: 12px; text-decoration: none; text-align: left; }
+.comets a:hover { background: rgb(255 255 255 / 0.07); }
+.comets b { font: 700 1.0625rem var(--font-mono); }
+.comets a > span:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.comets__sky { padding-right: 10px; border-left: 1px solid rgb(255 255 255 / 0.4); }
+.comets i { position: relative; display: block; height: 7px; border-radius: 0 7px 7px 0; background: linear-gradient(90deg, rgb(255 199 102 / 0.22), #ffc766 80%, #fff); }
+.comets i::after { content: ""; position: absolute; right: -10px; top: -8.5px; width: 24px; height: 24px; background: #fff3cf; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.comets i::before { content: ""; position: absolute; right: -14px; top: -12.5px; width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(rgb(255 210 120 / 0.7), transparent 68%); }
+
+.leaps { display: flex; gap: var(--s-3); margin: var(--s-4) calc(var(--s-4) * -1) 0; padding: 4px var(--s-4) var(--s-3); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--s-4); list-style: none; scrollbar-width: none; }
+.leaps li { flex: 0 0 min(200px, 62%); scroll-snap-align: start; }
+.leaps a, .garlands a { display: block; height: 100%; border-radius: 22px; border: 1px solid rgb(255 255 255 / 0.18); background: rgb(12 10 44 / 0.5); text-decoration: none; }
+.leaps a { padding: var(--s-4); }
+.leaps b { font: 700 1.625rem var(--font-mono); color: #ffe2a0; }
+.leaps svg { display: block; width: 100%; overflow: visible; }
+.leaps circle { fill: #ffc766; }
+.leaps__arc { fill: none; stroke: #ffd98f; stroke-width: 2; }
+.leaps .leaps__spark { fill: #fff; opacity: 0; offset-path: path("M28 58 Q80 -22 132 58"); offset-rotate: 0deg; }
+.leaps span { display: flex; justify-content: space-between; margin-top: 4px; font-weight: 600; font-size: var(--fs-sm); }
+.leaps i { flex: 0 0 35%; font-style: normal; white-space: nowrap; }
+.leaps small { display: block; margin-top: 6px; font-size: var(--fs-xs); color: #d2d4f2; }
+
+.garlands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
+.garlands li:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.garlands li:first-child:nth-last-child(odd) svg { max-width: 260px; }
+.garlands a { padding: 0 var(--s-2) var(--s-3); }
+.garlands svg { display: block; width: 100%; margin: 0 auto; overflow: visible; }
+.garlands__lamp { fill: #ffc766; stroke: #fff0c8; stroke-width: 1; }
+.garlands b { font: 700 1.5rem var(--font-mono); color: #ffe2a0; }
+.garlands span { display: block; font-size: var(--fs-sm); }
+.garlands small { font-size: var(--fs-xs); color: #e0d6f2; }
+
+/* One number's appearances as a trail of stars; the space between them follows the wait. */
+.trail-stars { position: relative; margin: var(--s-4) 0 0; padding: 0; list-style: none; text-align: left; }
+.trail-stars::before { content: ""; position: absolute; left: 20px; top: 34px; bottom: 34px; width: 2px; background: repeating-linear-gradient(180deg, #ffd98f 0 5px, transparent 5px 12px); }
+.trail-stars::after { content: ""; position: absolute; left: 17px; top: 20px; width: 8px; height: 46px; border-radius: 8px; background: linear-gradient(180deg, transparent, #fff); opacity: 0; }
+.trail-stars li { position: relative; padding-left: 52px; }
+.trail-stars li + li { margin-top: var(--gap, 14px); }
+.trail-stars li::before { content: ""; position: absolute; z-index: 1; left: 3px; top: calc(50% - 18px); width: 36px; height: 36px; background: #ffd98f; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.trail-stars li.is-top::before { left: -5px; top: calc(50% - 26px); width: 52px; height: 52px; background: #fff3cf; }
+.trail-stars .hit-row { border-radius: 18px; border-color: rgb(255 255 255 / 0.18); background: rgb(12 10 44 / 0.55); }
+.trail-stars .hit-row__tier { color: #ffe2a0; }
+.trail-stars .result-row__draw, .trail-stars .hit-row__gap { color: #d9dbf5; }
+.trail-stars .hit-row__gap.is-days { color: #a9ecff; }
+.nightfall .btn--block { margin-top: var(--s-4); }
+.nightfall .track-card { margin-top: var(--s-4); background: rgb(8 10 34 / 0.6); }
+.nightfall .track { position: relative; overflow: hidden; }
+
+.nightfall > .dawn { position: relative; padding: var(--s-5) var(--s-4) 176px; background: linear-gradient(180deg, transparent, #f08a63); }
+.dawn p { font-size: var(--fs-md); text-shadow: 0 1px 10px rgb(60 10 50 / 0.7); }
+.dawn p b { display: block; font: 700 1.5rem var(--font-display); letter-spacing: -0.03em; }
+.dawn svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 170px; }
+
+@media (min-width: 760px) {
+  .nightfall > section { padding-inline: var(--s-6); }
+  .beams, .comets, .trail-stars, .nightfall .track-card { max-width: 640px; margin-inline: auto; }
+  .garlands { max-width: 640px; margin-inline: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nightfall__stars { animation: night-twinkle 4s ease-in-out infinite alternate; }
+  .beams button i { animation: beam-rise 1s calc(var(--i) * 0.07s) cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .comets i { animation: comet-fly 1.1s calc(var(--i) * 0.09s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .comets i::after { animation: comet-spin 5s calc(var(--i) * -0.4s) ease-in-out infinite alternate; }
+  .leaps__arc { stroke-dasharray: 1; animation: leap-draw 1s ease-out both; }
+  .leaps__spark { animation: leap-go 2.8s ease-in-out infinite; }
+  .garlands__lamp { animation: lamp-on 3.6s ease-in-out infinite; }
+  .garlands svg { transform-origin: 50% 0; animation: garland-sway 4s ease-in-out infinite alternate; }
+  .dawn__sun { animation: sun-up 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .dawn__birds { animation: birds-go 16s linear infinite; }
+  .trail-stars::after { animation: trail-run 5s ease-in infinite; }
+  .trail-stars li::before { animation: comet-spin 2.6s ease-in-out infinite alternate; }
+  .nightfall > section:not(.is-seen) :is(.beams button i, .comets i, .leaps__arc, .dawn__sun) { animation-play-state: paused; }
+  @supports (animation-timeline: view()) {
+    .trail-stars .hit-row { animation: trail-in linear both; animation-timeline: view(); animation-range: entry 0% entry 110%; }
+  }
+}
+@keyframes night-twinkle { from { opacity: 0.35; } to { opacity: 0.85; } }
+@keyframes beam-rise { from { transform: scaleY(0); } }
+@keyframes comet-fly { from { transform: translateX(-70%); opacity: 0; } }
+@keyframes comet-spin { from { transform: scale(0.8) rotate(-12deg); } to { transform: scale(1.1) rotate(12deg); } }
+@keyframes leap-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes leap-go { 0% { offset-distance: 0%; opacity: 0; } 8% { opacity: 1; } 52% { offset-distance: 100%; opacity: 1; } 62%, 100% { offset-distance: 100%; opacity: 0; } }
+@keyframes lamp-on { 0%, 100% { fill: #7a4d6a; } 25%, 75% { fill: #ffc766; } }
+@keyframes garland-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+@keyframes sun-up { from { transform: translateY(80px); opacity: 0; } }
+@keyframes birds-go { from { transform: translate(-150px, 18px); } to { transform: translate(330px, -14px); } }
+@keyframes trail-run { 0% { top: 0; opacity: 0; } 10%, 80% { opacity: 1; } 100% { top: calc(100% - 60px); opacity: 0; } }
+@keyframes trail-in { from { opacity: 0; transform: translateX(44px); } }

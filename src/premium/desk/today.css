@@ -1,0 +1,95 @@
+/* Today's summary: a counting sheet for the day, coloured by its draw. */
+.day { --p1: #ffe9b0; --p2: #e9a23c; }
+.day[data-tone="dusk"] { --p1: #ffd9e2; --p2: #e27a9e; }
+.day[data-tone="night"] { --p1: #dcd8ff; --p2: #8b83e8; }
+.day__top { padding: var(--s-4); border-radius: 26px; background: linear-gradient(150deg, var(--p1), var(--p2)); color: #2b1804; text-align: center; }
+.day__top h1 { font-size: clamp(1.625rem, 7.4vw, 2.25rem); font-weight: 700; letter-spacing: -0.035em; color: #2b1804; }
+.day__top p { font-size: var(--fs-sm); }
+.day__top .day__lock { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: var(--s-2); padding: 6px 14px; border-radius: 99px; background: #2b1804; color: #fff6df; font-weight: 600; }
+.day__lock svg { flex: none; width: 16px; height: 16px; }
+.day__draws { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.day__draws button { --t1: #ffe9b0; --t2: #e9a23c; display: grid; align-content: center; min-height: 62px; padding: 4px; border: 0; border-radius: 16px; background: #1c2044; color: #fff; cursor: pointer; }
+.day__draws [data-tone="dusk"] { --t1: #ffd9e2; --t2: #e27a9e; }
+.day__draws [data-tone="night"] { --t1: #dcd8ff; --t2: #8b83e8; }
+.day__draws b { font: 700 1.125rem/1.3 var(--font-display); }
+.day__draws small { font-size: 0.8125rem; }
+.day__draws button[aria-pressed="true"] { background: linear-gradient(150deg, var(--t1), var(--t2)); color: #2b1804; }
+.day__draws button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.day__figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); margin: 0; }
+.day__figs div { display: flex; flex-direction: column-reverse; padding: var(--s-2) 4px; border-radius: 14px; color: #fff; text-align: center; }
+.day__figs dt { font-size: var(--fs-sm); line-height: 1.2; }
+.day__figs dd { margin: 0; font: 700 1.625rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.day__figs [data-state="sold"] { background: #17663f; }
+.day__figs [data-state="returned"] { background: #2b5876; }
+.day__figs [data-state="kept"] { background: #8d2335; }
+.day__money { margin: var(--s-3) 0 0; }
+.day__money div { display: flex; justify-content: space-between; gap: var(--s-3); padding: 9px 0; border-bottom: 1px dashed #c9a35c; }
+.day__money div:last-child { border-bottom: 0; font-size: 1.125rem; font-weight: 700; }
+.day__money dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.day .paper > h2 { margin-bottom: var(--s-3); font-size: 1.25rem; text-align: center; }
+.day .paper > .btn { display: flex; width: 100%; margin-top: var(--s-3); }
+.day .paper > p { text-align: center; text-wrap: balance; }
+.day__wins, .day__buyers, .day__next ul { margin: 0; padding: 0; list-style: none; }
+.day__wins li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); padding: 10px 0; border-top: 1px dashed #c9a35c; font-size: var(--fs-sm); }
+.day__wins li:first-child, .day__buyers li:first-child button { border-top: 0; }
+.day__wins li > b { padding: 6px 7px; border-radius: 9px; background: linear-gradient(150deg, var(--p1), var(--p2)); font: 700 1.0625rem var(--font-mono); letter-spacing: -0.04em; }
+.day__wins span { display: grid; overflow-wrap: anywhere; }
+.day__wins em { font-style: normal; font-weight: 700; color: #17663f; }
+.day__show { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: var(--s-3); }
+.day__show .chip { grid-column: span 2; justify-content: center; padding-inline: 4px; }
+.day__show .chip:nth-child(n + 4) { grid-column: span 3; }
+.day__bundle + .day__bundle { margin-top: var(--s-5); }
+.day__bundle:not(:has(.marks)) { display: none; }
+.day__bundle h3 { font-size: 1.0625rem; }
+.day__bundle h3 small { display: block; font: 400 var(--fs-sm) var(--font-ui); color: #55401c; }
+.day .paper .sl-link { min-height: 44px; color: #6d1826; font-weight: 600; }
+.day__buyers button { display: flex; justify-content: space-between; gap: var(--s-3); width: 100%; min-height: 58px; padding: 8px 0; border: 0; border-top: 1px dashed #c9a35c; background: none; color: #4a3410; font: 400 var(--fs-sm) var(--font-ui); text-align: left; cursor: pointer; }
+.day__buyers button:disabled { cursor: default; }
+.day__buyers span { display: grid; align-content: center; overflow-wrap: anywhere; }
+.day__buyers span + span { flex: none; text-align: right; }
+.day__buyers :is(strong, b) { font-size: 1rem; color: #2b1804; }
+.day__buyers em { font-style: normal; font-weight: 700; color: #a3141c; }
+.day__next { border-radius: 18px; background: #1c2044; }
+.day__next summary { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 var(--s-3); font-weight: 600; text-align: center; cursor: pointer; }
+.day__next ul { padding: 0 var(--s-4) var(--s-3); }
+.day__next li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 10px 0; border-top: 1px solid rgb(255 255 255 / 0.12); font-size: var(--fs-sm); }
+.day__next span { display: grid; }
+.day__next .btn { flex: none; min-height: 46px; padding-inline: 14px; }
+.day__foot { max-width: 46ch; margin-inline: auto; text-align: center; text-wrap: balance; }
+.call { display: grid; gap: var(--s-3); text-align: center; }
+
+/* Numbers and what became of them, on this page and in the ledger's sheets */
+.marks { display: grid; gap: var(--s-3); margin-top: var(--s-2); }
+.marks__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.marks__grid :is(button, li > span) { position: relative; display: grid; place-items: center; align-content: center; width: 100%; min-height: 54px; padding: 2px; border: 2px solid transparent; border-radius: 12px; background: #17663f; color: #fff; font-family: var(--font-ui); }
+.marks__grid button { cursor: pointer; }
+.marks__grid b { font: 700 1rem/1.3 var(--font-mono); letter-spacing: -0.04em; }
+.marks__grid small { font-size: 0.8125rem; line-height: 1.2; color: #fff; }
+.marks__grid [data-state="returned"] { background: #2b5876; }
+.marks__grid [data-state="kept"] { background: #8d2335; }
+.marks__grid [data-state="mixed"] { background: linear-gradient(110deg, #17663f 50%, #8d2335 50%); }
+.marks__grid svg { position: absolute; top: -6px; right: -4px; width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: #ffd97c; color: #5b1220; }
+.marks__grid button[aria-pressed="true"] { border-color: #ffd97c; box-shadow: 0 0 0 3px #2b1804; }
+.marks__grid button:focus-visible { outline: 3px solid #0b6f8a; outline-offset: 3px; }
+.marks__key { margin: 0; font-size: var(--fs-sm); }
+.marks__do { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 2; box-shadow: 0 -10px 30px -12px rgb(43 24 4 / 0.6); display: grid; gap: var(--s-2); padding: 4px var(--s-3) var(--s-3); border: 2px solid #8a6420; border-radius: 16px; background: #fffdf6; color: #2b1804; }
+.marks__do strong { color: #2b1804; }
+.marks__do > p:first-child { display: flex; align-items: center; gap: 6px; margin: 0; }
+.marks__do > p strong { margin-right: auto; }
+.marks__do > p .sl-link { flex: none; margin-left: var(--s-2); color: #6d1826; }
+.popup .marks__do { bottom: 0; }
+@media (min-width: 960px) { .marks__do { bottom: var(--s-3); } }
+.marks__key .sl-link { margin-left: 8px; }
+.marks__some { display: grid; grid-template-columns: minmax(0, 1fr) 46px 76px 46px; align-items: center; gap: 4px; text-align: center; }
+.marks__some span { font-size: var(--fs-sm); text-align: left; }
+.marks__to { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.marks__do .btn { min-height: 48px; padding: 4px 8px; border-color: #8a6420; background: none; color: #2b1804; font-size: 0.9375rem; line-height: 1.2; white-space: normal; }
+.marks__to .btn[data-state] { border-color: transparent; background: #17663f; color: #fff; }
+.marks__to .btn[data-state="returned"] { background: #2b5876; }
+.marks__to .btn[data-state="kept"] { background: #8d2335; }
+.marks__who { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-3); font-size: var(--fs-sm); }
+.marks__do .marks__who .input { min-height: 46px; border-color: #8a6420; background: #fff; color: #2b1804; }
+.marks__who .input::placeholder { color: #6b5836; }
+.marks__owed { margin: 0; font-size: var(--fs-sm); }
+/* The number just picked stays above the box that opens for it. */
+.marks__grid button { scroll-margin-block: 90px 400px; }

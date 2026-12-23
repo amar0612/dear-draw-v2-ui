@@ -1,0 +1,19 @@
+/* Flip tiles for a published number. */
+.tiles { display: block; }
+.tiles + .tiles { margin-top: 6px; }
+.tiles__row { display: flex; gap: 4px; perspective: 500px; }
+.tiles__row b {
+  flex: 1 1 0;
+  max-width: 40px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #17213a 49%, #05080f 49% 51%, #0d1526 51%);
+  color: #ffe6a3;
+  text-align: center;
+  font: 700 clamp(1.25rem, 6vw, 1.625rem)/46px var(--font-mono);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+.tiles__gap { flex: 0 0 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tiles__row b { animation: tile-flip 0.55s calc(0.35s + var(--i) * 0.09s) var(--ease) backwards; }
+}
+@keyframes tile-flip { from { transform: rotateX(-92deg); color: transparent; } }

@@ -1,8 +1,7 @@
 import { Link } from "react-router";
 import type { Result } from "../api/types";
-import { displayVerification, headlineTier } from "../domain/drawView";
+import { headlineTier } from "../domain/drawView";
 import { formatDrawDate } from "../domain/time";
-import { VerificationBadge } from "./Badges";
 import { IconChevronRight } from "./icons";
 import { toneOf } from "../app/release";
 
@@ -25,9 +24,6 @@ export function ResultRow({ result, showDate = true }: { result: Result; showDat
             {head.entries.join(", ")}
           </>
         ) : null}
-      </span>
-      <span className="result-row__badges">
-        <VerificationBadge verification={displayVerification(result)} />
       </span>
       <IconChevronRight className="result-row__chev" />
     </Link>

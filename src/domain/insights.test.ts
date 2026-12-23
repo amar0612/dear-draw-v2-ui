@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeResult } from "../test/fixtures";
-import { consecutiveRepeats, entryStats, fourDigitGrid, isFourDigit, longestStreaks, topEntries } from "./insights";
+import { consecutiveRepeats, entryStats, isFourDigit, longestStreaks, topEntries, lastDigitCounts } from "./insights";
 import { heatColor, HEAT_STEPS } from "./heat";
 import { normaliseEntry } from "./numberHistory";
 
@@ -19,9 +19,6 @@ describe("insights", () => {
   it("counts appearances and builds the 4-digit grid", () => {
     const stats = entryStats(results);
     expect(stats.get("1111")).toMatchObject({ count: 4, lastDate: "2026-12-05", tiers: ["5th prize"] });
-    const grid = fourDigitGrid(stats);
-    expect(grid[1111]).toBe(4);
-    expect(grid[0]).toBe(0);
     expect(topEntries(stats, isFourDigit, 2).map((s) => s.entry)).toEqual(["1111", "2222"]);
   });
 
@@ -44,5 +41,13 @@ describe("insights", () => {
 
   it("normalises typed entries", () => {
     expect(normaliseEntry("  67z   98148 ")).toBe("67Z 98148");
+  });
+});
+
+describe("lastDigitCounts", () => {
+  it("counts each number once, leaving out a tier that only repeats the headline", () => {
+    const tier = (id: string, entries: string[]) => ({ id, label: id, ordered: false, entries });
+    const result = { tiers: [tier("1", ["37Y 81111"]), tier("c", ["81111"]), tier("2", ["10734", "26620"]), tier("3", ["0714"])] } as unknown as Parameters<typeof lastDigitCounts>[0][number];
+    expect(lastDigitCounts([result])).toEqual([1, 1, 0, 0, 2, 0, 0, 0, 0, 0]);
   });
 });

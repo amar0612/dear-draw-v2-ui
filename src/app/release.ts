@@ -1,11 +1,12 @@
 /**
- * Release 1 scope: the two Nagaland Dear draws named in the brief. Ids are
+ * Release 1 scope: Nagaland Dear 1 PM and 8 PM, and Sikkim Dear 6 PM. The 6 PM
+ * draw is a Sikkim State draw, kept distinct from the Nagaland records. Ids are
  * the backend registry ids used throughout the API contract docs; display
  * names, schedules and time zones always come from GET /v1/draw-definitions.
  */
 export const RELEASE_1_DRAWS = [
   { id: "nl-dear-1pm", short: "1 PM", icon: "sun" },
-  { id: "nl-dear-6pm", short: "6 PM", icon: "dusk" },
+  { id: "sk-dear-6pm", short: "6 PM", icon: "dusk" },
   { id: "nl-dear-8pm", short: "8 PM", icon: "moon" }
 ] as const;
 

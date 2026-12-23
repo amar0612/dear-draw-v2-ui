@@ -30,7 +30,7 @@ describe("shop ledger: bundles", () => {
     expect(o.wins).toEqual([expect.objectContaining({ number: "54653", tierId: "third", sold: 3, unsold: 2, each: 500 })]);
     expect(o.unsoldPrizes).toBe(1000);
     expect(o.soldPrizes).toBe(1500);
-    expect(o.profit).toBe(o.sales - o.cost + 1000);
+    expect(o.profit).toBe(o.sales - o.cost + 1000 + 5 * 50); // and ₹50 seller prize on each of the five
   });
 
   it("asks about the series when the 1st-prize number is in stock", () => {
@@ -66,14 +66,14 @@ describe("shop ledger: credit", () => {
 });
 
 describe("shop ledger: storage", () => {
-  it("keeps valid data, drops broken rows and purges after 45 days", () => {
+  it("keeps valid data, drops broken rows and purges after 90 days", () => {
     const m = new Map<string, string>();
     const storage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
     m.set("dd.shop.ledger.v1", JSON.stringify({ bundles: [bundle(), { id: "bad" }], credit: [{ nope: 1 }] }));
     const s = new ShopLedgerStore(storage);
     expect(s.get().bundles).toHaveLength(1);
     expect(s.get().credit).toHaveLength(0);
-    expect(s.purge("2027-02-02")).toBe(1);
+    expect(s.purge("2027-03-19")).toBe(1);
     expect(m.has("dd.shop.ledger.v1")).toBe(false);
   });
 });
@@ -139,7 +139,7 @@ describe("shop ledger: kept-unsold winners", () => {
     expect(o).toMatchObject({ unsoldWinners: 2, unsoldWinNet: 1000 - 2 * 6, unsoldLosers: 3, unsoldLoss: 18 });
     // Profit is consistent: sales on sold tickets − their cost + winners' net − losers' cost.
     const soldCost = o.sold * 6;
-    expect(o.profit).toBe(o.sales - soldCost + o.unsoldWinNet - o.unsoldLoss);
+    expect(o.profit).toBe(o.sales - soldCost + o.unsoldWinNet - o.unsoldLoss + 5 * 50);
     expect(unsoldLoss([o])).toBe(18);
     expect(shopTotals([o])).toMatchObject({ unsoldWinners: 2, unsoldWinNet: 988, unsoldLosers: 3, unsoldLoss: 18 });
   });

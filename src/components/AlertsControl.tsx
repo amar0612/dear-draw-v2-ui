@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useState, type Ref } from "react";
 import { useApiRuntime } from "../api/context";
 import { RELEASE_1_DRAWS } from "../app/release";
 import { AlertsError, type AlertsClient } from "../push/alerts";
-import { IconBell, IconClose } from "./icons";
+import { useT } from "../i18n";
+import { Sheet } from "../premium/components/Sheet";
+import { IconBell } from "./icons";
+import { BellArt } from "./layout/topArt";
 
 type Status = { kind: "idle" } | { kind: "busy" } | { kind: "done"; text: string } | { kind: "error"; text: string };
 
 function AlertsPanel({ alerts, onClose, onChange }: { alerts: AlertsClient | null; onClose: () => void; onChange: (topics: string[]) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const titleId = useId();
   const [enabled, setEnabled] = useState<string[] | null>(null);
   const [picked, setPicked] = useState<string[]>(RELEASE_1_DRAWS.map((d) => d.id));
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -26,19 +26,6 @@ function AlertsPanel({ alerts, onClose, onChange }: { alerts: AlertsClient | nul
       live = false;
     };
   }, [alerts]);
-
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      previous?.focus?.();
-    };
-  }, [onClose]);
 
   const on = (enabled?.length ?? 0) > 0;
 
@@ -68,25 +55,11 @@ function AlertsPanel({ alerts, onClose, onChange }: { alerts: AlertsClient | nul
     }
   }
 
-  return createPortal(
-    <div className="popup-scrim" onClick={onClose}>
-      <div className="popup hud alerts" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()} data-testid="alerts-panel">
-        <div className="popup__head">
-          <div>
-            <p className="hud-label">
-              <IconBell style={{ width: 14, height: 14, verticalAlign: "-2px" }} /> {on ? "On" : "Off"}
-            </p>
-            <h2 className="popup__title" id={titleId}>
-              Result alerts
-            </h2>
-          </div>
-          <button type="button" className="btn btn--ghost popup__close" onClick={onClose} aria-label="Close">
-            <IconClose />
-          </button>
-        </div>
+  return (
+    <Sheet title="Result alerts" eyebrow={on ? "On" : "Off"} onClose={onClose} testId="alerts-panel">
+        <BellArt />
         <p className="popup__summary">
-          Get a notification as soon as a result is published. Alerts never contain numbers: tap one to open the full result sheet, with its current
-          verification.
+          Get a message as soon as a result is out. Tap it to open the full result.
         </p>
 
         {alerts?.demo ? (
@@ -142,21 +115,20 @@ function AlertsPanel({ alerts, onClose, onChange }: { alerts: AlertsClient | nul
         <p className={`alerts__status${status.kind === "error" ? " is-error" : ""}`} role="status" data-testid="alerts-status">
           {status.kind === "done" || status.kind === "error" ? status.text : status.kind === "busy" ? "Working…" : ""}
         </p>
-      </div>
-    </div>,
-    document.body
+    </Sheet>
   );
 }
 
 /** Bell button that opens the alerts panel. `variant` picks the sidebar row or the compact top-bar icon. */
-export function AlertsControl({ variant }: { variant: "side" | "top" }) {
+export function AlertsControl({ variant, buttonRef }: { variant: "side" | "top"; buttonRef?: Ref<HTMLButtonElement> }) {
+  const t = useT();
   const { alerts } = useApiRuntime();
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   useEffect(() => {
     let live = true;
-    void alerts?.current().then((t) => live && setOn(t.length > 0));
+    void alerts?.current().then((topics) => live && setOn(topics.length > 0));
     return () => {
       live = false;
     };
@@ -166,20 +138,21 @@ export function AlertsControl({ variant }: { variant: "side" | "top" }) {
     <>
       <button
         type="button"
-        className={variant === "side" ? "alerts-btn" : "alerts-btn alerts-btn--icon"}
+        className={variant === "side" ? "alerts-btn" : "top-link"}
+        ref={buttonRef}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={variant === "top" ? `Result alerts: ${on ? "on" : "off"}` : undefined}
         data-on={on || undefined}
       >
-        <IconBell />
+        {variant === "top" ? <><BellArt /><span>{t("top.alerts")}</span></> : <IconBell />}
         {variant === "side" ? (
           <span>
             Result alerts <small>{on ? "On" : "Off"}</small>
           </span>
         ) : null}
       </button>
-      {open ? <AlertsPanel alerts={alerts ?? null} onClose={close} onChange={(t) => setOn(t.length > 0)} /> : null}
+      {open ? <AlertsPanel alerts={alerts ?? null} onClose={close} onChange={(topics) => setOn(topics.length > 0)} /> : null}
     </>
   );
 }

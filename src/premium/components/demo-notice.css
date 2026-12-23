@@ -1,0 +1,5 @@
+.demo-note { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-5) var(--s-4) var(--s-3); border-top: 2px dashed rgb(235 205 138 / 0.35); text-align: center; font-size: var(--fs-sm); color: #c9cde8; }
+.demo-note > b { padding: 2px 16px; border: 2px solid #ebcd8a; border-radius: 6px; color: #ebcd8a; font: 800 0.9375rem var(--font-display); transform: rotate(-4deg); }
+.demo-note p { max-width: 40ch; margin: 0; text-wrap: balance; }
+.demo-note strong { display: block; color: #fff; }
+.demo-note a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: #ebcd8a; }

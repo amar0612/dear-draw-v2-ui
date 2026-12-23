@@ -1,0 +1,33 @@
+/* Pop-ups of the premium pages: a painted sign on top, the work below. */
+.popup.signed { display: flex; flex-direction: column; gap: 0; width: min(520px, 100%); max-height: min(90dvh, 800px); padding: 0; overflow: hidden; border: 1px solid rgb(235 205 138 / 0.35); border-radius: 26px; background: linear-gradient(180deg, #1c2044, #10132c); }
+.popup.signed::after { content: none; }
+.signed__sign { position: relative; flex: none; display: grid; align-content: center; min-height: 84px; padding: var(--s-3) 64px var(--s-4); background: radial-gradient(120% 90% at 50% 0, #8d2335, #5b1220 75%); border-bottom: 3px solid #d9ab4e; text-align: center; box-shadow: inset 0 -5px 0 #4a0f1a, inset 0 -6px 0 rgb(235 205 138 / 0.5); }
+.signed__sign p { font-size: var(--fs-sm); font-weight: 600; color: #ffdfe0; }
+.signed__sign h2 { font: 700 1.375rem/1.2 var(--font-display); letter-spacing: -0.02em; color: #ffe3a1; overflow-wrap: anywhere; text-wrap: balance; }
+.signed__sign button { position: absolute; right: 12px; top: 18px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgb(255 227 161 / 0.45); border-radius: 50%; background: rgb(0 0 0 / 0.28); color: #ffe3a1; cursor: pointer; }
+.signed__sign button svg { width: 20px; height: 20px; }
+.signed__body { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; align-content: start; gap: var(--s-4); padding: var(--s-4); overflow-y: auto; overscroll-behavior: contain; }
+.signed__body > * { min-width: 0; }
+.signed__foot { flex: none; display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom)); border-top: 1px solid rgb(235 205 138 / 0.25); text-align: center; font-weight: 600; }
+.signed .btn, .signed .chip { min-height: 44px; }
+.signed .chip[aria-pressed="true"] { border-color: #ebcd8a; background: rgb(235 205 138 / 0.18); color: #ffe3a1; }
+.place { display: grid; gap: var(--s-3); }
+.place__towns { display: flex; gap: var(--s-2); margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); overflow-x: auto; scrollbar-width: none; }
+.place__towns .chip { flex: none; }
+.place .demo-map, .place .demo-map__svg { height: min(42dvh, 380px); aspect-ratio: auto; }
+.demo-map__streets circle { fill: #ddd3b6; }
+.demo-map__streets path { fill: none; stroke: #fffaf0; stroke-width: 0.12; }
+.real-map__pin { width: 34px; height: 44px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-15 -41 30 42'%3E%3Cpath d='M0 0C-4-10-13-15-13-26A13 13 0 0 1 13-26C13-15 4-10 0 0Z' fill='%23c3291d' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M-7-21V-28H7V-21ZM-8-28L-6-33H6L8-28Z' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+@media (max-width: 640px) { .popup.signed { width: 100%; max-height: 92dvh; border-width: 1px 0 0; border-radius: 26px 26px 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .popup.signed { animation: sheet-rise 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+  .demo-map__flag path, .demo-map__flag ellipse { transform-box: view-box; }
+}
+@media (prefers-reduced-motion: reduce) { .popup.signed { animation: none; } }
+@keyframes sheet-rise { from { transform: translateY(100%); } }
+.popup-scrim--top { align-items: start; }
+@media (max-width: 640px) { .popup-scrim--top .popup.signed { border-width: 0 0 1px; border-radius: 0 0 26px 26px; } }
+@media (prefers-reduced-motion: no-preference) { .popup-scrim--top .popup.signed { animation-name: sheet-drop; } }
+@keyframes sheet-drop { from { transform: translateY(-100%); } }
+.leave { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.leave p { grid-column: 1 / -1; color: #ffe3a1; }

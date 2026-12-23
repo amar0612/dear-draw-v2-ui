@@ -31,6 +31,16 @@ const ROADS: [Pt, Pt][] = [
   [townAt(1), townAt(6)]
 ];
 
+/** A few drawn streets inside a town, so there is something to aim at. Not real streets. */
+function streets(c: Pt, r: number): string {
+  const out: string[] = [];
+  for (const k of [-0.6, -0.2, 0.25, 0.65]) {
+    const h = r * Math.sqrt(1 - k * k);
+    out.push(`M${c.x + k * r} ${c.y - h}V${c.y + h}`, `M${c.x - h} ${c.y + k * r}H${c.x + h}`);
+  }
+  return out.join("");
+}
+
 export function DemoMap({
   shops,
   zones,
@@ -45,7 +55,8 @@ export function DemoMap({
   onSelectZone,
   onPick,
   label,
-  focus = null
+  focus = null,
+  jump = null
 }: {
   shops: MapShop[];
   zones: Zone[];
@@ -62,10 +73,17 @@ export function DemoMap({
   label: string;
   /** Where to open when there is no customer position (the seller's shop). */
   focus?: Pt | null;
+  /** Moves the map here each time a new point is given. */
+  jump?: Pt | null;
 }) {
   const uid = useId().replace(/:/g, "");
   const [zoom, setZoom] = useState(home ? 4 : focus ? 8 : 1);
   const [center, setCenter] = useState<Pt>(home ?? focus ?? { x: WORLD_KM / 2, y: WORLD_KM / 2 });
+  const [jumped, setJumped] = useState(jump);
+  if (jump !== jumped) {
+    setJumped(jump);
+    if (jump) { setCenter(jump); setZoom(16); }
+  }
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number; c: Pt; moved: boolean } | null>(null);
 
@@ -173,6 +191,13 @@ export function DemoMap({
           <line key={i} className="demo-map__road" x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={0.16 * s} />
         ))}
 
+        {TOWNS.map((t) => (
+          <g key={t.name} className="demo-map__streets">
+            <circle cx={t.loc.x} cy={t.loc.y} r={t.radius} />
+            <path d={streets(t.loc, t.radius)} />
+          </g>
+        ))}
+
         {showZones
           ? zones.map((z) => {
               const open = statePass || unlocked.has(z.id);
@@ -222,7 +247,13 @@ export function DemoMap({
             >
               <circle cx={shop.loc.x} cy={shop.loc.y} r={0.9 * s} fill="transparent" />
               {hit ? <circle className="demo-map__hit-ring" cx={shop.loc.x} cy={shop.loc.y} r={0.75 * s} strokeWidth={0.1 * s} /> : null}
-              <circle className="demo-map__pin" cx={shop.loc.x} cy={shop.loc.y} r={0.34 * s} strokeWidth={0.1 * s} />
+              {shop.own ? (
+                <g transform={`translate(${shop.loc.x} ${shop.loc.y}) scale(${0.11 * s})`} className="demo-map__flag">
+                  <ellipse rx="7" ry="2.6" fill="#000" opacity="0.3" />
+                  <path d="M0 0 C-4 -10 -13 -15 -13 -26 A13 13 0 0 1 13 -26 C13 -15 4 -10 0 0Z" fill="#c3291d" stroke="#fff" strokeWidth="2" />
+                  <path d="M-7 -21 V-28 H7 V-21Z M-8 -28 L-6 -33 H6 L8 -28Z" fill="#fff" />
+                </g>
+              ) : <circle className="demo-map__pin" cx={shop.loc.x} cy={shop.loc.y} r={0.34 * s} strokeWidth={0.1 * s} />}
             </g>
           ))}
 

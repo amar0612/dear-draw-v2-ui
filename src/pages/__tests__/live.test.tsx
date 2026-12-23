@@ -29,6 +29,27 @@ describe("draw moment", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("never gives the 1st prize away early, and leaves unlit lanterns blank", async () => {
+    const result = makeResult({
+      tiers: [
+        { id: "first", label: "1st prize", ordered: false, entries: ["37Y 81111"] },
+        { id: "consolation", label: "Consolation", ordered: false, entries: ["81111"] },
+        { id: "second", label: "2nd prize", ordered: false, entries: ["10734", "26620"] }
+      ]
+    });
+    renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
+    await userEvent.click(await screen.findByRole("button", { name: /play draw moment/i }));
+    const show = screen.getByTestId("draw-moment");
+    expect(within(show).getByRole("heading")).toHaveTextContent("2nd prize");
+    expect(show).not.toHaveTextContent("81111");
+    expect(within(show).queryByText("Consolation")).toBeNull();
+    await userEvent.click(within(show).getByRole("button", { name: /skip to 1st prize/i }));
+    expect(show.querySelector(".prize-row__chars")?.textContent).toBe("");
+    await userEvent.click(within(show).getByRole("button", { name: /show it now/i }));
+    expect(show.querySelector(".prize-row__chars")).toHaveTextContent("37Y81111");
+    expect(show).toHaveTextContent("Consolation 81111");
+  });
+
   it("is not offered for a draw that is not published", async () => {
     renderApp("/draws/nl-dear-1pm:2026-12-09", stubApi({ draw: drawOf("under_review"), result: makeResult() }));
     await screen.findByTestId("draw-state-panel");
@@ -88,8 +109,16 @@ describe("insights", () => {
     expect(screen.getByTestId("independence-note")).toHaveTextContent(/every draw is independent/i);
     await waitFor(() => expect(screen.getByTestId("insights-coverage")).not.toHaveTextContent(/scanning/i));
     expect(screen.getByTestId("insights-coverage")).toHaveTextContent(/published results from/);
-    expect(screen.getByRole("img", { name: /heat grid/i })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /heat grid/i })).toBeNull();
     expect(screen.getByText("Most frequent 4-digit entries")).toBeInTheDocument();
     expect(screen.getByTestId("repeat-count")).toBeInTheDocument();
+
+    // Choosing a star reads out that number's own record.
+    const star = screen.getAllByRole("button", { name: /appeared \d+ times/ })[2] as HTMLElement;
+    const [, entry, count] = /^(\d{4}), appeared (\d+) times$/.exec(star.getAttribute("aria-label") ?? "") ?? [];
+    await userEvent.click(star);
+    expect(star).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("star-readout")).toHaveTextContent(`${entry}appeared ${count} times`);
+    expect(screen.getByRole("link", { name: "See its full history" })).toHaveAttribute("href", `/numbers/${entry}`);
   });
 });

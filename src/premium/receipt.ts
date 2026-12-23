@@ -29,6 +29,14 @@ export function perNumberFor(setCode: string): number | null {
   return PER_NUMBER[setCode] ?? null;
 }
 
+/** A number put aside for someone until the draw. */
+export interface Hold { n: number; who?: string; at: number; /** Rupees for one ticket. */ price?: number }
+/** One number sold: to whom, and for how much a ticket. Without a price it went at the usual selling price. `credit` is its entry in the credit book. */
+export interface Sale { n: number; who?: string; at: number; price?: number; credit?: string }
+
+/** How the seller bought these tickets. */
+export interface Purchase { supplier: string; /** Rupees for one ticket; 0 when not known yet. */ price: number; paid: "now" | "credit" }
+
 export interface StockBatch {
   id: string;
   slot: DrawSlot;
@@ -45,6 +53,16 @@ export interface StockBatch {
   qty: number;
   /** Numbers in this batch the seller has marked as sold out. */
   sold: number[];
+  /** Details of numbers in `sold`. One with no entry was sold to someone unknown. */
+  sales?: Sale[];
+  /** Numbers put aside. Customers do not see them as available. */
+  holds?: Hold[];
+  /** Numbers given back to the agency before the draw. */
+  returned?: number[];
+  buy?: Purchase;
+  /** After the draw: written to the shop ledger, and how many were still on hold then. */
+  settled?: boolean;
+  lapsed?: number;
 }
 
 export interface ParsedRow {
@@ -209,7 +227,8 @@ export function parseReceipt(text: string, fallbackYear = new Date().getFullYear
       const [ud, um] = (usualDate ?? "").split("/");
       day = Number(ud) || 1;
       month = Number(um) || 1;
-      issues.push("Draw date unreadable, used the receipt's usual date");
+      // One receipt is normally for one day, so a date several other rows agree on needs no check.
+      if (dates.filter((x) => x === usualDate).length < 3) issues.push("Draw date unreadable, used the receipt's usual date");
     }
 
     const from = d.from;
@@ -239,9 +258,9 @@ export function parseReceipt(text: string, fallbackYear = new Date().getFullYear
       perNumber = fromQty;
       issues.push(`Set read as ${read}, corrected to ${letter}${setCode} from the quantity`);
     } else if (!perNumber) {
-      issues.push(`Unknown set ${letter}${setCode}: choose how many series`);
+      issues.push(`Unknown set ${letter}${setCode}: choose how many tickets of each number`);
     } else if (count && d.qty !== count * perNumber) {
-      issues.push(`Quantity ${d.qty} does not match ${count} numbers × ${perNumber} series`);
+      issues.push(`Quantity ${d.qty} does not match ${count} numbers × ${perNumber} of each`);
     }
 
     return {

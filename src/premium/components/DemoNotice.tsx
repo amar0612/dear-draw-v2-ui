@@ -1,21 +1,19 @@
 import { Link } from "react-router";
-import { IconSparkle } from "../../components/icons";
-import { premiumStore, usePremium } from "../store";
+import { usePremium } from "../store";
+import "./demo-notice.css";
 
-/** Shown on every premium page: what is simulated, and which side you are on. */
+/** Shown on every premium page: what is simulated, and a way to change sides. */
 export function DemoNotice() {
   const { role } = usePremium();
   return (
-    <div className="premium-notice" role="note">
-      <IconSparkle aria-hidden="true" />
-      <p>
-        <strong>Premium demo.</strong> No account, payment or real shop: every shop, phone number, ticket and price here is made up, and what you do is stored only in this browser.
-      </p>
+    <aside className="demo-note" role="note">
+      <b aria-hidden="true">Demo</b>
+      <p><strong>This is a practice version.</strong> Shops, phone numbers, tickets and prices are made up. What you do stays in this browser.</p>
       {role ? (
-        <Link to="/premium" className="chip" onClick={() => premiumStore().update((s) => ({ ...s, role: null }))}>
-          Switch role
+        <Link to="/premium">
+          Sign out and choose buyer or seller again
         </Link>
       ) : null}
-    </div>
+    </aside>
   );
 }

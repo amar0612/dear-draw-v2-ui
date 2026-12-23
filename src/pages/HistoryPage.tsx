@@ -1,223 +1,250 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
-import { ApiError } from "../api/errors";
-import { useDefinitions, useResultsHistory, type HistoryFilters } from "../api/queries";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { useResultsHistory } from "../api/queries";
 import type { Result } from "../api/types";
-import { PageHead } from "../components/PageHead";
-import { ResultRow } from "../components/ResultRow";
-import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
-import { makeDrawId } from "../domain/drawId";
-import { filtersFromSearch, filtersToSearch, validateFilters } from "../domain/historyFilters";
-import { addDays, formatDrawDate, todayIn } from "../domain/time";
+import { toneOf } from "../app/release";
+import { NumberTiles } from "../components/home/NumberTiles";
+import { TimeTrain } from "../components/stage/TimeTrain";
+import { EmptyBlock, ErrorBlock } from "../components/StatusBlocks";
+import { IconChevronRight, IconSearch, IconSparkle } from "../components/icons";
+import { headlineTier } from "../domain/drawView";
+import { DEFINITION_ID_RE } from "../domain/drawId";
+import { ENTRY_RE, normaliseEntry, numberPath } from "../domain/numberHistory";
+import { addDays, dayOfWeek, formatDrawDate, isCalendarDate, todayIn } from "../domain/time";
 
 const TZ = "Asia/Kolkata";
-const PAGE_SIZE = 20;
+const MONTH_RE = /^[0-9]{4}-(0[1-9]|1[0-2])$/;
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function groupByDate(results: Result[]): [string, Result[]][] {
-  const groups = new Map<string, Result[]>();
-  for (const r of results) groups.set(r.draw_date, [...(groups.get(r.draw_date) ?? []), r]);
-  return [...groups.entries()];
+function monthOf(date: string): string {
+  return date.slice(0, 7);
+}
+function firstOf(month: string): string {
+  return `${month}-01`;
+}
+function lastOf(month: string): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  return addDays(firstOf(m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`), -1);
+}
+function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const i = y * 12 + (m - 1) + by;
+  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
+}
+function monthLabel(month: string): string {
+  return new Date(`${firstOf(month)}T12:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+/** Archive: a month calendar of published results, a date jump and a number check. */
 export function HistoryPage() {
   const [sp, setSp] = useSearchParams();
-  const applied = useMemo(() => filtersFromSearch(sp), [sp]);
-  const appliedErrors = validateFilters(applied);
-  const appliedValid = !appliedErrors.from && !appliedErrors.to;
-
-  const [draft, setDraft] = useState<HistoryFilters>(applied);
-  const [errors, setErrors] = useState(appliedErrors);
-  const [appliedKey, setAppliedKey] = useState(sp.toString());
-  if (appliedKey !== sp.toString()) {
-    // URL changed (back/forward or quick range): sync the form with it.
-    setAppliedKey(sp.toString());
-    setDraft(applied);
-    setErrors(appliedErrors);
-  }
-
-  const defs = useDefinitions();
-  const q = useResultsHistory(applied, PAGE_SIZE, appliedValid);
+  const navigate = useNavigate();
   const today = todayIn(TZ);
+  const [travel, setTravel] = useState<"back" | "on" | null>(null);
 
-  function apply(next: HistoryFilters) {
-    const e = validateFilters(next);
-    setErrors(e);
-    if (e.from || e.to) return;
-    setSp(filtersToSearch(next));
+  const defParam = sp.get("definition");
+  const definition = defParam && DEFINITION_ID_RE.test(defParam) ? defParam : undefined;
+  const dayParam = sp.get("day");
+  const day = dayParam && isCalendarDate(dayParam) && dayParam <= today ? dayParam : undefined;
+  const monthParam = sp.get("month");
+  const month =
+    monthParam && MONTH_RE.test(monthParam) && monthParam <= monthOf(today) ? monthParam : day ? monthOf(day) : monthOf(today);
+
+  function go(next: { definition?: string; month?: string; day?: string }) {
+    const p = new URLSearchParams();
+    if (next.definition) p.set("definition", next.definition);
+    if (next.month) p.set("month", next.month);
+    if (next.day) p.set("day", next.day);
+    setSp(p);
   }
-  function onSubmit(ev: FormEvent) {
-    ev.preventDefault();
-    apply(draft);
-  }
 
-  const ranges = [
-    { label: "Last 7 days", from: addDays(today, -6), to: today },
-    { label: "Last 30 days", from: addDays(today, -29), to: today },
-    { label: "All dates", from: undefined, to: undefined }
-  ];
-  const activeRange = ranges.find((r) => r.from === applied.from && r.to === applied.to);
+  const from = firstOf(month);
+  const to = lastOf(month) < today ? lastOf(month) : today;
+  const q = useResultsHistory({ definition, from, to }, 100);
+  // A month holds at most ~93 draws; fetch any further page so every day is filled.
+  useEffect(() => {
+    if (q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError) void q.fetchNextPage();
+  }, [q]);
 
-  const results = q.data?.pages.flatMap((p) => p.data) ?? [];
+  const byDate = useMemo(() => {
+    const m = new Map<string, Result[]>();
+    for (const r of q.data?.pages.flatMap((p) => p.data) ?? []) m.set(r.draw_date, [...(m.get(r.draw_date) ?? []), r]);
+    for (const rows of m.values()) rows.sort((a, b) => (a.scheduled_at ?? "").localeCompare(b.scheduled_at ?? "") || a.draw_name.localeCompare(b.draw_name, "en", { numeric: true }));
+    return m;
+  }, [q.data]);
+
+  // With no day chosen, open on the newest day that has a result: today is empty until its first draw.
+  const newest = [...byDate.keys()].sort().at(-1);
+  const selected = day && monthOf(day) === month ? day : newest ?? (month === monthOf(today) ? today : undefined);
+
+  const days: (string | null)[] = [];
+  const lead = (dayOfWeek(from) + 6) % 7; // Monday first
+  for (let i = 0; i < lead; i++) days.push(null);
+  for (let d = from; d <= lastOf(month); d = addDays(d, 1)) days.push(d);
+
+  const dayRows = selected ? byDate.get(selected) ?? [] : [];
+
+  const others = [...byDate.keys()].filter((d) => d !== selected);
 
   return (
-    <>
-      <PageHead
-        eyebrow="Explorer"
-        title="Result history"
-        lede="Every published result, newest first. Filter by draw and date range."
+    <div className="archive">
+      <TimeTrain
+        month={month}
+        label={monthLabel(month)}
+        definition={definition}
+        canGoOn={month < monthOf(today)}
+        travel={travel}
+        onMonth={(by) => {
+          setTravel(by < 0 ? "back" : "on");
+          go({ definition, month: shiftMonth(month, by) });
+        }}
+        onDraw={(id) => go({ definition: id, month, day })}
       />
 
-      <form className="card card--flat filters" onSubmit={onSubmit} aria-label="Filter results" noValidate>
-        <div className="chips" role="group" aria-label="Quick date ranges">
-          {ranges.map((r) => (
-            <button
-              key={r.label}
-              type="button"
-              className="chip"
-              aria-pressed={activeRange === r}
-              onClick={() => apply({ ...draft, from: r.from, to: r.to })}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-        <div className="filters__fields">
-          <label className="field field--full">
-            <span className="field__label">Draw</span>
-            <select
-              className="select"
-              value={draft.definition ?? ""}
-              onChange={(e) => setDraft({ ...draft, definition: e.target.value || undefined })}
-            >
-              <option value="">All draws</option>
-              {defs.data?.data.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span className="field__label">From</span>
-            <input
-              className="input"
-              type="date"
-              max={today}
-              value={draft.from ?? ""}
-              aria-invalid={!!errors.from}
-              onChange={(e) => setDraft({ ...draft, from: e.target.value || undefined })}
-            />
-            {errors.from ? <span className="field__error">{errors.from}</span> : null}
-          </label>
-          <label className="field">
-            <span className="field__label">To</span>
-            <input
-              className="input"
-              type="date"
-              max={today}
-              value={draft.to ?? ""}
-              aria-invalid={!!errors.to}
-              onChange={(e) => setDraft({ ...draft, to: e.target.value || undefined })}
-            />
-            {errors.to ? <span className="field__error" role="alert">{errors.to}</span> : null}
-          </label>
-          <button type="submit" className="btn btn--primary field--full">
-            Apply filters
-          </button>
-        </div>
-      </form>
-
-      <JumpToDraw key={applied.definition ?? ""} initialDefinition={applied.definition} definitions={defs.data?.data.map((d) => ({ id: d.id, name: d.name })) ?? []} today={today} />
-
-      <section className="section" aria-labelledby="history-results" aria-busy={q.isFetching}>
-        <div className="toolbar">
-          <h2 className="section__title" id="history-results">
-            Published results
-          </h2>
-          {q.data ? (
-            <span aria-live="polite">
-              Showing {results.length}
-              {q.hasNextPage ? "+" : ""} {results.length === 1 ? "result" : "results"}
+      <section className="card card--flat calendar" aria-label="Calendar" aria-busy={q.isFetching}>
+        <div className="calendar__grid" role="grid" aria-label={monthLabel(month)}>
+          {WEEKDAYS.map((w) => (
+            <span key={w} className="calendar__wd" role="columnheader">
+              {w}
             </span>
-          ) : null}
-        </div>
-
-        {!appliedValid ? (
-          <ErrorBlock error={new ApiError("invalid_parameter", null, null, "invalid filters in URL")} />
-        ) : q.isPending ? (
-          <LoadingBlock label="Loading results" lines={5} />
-        ) : q.isError && !q.isFetchNextPageError ? (
-          <ErrorBlock error={q.error} onRetry={() => void q.refetch()} />
-        ) : results.length === 0 ? (
-          <EmptyBlock title="No published results match">
-            Try a wider date range or another draw. Draws that are pending, under review, withheld, missing or cancelled are not listed; open one by date above to see its state.
-          </EmptyBlock>
-        ) : (
-          <>
-            {groupByDate(results).map(([date, rows]) => (
-              <div key={date} className="date-group">
-                <h3 className="date-group__label">{formatDrawDate(date)}</h3>
-                <ul className="result-list">
-                  {rows.map((r) => (
-                    <li key={r.draw_id}>
-                      <ResultRow result={r} showDate={false} />
-                    </li>
+          ))}
+          {days.map((d, i) =>
+            d === null ? (
+              <span key={`b${i}`} className="calendar__blank" aria-hidden="true" />
+            ) : (
+              <button
+                key={d}
+                type="button"
+                className="calendar__day"
+                aria-pressed={d === selected}
+                aria-current={d === today ? "date" : undefined}
+                aria-label={`${formatDrawDate(d)}, ${(byDate.get(d) ?? []).length} results`}
+                disabled={d > today}
+                data-testid="calendar-day"
+                onClick={() => go({ definition, month, day: d })}
+              >
+                <span className="calendar__num">{Number(d.slice(8))}</span>
+                <span className="calendar__dots" aria-hidden="true">
+                  {(byDate.get(d) ?? []).map((r) => (
+                    <span key={r.draw_id} className="calendar__dot" data-tone={toneOf(r.definition_id)} />
                   ))}
-                </ul>
-              </div>
-            ))}
-            {q.isFetchNextPageError ? <ErrorBlock error={q.error} onRetry={() => void q.fetchNextPage()} /> : null}
-            {q.hasNextPage && !q.isFetchNextPageError ? (
-              <button type="button" className="btn btn--block" onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage}>
-                {q.isFetchingNextPage ? "Loading…" : "Load more"}
+                </span>
               </button>
-            ) : !q.hasNextPage ? (
-              <p className="card__meta" style={{ textAlign: "center" }}>
-                End of results.
-              </p>
-            ) : null}
+            )
+          )}
+        </div>
+        {others.length ? (
+          <button type="button" className="btn archive__lucky" onClick={() => go({ definition, month, day: others[Math.floor(Math.random() * others.length)] })}>
+            <IconSparkle aria-hidden="true" /> Take me to a random day
+          </button>
+        ) : null}
+      </section>
+
+      <section className="section" aria-labelledby="day-results" aria-busy={q.isFetching}>
+        {q.isError && !q.isFetchNextPageError ? (
+          <ErrorBlock error={q.error} onRetry={() => void q.refetch()} />
+        ) : selected ? (
+          <>
+            <h2 className="section__title" id="day-results">
+              {formatDrawDate(selected)}
+            </h2>
+            {q.isPending ? (
+              <p className="card__meta">Loading…</p>
+            ) : dayRows.length ? (
+              <ul className="archive__day" key={selected}>
+                {dayRows.map((r, i) => (
+                  <li key={r.draw_id}>
+                    <DayPass result={r} index={i} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyBlock title="No published results on this day">
+                The draw may not have taken place, or its result is still pending or under review.
+              </EmptyBlock>
+            )}
           </>
+        ) : (
+          <p className="card__meta" id="day-results">
+            Tap a day to see its results.
+          </p>
         )}
       </section>
-    </>
+
+      <GoToDate key={selected ?? ""} today={today} value={selected ?? ""} onGo={(d) => go({ definition, month: monthOf(d), day: d })} />
+      <CheckNumber onCheck={(entry) => navigate(numberPath(entry))} />
+    </div>
   );
 }
 
-function JumpToDraw({ definitions, today, initialDefinition }: { definitions: { id: string; name: string }[]; today: string; initialDefinition?: string }) {
-  const navigate = useNavigate();
-  const [def, setDef] = useState(initialDefinition ?? "");
-  const [date, setDate] = useState(today);
-  const chosen = def || definitions[0]?.id || "";
+/** One draw of the chosen day, as a ticket that opens its full sheet. */
+function DayPass({ result, index }: { result: Result; index: number }) {
+  const head = headlineTier(result);
+  return (
+    <Link to={`/draws/${encodeURIComponent(result.draw_id)}`} className="pass" data-tone={toneOf(result.definition_id)} data-testid="result-row" style={{ "--i": index } as CSSProperties}>
+      <span className="pass__top">
+        <span>
+          {result.draw_name} <small>{head?.label}{result.provenance.version > 1 ? ` · v${result.provenance.version}` : ""}</small>
+        </span>
+        <IconChevronRight aria-hidden="true" />
+      </span>
+      {head?.entries.map((e) => <NumberTiles key={e} value={e} />)}
+    </Link>
+  );
+}
+
+function GoToDate({ today, value, onGo }: { today: string; value: string; onGo: (date: string) => void }) {
+  const [date, setDate] = useState(value);
+  const valid = isCalendarDate(date) && date <= today;
   return (
     <form
       className="card card--flat filters"
-      aria-label="Open a draw by date"
-      onSubmit={(e) => {
+      aria-label="Go to a date"
+      onSubmit={(e: FormEvent) => {
         e.preventDefault();
-        if (chosen && date) navigate(`/draws/${encodeURIComponent(makeDrawId(chosen, date))}`);
+        if (valid) onGo(date);
       }}
     >
-      <p className="card__meta">
-        Only published results are listed below. To see the state of one draw, including draws under review or cancelled, open it by date.
-      </p>
       <div className="filters__fields">
         <label className="field field--full">
-          <span className="field__label">Draw</span>
-          <select className="select" value={chosen} onChange={(e) => setDef(e.target.value)}>
-            {definitions.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span className="field__label">Date</span>
+          <span className="field__label">Go to a date</span>
           <input className="input" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} required />
         </label>
-        <span aria-hidden="true" />
-        <button type="submit" className="btn field--full" disabled={!chosen || !date}>
-          Open draw
+        <button type="submit" className="btn field--full" disabled={!valid}>
+          Show results
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function CheckNumber({ onCheck }: { onCheck: (entry: string) => void }) {
+  const [raw, setRaw] = useState("");
+  const entry = normaliseEntry(raw);
+  const valid = entry.length > 0 && ENTRY_RE.test(entry);
+  return (
+    <form
+      className="card card--flat filters filters--check"
+      aria-label="Check a number"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        if (valid) onCheck(entry);
+      }}
+    >
+      <div className="filters__fields">
+        <label className="field field--full">
+          <span className="field__label">Check a number</span>
+          <input
+            className="input"
+            inputMode="text"
+            autoCapitalize="characters"
+            placeholder="e.g. 42590 or 44X 42590"
+            value={raw}
+            onChange={(e) => setRaw(e.target.value)}
+          />
+        </label>
+        <button type="submit" className="btn btn--primary field--full" disabled={!valid}>
+          <IconSearch /> Find every date it won
         </button>
       </div>
     </form>
