@@ -71,7 +71,6 @@
 .nightfall > .dawn { position: relative; padding: var(--s-5) var(--s-4) 176px; background: linear-gradient(180deg, transparent, #f08a63); }
 .dawn p { font-size: var(--fs-md); text-shadow: 0 1px 10px rgb(60 10 50 / 0.7); }
 .dawn p b { display: block; font: 700 1.5rem var(--font-display); letter-spacing: -0.03em; }
-.dawn .btn { position: relative; z-index: 1; min-height: 48px; margin-top: var(--s-3); border-radius: 99px; background: #2b1445; border-color: #2b1445; color: #fff; }
 .dawn svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 170px; }
 
 @media (min-width: 760px) {

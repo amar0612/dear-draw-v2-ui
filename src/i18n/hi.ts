@@ -23,7 +23,6 @@ export const hi: Record<Key, string> = {
   "nav.insights": "नंबर जानकारी",
   "nav.insightsShort": "जानकारी",
   "nav.saved": "सहेजे नंबर",
-  "nav.about": "परिणाम कैसे काम करते हैं",
   "nav.findTickets": "टिकट खोजें",
   "nav.ledger": "मेरा खाता",
   "nav.sellerDesk": "विक्रेता डेस्क",

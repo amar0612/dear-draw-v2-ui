@@ -251,3 +251,4 @@
 @keyframes sky-pulse { from { box-shadow: 0 0 0 0 rgb(235 205 138 / 0.8); } to { box-shadow: 0 0 0 14px rgb(235 205 138 / 0); } }
 @keyframes foil-in { from { opacity: 0; } }
 @keyframes foil-burst { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--l) * -1)); } }
+.scratch__longer { max-width: 34ch; font-size: var(--fs-sm); font-weight: 600; }

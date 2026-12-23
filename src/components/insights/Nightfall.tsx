@@ -15,7 +15,6 @@ export function Nightfall({ children }: { children: ReactNode }) {
       {children}
       <Reveal className="dawn">
         <p><b>Every draw starts fresh.</b>Nothing above changes what comes next.</p>
-        <Link className="btn" to="/about">How results work</Link>
         <svg viewBox="0 0 360 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
           <g className="dawn__sun"><circle cx="180" cy="104" r="86" fill="#ffd98f" opacity="0.18" /><circle cx="180" cy="104" r="58" fill="#ffd98f" opacity="0.28" /><circle cx="180" cy="104" r="34" fill="#fff0c4" /></g>
           <path d="M-200 170 V112 L-60 84 L20 118 L78 78 L132 116 L180 92 L236 118 L290 74 L344 116 L430 88 L560 124 V170Z" fill="#6d2f66" />

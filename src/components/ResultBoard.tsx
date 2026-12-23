@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { Result } from "../api/types";
 import { tierMetals } from "../domain/tierStyle";
 import { useApiRuntime } from "../api/context";
 import { MockBadge } from "./Badges";
 import { useHitIndex } from "../hooks/useHitIndex";
-import { endingKey, levelsByRank, pastHits, warmthOf, type PastHit, type WarmthLevel } from "../domain/warmth";
+import { endingKey, levelsByRank, pastHits, warmthOf, type PastHit } from "../domain/warmth";
 import { ENDING_RE } from "../domain/numberHistory";
-import { HitPopup, type PopupOrigin } from "./HitPopup";
+import { HitPopup } from "./HitPopup";
 import { formatDrawDate } from "../domain/time";
 import { Flames } from "./Flames";
 import { SheetSearch } from "./SheetSearch";
@@ -16,11 +16,9 @@ import { IconCrown } from "./icons";
 import "./sheet/sheet.css";
 
 interface Open {
-  level: WarmthLevel;
   entry: string;
   tierLabel: string;
   hits: PastHit[];
-  origin: PopupOrigin | null;
 }
 
 /** Key to the colours; the swatches use the same styles as the numbers. The full rule opens on request. */
@@ -86,10 +84,7 @@ export function ResultBoard({ result }: { result: Result }) {
     el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
   }, [highlight, result.draw_id]);
 
-  const onPick = (entry: string, tierLabel: string, hits: PastHit[], level: WarmthLevel) => (e: MouseEvent<HTMLButtonElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    setOpen({ level, entry, tierLabel, hits, origin: r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null });
-  };
+  const onPick = (entry: string, tierLabel: string, hits: PastHit[]) => () => setOpen({ entry, tierLabel, hits });
 
   const metals = tierMetals(result);
   const jump = (id: string) => boardRef.current?.querySelector(`#tier-${CSS.escape(`${result.draw_id}-${id}`)}`)?.scrollIntoView?.({ block: "start", behavior: "smooth" });
@@ -142,7 +137,7 @@ export function ResultBoard({ result }: { result: Result }) {
                       <button
                         type="button"
                         className={cls}
-                        onClick={onPick(entry, tier.label, hits, w.level)}
+                        onClick={onPick(entry, tier.label, hits)}
                         aria-haspopup="dialog"
                         aria-label={`${entry}: won ${hits.length} ${hits.length === 1 ? "time" : "times"} before${w.fire ? ", including 1st prize" : ""}. Show past wins`}
                         data-heat={w.level}
@@ -168,7 +163,7 @@ export function ResultBoard({ result }: { result: Result }) {
           Format {result.format.id} v{result.format.version}. Entries are listed in the order published{result.tiers.some((t) => !t.ordered) ? "; in sorted tiers position carries no meaning" : ""}.
         </small>
       </p>
-      {open ? <HitPopup level={open.level} entry={open.entry} tierLabel={open.tierLabel} current={result} hits={open.hits} origin={open.origin} onClose={close} /> : null}
+      {open ? <HitPopup entry={open.entry} tierLabel={open.tierLabel} current={result} hits={open.hits} onClose={close} /> : null}
     </div>
   );
 }

@@ -23,7 +23,6 @@ export const bn: Record<Key, string> = {
   "nav.insights": "নম্বর তথ্য",
   "nav.insightsShort": "তথ্য",
   "nav.saved": "সংরক্ষিত নম্বর",
-  "nav.about": "ফলাফল কীভাবে কাজ করে",
   "nav.findTickets": "টিকিট খুঁজুন",
   "nav.ledger": "আমার খাতা",
   "nav.sellerDesk": "বিক্রেতা ডেস্ক",

@@ -1,7 +1,6 @@
 import { SavedPage } from "../pages/SavedPage";
 import { Navigate, type RouteObject } from "react-router";
 import { AppShell } from "../components/layout/AppShell";
-import { AboutPage } from "../pages/AboutPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { DefinitionPage } from "../pages/DefinitionPage";
 import { DrawPage } from "../pages/DrawPage";
@@ -21,7 +20,6 @@ export const routes: RouteObject[] = [
       { path: "numbers/:entry", element: <NumberPage /> },
       { path: "insights", element: <InsightsPage /> },
       { path: "saved", element: <SavedPage /> },
-      { path: "about", element: <AboutPage /> },
       // Premium demo: loaded only when opened, so the results app stays light.
       { path: "premium", lazy: async () => ({ Component: (await import("../premium/pages/PremiumHome")).PremiumHome }) },
       // Login is a popup on that page; these addresses open it.

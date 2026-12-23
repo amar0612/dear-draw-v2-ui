@@ -22,7 +22,7 @@ const api = () => createMockClient({ latencyMs: 0, now: () => new Date("2026-12-
 describe("result alerts panel", () => {
   it("turns alerts on for the chosen draws and off again", async () => {
     const alerts = fakeAlerts();
-    renderApp("/about", api(), "mock", { alerts });
+    renderApp("/saved", api(), "mock", { alerts });
     await userEvent.click(screen.getByRole("button", { name: /result alerts: off/i }));
     const panel = await screen.findByTestId("alerts-panel");
     expect(within(panel).getByTestId("alerts-demo")).toBeInTheDocument();
@@ -37,14 +37,14 @@ describe("result alerts panel", () => {
   });
 
   it("tells iPhone users to add the app to the Home Screen", async () => {
-    renderApp("/about", api(), "mock", { alerts: fakeAlerts({ availability: () => "ios-install" }) });
+    renderApp("/saved", api(), "mock", { alerts: fakeAlerts({ availability: () => "ios-install" }) });
     await userEvent.click(screen.getByRole("button", { name: /result alerts: off/i }));
     expect(await screen.findByTestId("alerts-ios")).toHaveTextContent(/add to home screen/i);
     expect(screen.queryByRole("button", { name: "Turn on alerts" })).toBeNull();
   });
 
   it("says alerts are not available when no alert service is configured", async () => {
-    renderApp("/about", api(), "api", { alerts: null });
+    renderApp("/saved", api(), "api", { alerts: null });
     await userEvent.click(screen.getByRole("button", { name: /result alerts: off/i }));
     expect(await screen.findByTestId("alerts-unavailable")).toBeInTheDocument();
   });

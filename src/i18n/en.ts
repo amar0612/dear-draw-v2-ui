@@ -23,7 +23,6 @@ export const en = {
   "nav.insights": "Number insights",
   "nav.insightsShort": "Insights",
   "nav.saved": "Saved numbers",
-  "nav.about": "How results work",
   "nav.findTickets": "Find tickets",
   "nav.ledger": "My ledger",
   "nav.sellerDesk": "Seller desk",

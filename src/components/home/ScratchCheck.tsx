@@ -10,6 +10,8 @@ interface Outcome {
   typed: string;
   results: Result[];
   hits: { result: Result; hit: SheetHit }[];
+  /** 5-digit prizes sharing the 4 digits typed: worth a full check, never a match. */
+  longer: { result: Result; hit: SheetHit }[];
 }
 
 const drawLabel = (r: Result) => `${r.draw_name.replace(/^Nagaland /, "")}, ${formatDrawDate(r.draw_date, "short")}`;
@@ -29,15 +31,20 @@ export function ScratchCheck({ results }: { results: Result[] }) {
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     const q = parseSheetQuery(value);
-    if (!q || q.number.length !== 5) {
+    if (!q || q.number.length > 5) {
       setOutcome(null);
-      setError("Type the 5 digits on your ticket, with or without the series, e.g. 67Z 98148.");
+      setError("Type at least the last 4 digits, e.g. 8148, or the full number, e.g. 67Z 98148.");
       return;
     }
     setError(null);
     setOpen(false);
     const typed = q.series ? `${q.series} ${q.number}` : q.number;
-    setOutcome({ typed, results, hits: results.flatMap((result) => (searchSheet(result, typed)?.hits ?? []).map((hit) => ({ result, hit }))) });
+    const found = results.map((result) => ({ result, search: searchSheet(result, typed) }));
+    setOutcome({
+      typed, results,
+      hits: found.flatMap(({ result, search }) => (search?.hits ?? []).map((hit) => ({ result, hit }))),
+      longer: found.flatMap(({ result, search }) => (search?.related ?? []).filter((h) => h.partial).map((hit) => ({ result, hit })))
+    });
   }
 
   function again() {
@@ -54,7 +61,7 @@ export function ScratchCheck({ results }: { results: Result[] }) {
         <IconSparkle aria-hidden="true" />
         <div>
           <h2 id="scratch-title">Is your number on it?</h2>
-          <p>Type your ticket number, then scratch to see if it is on the latest {results.length === 1 ? "result" : `${results.length} results`}.</p>
+          <p>Type your ticket number, or just its last 4 digits, then scratch to see if it is on the latest {results.length === 1 ? "result" : `${results.length} results`}.</p>
         </div>
       </div>
       <form className="scratch__form" onSubmit={onSubmit} noValidate>
@@ -84,7 +91,12 @@ export function ScratchCheck({ results }: { results: Result[] }) {
                     </li>
                   ))}
                 </ul>
-              ) : <p>Not on {outcome.results.length === 1 ? "this result" : "these results"}.</p>}
+              ) : outcome.longer.length ? null : <p>Not on {outcome.results.length === 1 ? "this result" : "these results"}.</p>}
+              {outcome.longer.length ? (
+                <p className="scratch__longer">
+                  {won ? "Also the" : "The"} last 4 digits of {outcome.longer.map(({ result, hit }) => `${hit.tierLabel} ${hit.entry} (${drawLabel(result)})`).join("; ")}. Type all 5 digits to check {outcome.longer.length === 1 ? "it" : "them"}.
+                </p>
+              ) : null}
             </div>
             {open ? null : <ScratchFoil onClear={() => setOpen(true)} />}
             {open && won ? <span className="scratch__burst" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--a": `${i * 20}deg`, "--l": `${70 + (i % 4) * 22}px` } as CSSProperties} />)}</span> : null}
@@ -95,7 +107,7 @@ export function ScratchCheck({ results }: { results: Result[] }) {
         </>
       ) : null}
       <p className="visually-hidden" role="status">
-        {open && outcome ? (won ? `${outcome.typed} is on: ${outcome.hits.map(({ result, hit }) => `${hit.tierLabel}, ${drawLabel(result)}`).join("; ")}` : `${outcome.typed} is not on the latest results.`) : ""}
+        {open && outcome ? (won ? `${outcome.typed} is on: ${outcome.hits.map(({ result, hit }) => `${hit.tierLabel}, ${drawLabel(result)}`).join("; ")}` : outcome.longer.length ? `${outcome.typed} is not a full match. Type all 5 digits to check the longer prizes.` : `${outcome.typed} is not on the latest results.`) : ""}
       </p>
       <p className="scratch__note">
         Compares {results.map(drawLabel).join(" · ")}. Digits only; prize rules are not applied, so confirm with the official result. Older ticket? <Link to="/history">Pick its date</Link>.

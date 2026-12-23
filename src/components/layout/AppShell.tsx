@@ -1,7 +1,7 @@
 import { NavLink, Outlet, Link, useLocation } from "react-router";
 import { useEffect, useRef } from "react";
 import { RELEASE_1_DRAWS } from "../../app/release";
-import { BrandMark, IconBookmark, IconHistory, IconHome, IconInfo, IconLedger, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
+import { BrandMark, IconBookmark, IconHistory, IconHome, IconLedger, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
 import { SavedWatcher } from "../../saved/SavedWatcher";
 import { useSavedNumbers } from "../../saved/store";
 import { HealthIndicator } from "./HealthIndicator";
@@ -19,8 +19,7 @@ const NAV: NavItem[] = [
   ...RELEASE_1_DRAWS.map((d) => ({ to: `/results/${d.id}`, label: `Dear ${d.short}`, short: d.short, Icon: d.icon === "sun" ? IconSun : d.icon === "dusk" ? IconSunset : IconMoon, end: false })),
   { to: "/history", label: "nav.history", short: "nav.history", Icon: IconHistory, end: false },
   { to: "/insights", label: "nav.insights", short: "nav.insightsShort", Icon: IconPulse, end: false },
-  { to: "/saved", label: "nav.saved", short: "nav.saved", Icon: IconBookmark, end: false },
-  { to: "/about", label: "nav.about", short: "nav.about", Icon: IconInfo, end: false }
+  { to: "/saved", label: "nav.saved", short: "nav.saved", Icon: IconBookmark, end: false }
 ];
 const isKey = (x: string): x is Key => x.includes(".");
 /** Dashboard plus one link per draw. */
@@ -30,8 +29,8 @@ const PREMIUM_NAV: { to: string; label: Key; Icon: typeof IconMap }[] = [
   { to: "/premium/ledger", label: "nav.ledger", Icon: IconLedger },
   { to: "/premium/seller", label: "nav.sellerDesk", Icon: IconStore }
 ];
-/** The bottom bar has room for five; "How results work" stays reachable from pages that explain states. */
-const BOTTOM_NAV = NAV.filter((n) => n.to !== "/about" && n.to !== "/saved");
+/** Saved numbers live in the top bar on phones. */
+const BOTTOM_NAV = NAV.filter((n) => n.to !== "/saved");
 
 /** Saved numbers in the top bar on phones, with how many are being watched. */
 function SavedLink() {

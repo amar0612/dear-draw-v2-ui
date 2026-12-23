@@ -20,7 +20,7 @@ describe("draw page", () => {
     expect(document.body.textContent).not.toContain("9999");
   });
 
-  it("shows a published result with its tiers in contract order and its provenance", async () => {
+  it("shows a published result with its tiers in contract order, without source details", async () => {
     const result = makeResult();
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     const board = await screen.findByTestId("result-board");
@@ -28,8 +28,8 @@ describe("draw page", () => {
     expect(headings).toEqual(["1st prize", "Zeta tier", "Alpha tier"]);
     const zeta = within(board).getByRole("heading", { name: "Zeta tier" }).closest("section")!;
     expect(within(zeta).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["19999", "21111"]); // positions shown: ordered tier
-    expect(screen.getByText("Test Source One")).toBeInTheDocument();
-    expect(screen.getByText(/1 from sources not currently approved/)).toBeInTheDocument();
+    expect(screen.queryByText("Test Source One")).toBeNull();
+    expect(screen.queryByText(/provenance|where this result comes from|how results work/i)).toBeNull();
   });
 
   it("shows no verified or provisional marks on a result", async () => {
@@ -93,8 +93,8 @@ describe("dashboard", () => {
   });
 
   it("does not label API-mode data as synthetic", async () => {
-    renderApp("/about", stubApi({ draw: drawOf("pending"), result: null }), "api");
-    await screen.findByText("How results work", { selector: "h1" });
+    renderApp("/saved", stubApi({ draw: drawOf("pending"), result: null }), "api");
+    await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByTestId("mock-banner")).toBeNull();
   });
 });

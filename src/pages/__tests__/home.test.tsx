@@ -45,10 +45,26 @@ describe("homepage number check", () => {
     expect(card).not.toHaveTextContent(/near|close|almost/i);
   });
 
-  it("asks for all five digits", async () => {
+  it("takes just the last 4 digits and finds a 4-digit prize", async () => {
+    const card = await open();
+    await check(card, "8190");
+    await userEvent.click(within(card).getByRole("button", { name: "Reveal without scratching" }));
+    expect(within(card).getByRole("link", { name: /5th prize/ })).toHaveAttribute("href", expect.stringContaining("hl=8190"));
+  });
+
+  it("does not call 4 digits a win on a 5-digit prize, and asks for the full number", async () => {
     const card = await open();
     await check(card, "8148");
-    expect(within(card).getByRole("alert")).toHaveTextContent(/5 digits/);
+    await userEvent.click(within(card).getByRole("button", { name: "Reveal without scratching" }));
+    expect(within(card).queryByRole("link", { name: /1st prize/ })).toBeNull();
+    expect(card).toHaveTextContent(/last 4 digits of 1st prize 67Z 98148 .*Type all 5 digits to check it/);
+    expect(within(card).getByRole("status")).toHaveTextContent(/not a full match/);
+  });
+
+  it("asks for at least four digits", async () => {
+    const card = await open();
+    await check(card, "148");
+    expect(within(card).getByRole("alert")).toHaveTextContent(/at least the last 4 digits/);
     expect(within(card).queryByTestId("foil")).toBeNull();
   });
 });

@@ -6,7 +6,9 @@ import { endingPath } from "../domain/numberHistory";
 import { NEAR_RANGE, searchSheet, type SheetSearch as Found } from "../domain/sheetSearch";
 import { endingKey } from "../domain/warmth";
 import { formatDrawDate } from "../domain/time";
-import { IconBookmark, IconChevronRight, IconClose, IconCrown, IconSearch } from "./icons";
+import { IconBookmark, IconChevronRight, IconCrown, IconSearch } from "./icons";
+import { toneOf } from "../app/release";
+import { PopupHero } from "./PopupHero";
 import { normaliseSaved } from "../domain/saved";
 
 /** Search button for a published result sheet, and the pop-up it opens. */
@@ -67,19 +69,13 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
 
   return createPortal(
     <div className="popup-scrim" onClick={onClose}>
-      <div className="popup hud sheet-search" role="dialog" aria-modal="true" aria-labelledby="sheet-search-title" ref={ref} onClick={(e) => e.stopPropagation()} data-testid="sheet-search">
-        <div className="popup__head">
-          <div>
-            <p className="hud-label">
-              {result.draw_name} · {formatDrawDate(result.draw_date, "short")}
-            </p>
-            <h2 className="popup__title" id="sheet-search-title">Search this result</h2>
-          </div>
-          <button type="button" className="btn btn--ghost popup__close" onClick={onClose} aria-label="Close">
-            <IconClose />
-          </button>
-        </div>
+      <div className="popup card-up sheet-search" role="dialog" aria-modal="true" aria-labelledby="sheet-search-title" ref={ref} onClick={(e) => e.stopPropagation()} data-testid="sheet-search">
+        <PopupHero tone={toneOf(result.definition_id) ?? "night"} slim onClose={onClose}>
+          <h2 id="sheet-search-title">Search this result</h2>
+          <p>{result.draw_name} · {formatDrawDate(result.draw_date, "short")}</p>
+        </PopupHero>
 
+        <div className="card-up__body sheet-search__body">
         <form className="search search--compact" role="search" onSubmit={onSubmit} noValidate>
           <label className="visually-hidden" htmlFor="sheet-search-input">Number to find on this result</label>
           <div className="search__box">
@@ -172,7 +168,8 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
           </Link>
         ) : null}
 
-        <div className="popup__foot">
+        </div>
+        <div className="card-up__foot">
           <p>Compares the digits printed on this result; prize rules are not applied. Always confirm with the official result.</p>
           {ending ? (
             <Link className="section__link" to={`${endingPath(ending)}&from=${encodeURIComponent(result.draw_id)}`} onClick={onClose}>
