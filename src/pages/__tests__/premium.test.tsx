@@ -99,7 +99,7 @@ describe("premium demo", () => {
       ...s,
       seller: {
         ...s.seller,
-        name: "Test Shop",
+        sharing: true, name: "Test Shop",
         loc: { x: 75.2, y: 30.6 },
         batches: (["1pm", "6pm", "8pm"] as const).flatMap((slot) =>
           ["2026-12-14", "2026-12-15", new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10), new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10)].map((d, i) => ({ id: `t-${slot}-${i}`, slot, code: "M5", perNumber: 5, drawDate: d, series: "11Q", from: 99901, to: 99950, qty: 250, sold: [] }))
@@ -160,6 +160,8 @@ describe("premium demo", () => {
     }));
     renderApp("/premium/seller", api(), "mock");
     const status = await screen.findByTestId("shop-status");
+    expect(status).toHaveTextContent(/Offline · hidden from customers.*closed until you tap Go live/);
+    await userEvent.click(within(status).getByRole("button", { name: "Go live" }));
     expect(status).toHaveTextContent(/Live · customers nearby can see you/);
     await userEvent.click(within(status).getByRole("button", { name: "Out of stock" }));
     expect(premiumStore().get().seller.outOfStock).toBe(true);

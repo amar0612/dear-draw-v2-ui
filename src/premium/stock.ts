@@ -1,5 +1,6 @@
+import { DEFAULT_PRICE } from "../ledger/domain";
 import { drawInstant } from "./draws";
-import { batchCount, type DrawSlot, type Hold, type StockBatch } from "./receipt";
+import { batchCount, type DrawSlot, type Hold, type Sale, type StockBatch } from "./receipt";
 import { premiumStore } from "./store";
 
 /** What a seller does with numbers they hold. A number is left, on hold or sold, never two at once. */
@@ -45,19 +46,23 @@ function change(id: string, fn: (b: StockBatch) => StockBatch) {
   premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: s.seller.batches.map((b) => (b.id === id && !isPast(b, Date.now()) ? fn(b) : b)) } }));
 }
 
-export const markSold = (id: string, n: number) =>
-  change(id, (b) => ({ ...b, sold: b.sold.includes(n) ? b.sold : [...b.sold, n], holds: heldIn(b).filter((h) => h.n !== n) }));
-export const markLeft = (id: string, n: number) =>
-  change(id, (b) => ({ ...b, sold: b.sold.filter((k) => k !== n), holds: heldIn(b).filter((h) => h.n !== n) }));
-export const putOnHold = (id: string, n: number, who: string) =>
+const without = (b: StockBatch, nums: Set<number>): StockBatch => ({ ...b, sold: b.sold.filter((k) => !nums.has(k)), holds: heldIn(b).filter((h) => !nums.has(h.n)), sales: (b.sales ?? []).filter((x) => !nums.has(x.n)) });
+
+/** Marks numbers sold with who bought them. */
+export const recordSales = (id: string, sales: Sale[]) =>
+  change(id, (b) => {
+    const clean = without(b, new Set(sales.map((x) => x.n)));
+    return { ...clean, sold: [...clean.sold, ...sales.map((x) => x.n)], sales: [...(clean.sales ?? []), ...sales] };
+  });
+/** A plain sale. A number that was on hold keeps the name and price it was held for. */
+export const markSold = (id: string, n: number) => {
+  const hold = premiumStore().get().seller.batches.find((b) => b.id === id)?.holds?.find((h) => h.n === n);
+  recordSales(id, [{ n, at: Date.now(), price: hold?.price ?? DEFAULT_PRICE, ...(hold?.who ? { who: hold.who } : {}) }]);
+};
+export const markLeft = (id: string, n: number) => change(id, (b) => without(b, new Set([n])));
+export const putOnHold = (id: string, n: number, who: string, price: number = DEFAULT_PRICE) =>
   change(id, (b) => {
     const name = who.replace(/\s+/g, " ").trim().slice(0, 40);
-    return { ...b, sold: b.sold.filter((k) => k !== n), holds: [...heldIn(b).filter((h) => h.n !== n), { n, at: Date.now(), ...(name ? { who: name } : {}) }] };
-  });
-/** Sells every number from `from` to `to`. Numbers on hold are promised to someone, so they stay on hold. */
-export const sellRow = (id: string, from: number, to: number) =>
-  change(id, (b) => {
-    const skip = new Set([...b.sold, ...heldIn(b).map((h) => h.n)]);
-    const add = Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i).filter((n) => n >= b.from && n <= b.to && !skip.has(n));
-    return { ...b, sold: [...b.sold, ...add] };
+    const clean = without(b, new Set([n]));
+    return { ...clean, holds: [...heldIn(clean), { n, at: Date.now(), price, ...(name ? { who: name } : {}) }] };
   });

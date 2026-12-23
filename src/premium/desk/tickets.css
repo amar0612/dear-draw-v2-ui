@@ -92,8 +92,17 @@
 .board .btn { min-height: 48px; border-color: #8a6420; background: transparent; color: #2b1804; }
 .board > .btn { justify-self: center; border: 0; background: #6d1826; color: #fff; }
 @media (prefers-reduced-motion: no-preference) {
-  .tix__swing { transform-box: fill-box; transform-origin: 50% 0; animation: tk-sway 3.8s ease-in-out infinite alternate; }
+  .tix__swing { transform-box: fill-box; transform-origin: 50% 0; animation: tix-sway 3.8s ease-in-out infinite alternate; }
   g:nth-of-type(even) > .tix__swing { animation-delay: -1.8s; }
   .board li { animation: pin-in 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
 }
 @keyframes pin-in { from { opacity: 0; transform: translateY(-14px) rotate(-3deg); } }
+@keyframes tix-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.choice__two, .pay { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.choice__two label { min-width: 0; }
+.pay button { min-height: 48px; border: 2px solid #c9a35c; border-radius: 12px; background: #fff; color: #2b1804; font: 700 1rem var(--font-ui); cursor: pointer; }
+.pay button[aria-pressed="true"] { border-color: #6d1826; background: #6d1826; color: #fff; }
+.choice__sum { margin: 0; padding: var(--s-2); border-radius: 10px; background: #f6e6bd; text-align: center; font-size: var(--fs-sm); }
+.choice__sum b { font: 700 1.0625rem var(--font-mono); }
+.board li .board__price { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: 10px; background: #f6e6bd; font-size: var(--fs-sm); }
+.board__price b { font: 700 1.25rem var(--font-mono); letter-spacing: -0.03em; }

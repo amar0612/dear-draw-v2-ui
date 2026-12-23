@@ -20,7 +20,8 @@ import "../desk/desk.css";
 import "../desk/paper.css";
 import "../desk/tickets.css";
 import { CallRequests } from "../components/CallRequests";
-import { useAutoOffline } from "../autoOffline";
+import { goLive } from "../shopOpen";
+import { ThemeSheet } from "../storefront/ThemeSheet";
 
 export function SellerPage() {
   const now = useNow(60_000).getTime();
@@ -28,17 +29,17 @@ export function SellerPage() {
   const { seller, calls } = state;
   const [adding, setAdding] = useState<AddWay | null>(null);
   const [naming, setNaming] = useState(false);
+  const [theming, setTheming] = useState(false);
   const [picking, setPicking] = useState(false);
 
   const setProfile = (patch: Partial<typeof seller>) => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, ...patch } }));
-  const offlineNote = useAutoOffline();
 
   useSettleDraws(now);
   const draws = byDraw(seller.batches).filter((g) => g.at > now);
   const stockNow = draws.flatMap((g) => g.batches);
   const { left: openNumbers, sold: soldNow } = countStock(stockNow);
 
-  const ready = !!seller.name.trim() && !!seller.loc && stockNow.length > 0 && seller.sharing;
+  const ready = !!seller.name.trim() && !!seller.loc && stockNow.length > 0 && (seller.sharing || !!seller.hasOpened);
   const sample = isSample(state);
   const empty = !seller.name && !seller.loc && !seller.batches.length;
   const toAdd = () => setAdding("scan");
@@ -51,7 +52,7 @@ export function SellerPage() {
   return (
     <div className="premium-page desk">
       <DashboardTabs side="seller" />
-      <Shopfront seller={seller} now={now} upcoming={stockNow} openNumbers={openNumbers} note={offlineNote.note} onRename={() => setNaming(true)} onChange={(patch) => { setProfile(patch); offlineNote.clear(); }} />
+      <Shopfront seller={seller} now={now} upcoming={stockNow} openNumbers={openNumbers} onRename={() => setNaming(true)} onThemes={() => setTheming(true)} onChange={setProfile} />
       {sample ? (
         <p className="desk__sample">This is a made-up sample shop. <button type="button" onClick={clearSample} data-testid="clear-sample">Clear it and start mine</button></p>
       ) : null}
@@ -63,7 +64,7 @@ export function SellerPage() {
             { title: "Name your shop", text: "Customers see this name on the map and on your board above.", done: !!seller.name.trim(), action: "Type the name", go: () => setNaming(true) },
             { title: "Put it on the map", text: "Tap your place on the map, or use your phone's location.", done: !!seller.loc, action: "Open the map", go: () => setPicking(true) },
             { title: "Add your tickets", text: "Photograph the agency receipt, or type the numbers in.", done: stockNow.length > 0, action: "Add tickets", go: toAdd },
-            { title: "Go live", text: "Raise the shutter so customers nearby can find you.", done: seller.sharing && stockNow.length > 0, action: "Open the shop", go: () => setProfile({ sharing: true }) }
+            { title: "Go live", text: "Raise the shutter so customers nearby can find you.", done: seller.sharing && stockNow.length > 0, action: "Open the shop", go: goLive }
           ]}
         />
       )}
@@ -108,6 +109,7 @@ export function SellerPage() {
 
       <DemoNotice />
       {adding ? <AddTickets way={adding} onClose={() => setAdding(null)} /> : null}
+      {theming ? <ThemeSheet seller={seller} now={now} tickets={stockNow} onPick={(theme) => setProfile({ theme })} onClose={() => setTheming(false)} /> : null}
       {naming ? <ShopNameSheet seller={seller} onClose={() => setNaming(false)} /> : null}
     </div>
   );

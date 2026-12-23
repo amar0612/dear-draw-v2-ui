@@ -33,6 +33,7 @@ export function useDemoWorld(now: number): DemoWorld {
       updatedMinutesAgo: seller.updatedAt ? Math.max(0, Math.floor((tick - seller.updatedAt) / 60_000)) : 0,
       // "Out of stock" shows every number as sold to customers, without changing the seller's records.
       batches: seller.outOfStock ? seller.batches.map((b) => ({ ...b, sold: Array.from({ length: b.to - b.from + 1 }, (_, k) => b.from + k) })) : seller.batches,
+      ...(seller.theme ? { theme: seller.theme } : {}),
       own: true
     };
     return [own, ...live];

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { IconCheck, IconMic, IconSearch, IconUndo } from "../../components/icons";
 import { drawInstant } from "../draws";
 import { HAPTIC_SOLD, haptic } from "../haptics";
-import { heldIn, markLeft, markSold } from "../stock";
+import { undoSale } from "../../seller/sales";
+import { heldIn, markSold } from "../stock";
 import { SLOT_LABEL, type StockBatch } from "../receipt";
 import { parseSpoken } from "../voice";
 import { useTilt } from "../tilt";
@@ -68,7 +69,7 @@ function Spotlight({ hit, now }: { hit: Hit; now: number }) {
           onClick={() => {
             haptic(sold ? 12 : HAPTIC_SOLD);
             setPulse((p) => p + 1);
-            if (sold) markLeft(hit.batch.id, hit.num); else markSold(hit.batch.id, hit.num);
+            if (sold) undoSale(hit.batch.id, hit.num); else markSold(hit.batch.id, hit.num);
           }}
           data-testid="mark-sold"
         >

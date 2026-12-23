@@ -9,6 +9,8 @@ import { codeForPerNumber, SLOT_LETTER, type DrawSlot, type StockBatch } from ".
  */
 
 export interface Shop {
+  /** Store front theme. Basic when not set. */
+  theme?: string;
   id: string;
   name: string;
   /** Display only; demo numbers are not real and are never dialled. */

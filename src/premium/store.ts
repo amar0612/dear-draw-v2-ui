@@ -19,8 +19,14 @@ export interface SellerProfile {
   /** The admin's past answers, newest first. */
   nameLog?: NameAnswer[];
   loc: Pt | null;
-  /** Whether customers can see the shop and its stock. */
+  /** The shop is open: customers can see it and its stock. Only Go live opens it (see shopOpen.ts). */
   sharing: boolean;
+  /** Why the shop closed by itself, shown to the seller. */
+  closedNote?: string | null;
+  /** The seller has gone live before, so the setup steps are done. */
+  hasOpened?: boolean;
+  /** Store front theme. */
+  theme?: string;
   /** The seller has marked the whole shop out of stock. */
   outOfStock?: boolean;
   batches: StockBatch[];
@@ -68,7 +74,7 @@ const EMPTY: PremiumState = {
   version: 1,
   role: null,
   area: DEMO_AREA,
-  seller: { name: "", phone: "", loc: null, sharing: true, outOfStock: false, batches: [] },
+  seller: { name: "", phone: "", loc: null, sharing: false, outOfStock: false, batches: [] },
   customer: { home: null, unlocked: {}, passUntil: null },
   calls: []
 };
@@ -105,7 +111,8 @@ class PremiumStore {
     } catch {
       loaded = EMPTY;
     }
-    this.state = prune(loaded, Date.now());
+    // The app was closed or reloaded, so the shop starts closed until the seller taps Go live.
+    this.state = prune({ ...loaded, seller: { ...loaded.seller, sharing: false } }, Date.now());
   }
 
   get = () => this.state;

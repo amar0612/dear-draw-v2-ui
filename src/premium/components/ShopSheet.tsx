@@ -7,6 +7,10 @@ import { formatKm, distKm, type Pt } from "../geo";
 import { SLOT_LABEL, type DrawSlot } from "../receipt";
 import { ranges } from "../useWorld";
 import type { Shop } from "../world";
+import { formatDrawDate } from "../../domain/time";
+import { useNow } from "../../hooks/useNow";
+import { StoreFront } from "../storefront/StoreFront";
+import { skyAt } from "../storefront/sky";
 import { Sheet } from "./Sheet";
 
 function updated(min: number): string {
@@ -16,12 +20,21 @@ function updated(min: number): string {
 }
 
 export function ShopSheet({ shop, slot, date, home, highlight, onClose }: { shop: Shop; slot: DrawSlot; date: string; home: Pt | null; highlight: number | null; onClose: () => void }) {
+  const now = useNow(60_000).getTime();
   const batches = batchesFor(shop, slot, date);
+  const hanging = batches.flatMap((b) => {
+    const free = availableIn(b);
+    const n = highlight !== null && free.includes(highlight) ? highlight : free[0];
+    return n === undefined ? [] : [{ hit: n === highlight, text: `${b.series} ${String(n).padStart(5, "0")}` }];
+  }).sort((a, b) => Number(b.hit) - Number(a.hit)).map((h) => h.text);
   const [calling, setCalling] = useState(false);
   const { calls } = usePremium();
   const asked = (calls ?? []).some((c) => c.shopId === shop.id);
   return (
-    <Sheet title={shop.name} eyebrow={`${SLOT_LABEL[slot]} · ${date}${shop.own ? " · your shop" : ""}${batches.length && batches.every((b) => availableIn(b).length === 0) ? " · out of stock" : ""}`} onClose={onClose} testId="shop-sheet">
+    <Sheet title={shop.name} eyebrow={`${SLOT_LABEL[slot]} · ${formatDrawDate(date, "short")}${shop.own ? " · your shop" : ""}${batches.length && batches.every((b) => availableIn(b).length === 0) ? " · out of stock" : ""}`} onClose={onClose} testId="shop-sheet">
+      <div className="sf-stage" data-sky={skyAt(now)}>
+        <StoreFront name={shop.name} theme={shop.theme} open soldOut={batches.length > 0 && !hanging.length} tickets={hanging} />
+      </div>
       <ul className="shop-facts">
         <li className="shop-facts__private">
           <IconLock aria-hidden="true" /> <span>Phone number kept private. Calls go through Dear Draw.</span>

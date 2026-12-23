@@ -6,7 +6,7 @@
 .signed__sign h2 { font: 700 1.375rem/1.2 var(--font-display); letter-spacing: -0.02em; color: #ffe3a1; overflow-wrap: anywhere; text-wrap: balance; }
 .signed__sign button { position: absolute; right: 12px; top: 18px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgb(255 227 161 / 0.45); border-radius: 50%; background: rgb(0 0 0 / 0.28); color: #ffe3a1; cursor: pointer; }
 .signed__sign button svg { width: 20px; height: 20px; }
-.signed__body { flex: 1; min-height: 0; display: grid; align-content: start; gap: var(--s-4); padding: var(--s-4); overflow-y: auto; overscroll-behavior: contain; }
+.signed__body { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; align-content: start; gap: var(--s-4); padding: var(--s-4); overflow-y: auto; overscroll-behavior: contain; }
 .signed__body > * { min-width: 0; }
 .signed__foot { flex: none; display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom)); border-top: 1px solid rgb(235 205 138 / 0.25); text-align: center; font-weight: 600; }
 .signed .btn, .signed .chip { min-height: 44px; }

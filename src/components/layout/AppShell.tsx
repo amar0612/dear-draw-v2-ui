@@ -5,6 +5,7 @@ import { BrandMark, IconBookmark, IconHistory, IconHome, IconLedger, IconMap, Ic
 import { SavedWatcher } from "../../saved/SavedWatcher";
 import { HealthIndicator } from "./HealthIndicator";
 import { MockBanner } from "./MockBanner";
+import { useShopOpen } from "../../premium/shopOpen";
 import { SellerMenu } from "./SellerMenu";
 import { TopMenu } from "./TopMenu";
 import { useApiRuntime } from "../../api/context";
@@ -53,6 +54,7 @@ function Brand() {
 export function AppShell() {
   const { mode } = useApiRuntime();
   const updates = useRealtimeSync();
+  useShopOpen();
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const t = useT();

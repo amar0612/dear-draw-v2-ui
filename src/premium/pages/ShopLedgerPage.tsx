@@ -32,6 +32,7 @@ import {
   type PartyBalance,
   type PartyKind
 } from "../../seller/domain";
+import { BuyersSection } from "../../seller/BuyersSection";
 import { downloadText } from "../../seller/download";
 import { SHOP_SAMPLE_PREFIX, sampleShopLedger } from "../../seller/sample";
 import { ledgerTwin, useSettleDraws } from "../../seller/settle";
@@ -325,6 +326,7 @@ export function ShopLedgerPage() {
         )}
       </section>
 
+      <BuyersSection batches={seller.batches} first={first} last={last} period={period} />
       <CreditSection bundles={bundles} credit={credit} today={today} />
 
       <p className="sl-keep">Kept on this phone only. Bundles are deleted 45 days after their draw.</p>

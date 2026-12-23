@@ -7,10 +7,13 @@ import { checkName } from "../../premium/desk/nameChecks";
 import { addDays, istDate } from "../../premium/draws";
 import type { StockBatch } from "../../premium/receipt";
 import { nearestInStock } from "../../premium/sellerFind";
-import { markLeft, markSold, putOnHold, sellRow } from "../../premium/stock";
+import { markLeft, markSold, putOnHold } from "../../premium/stock";
+import { goLive } from "../../premium/shopOpen";
+import { themeOf } from "../../premium/storefront/themes";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
 import type { Bundle } from "../../seller/domain";
 import { changedAfterDraw } from "../../seller/domain";
+import { buyers, openInRow, sellNumbers, undoSale } from "../../seller/sales";
 import { settleDraws } from "../../seller/settle";
 import { shopLedgerStore } from "../../seller/store";
 import { drawInstant } from "../../premium/draws";
@@ -23,6 +26,7 @@ const batch = (p: Partial<StockBatch> = {}): StockBatch => ({ id: "b1", slot: "1
 const stock = () => premiumStore().get().seller.batches;
 const ledger = () => shopLedgerStore().get();
 const give = (...batches: StockBatch[]) => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, name: "My Shop", loc: { x: 75, y: 30 }, sharing: true, batches } }));
+const sellRow = (id: string, from: number, to: number) => { const b = stock().find((x) => x.id === id) as StockBatch; sellNumbers(b, openInRow(b, from, to), { who: "", price: 7, credit: false }); };
 const open = (path: string, live = false) => renderApp(path, createMockClient(), live ? "api" : "mock");
 
 beforeEach(() => {
@@ -56,17 +60,38 @@ describe("tickets page", () => {
     expect(await screen.findByRole("link", { name: "On hold, 1 ticket" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "More for 54652" }));
-    await userEvent.click(screen.getByRole("button", { name: /Sold on credit/ }));
-    await userEvent.type(screen.getByTestId("credit-who"), "Ravi{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: /Sold, with a name/ }));
+    await userEvent.click(screen.getByRole("button", { name: "On credit" }));
+    await userEvent.type(screen.getByTestId("sale-who"), "Ravi{Enter}");
     expect(stock()[0]?.sold).toEqual([54652]);
-    expect(ledger().credit).toMatchObject([{ kind: "customer", party: "Ravi", type: "given", note: "78G 54652, 5 tickets" }]);
+    expect(ledger().credit).toMatchObject([{ kind: "customer", party: "Ravi", type: "given", amount: 35, note: "78G 54652, 5 tickets" }]);
+  });
+
+  it("sells a row between two numbers the seller types, with a name", async () => {
+    give(batch({ holds: [{ n: 54652, at: now }] }));
+    await openBundle();
+    await userEvent.click(screen.getByRole("button", { name: "More for 54653" }));
+    await userEvent.click(screen.getByRole("button", { name: /Sell a row/ }));
+    await userEvent.type(screen.getByTestId("row-last"), "54652");
+    await userEvent.click(screen.getByRole("button", { name: "Mark this row sold" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Type two numbers between 54650 and 54654");
+    await userEvent.clear(screen.getByTestId("row-first"));
+    await userEvent.type(screen.getByTestId("row-first"), "54650");
+    await userEvent.clear(screen.getByTestId("row-last"));
+    await userEvent.type(screen.getByTestId("row-last"), "653");
+    await userEvent.type(screen.getByTestId("row-who"), "Mina");
+    await userEvent.click(screen.getByRole("button", { name: "Mark 3 numbers sold" }));
+    expect(stock()[0]?.sold).toEqual([54650, 54651, 54653]);
+    expect(stock()[0]?.sales?.every((x) => x.who === "Mina" && x.price === 7)).toBe(true);
   });
 
   it("lists holds on their own page, and the icon leaves with the last one", async () => {
-    give(batch({ holds: [{ n: 54650, at: now, who: "Asha" }, { n: 54651, at: now }] }));
+    give(batch({ holds: [{ n: 54650, at: now, who: "Asha", price: 8 }, { n: 54651, at: now }] }));
     open("/premium/on-hold");
     expect(await screen.findAllByTestId("held")).toHaveLength(2);
+    expect(screen.getAllByTestId("held")[0]).toHaveTextContent("₹405 tickets × ₹8");
     await userEvent.click(screen.getByRole("button", { name: "78G 54650 sold" }));
+    expect(stock()[0]?.sales).toMatchObject([{ n: 54650, who: "Asha", price: 8 }]);
     expect(stock()[0]).toMatchObject({ sold: [54650], holds: [{ n: 54651 }] });
     await userEvent.click(screen.getByRole("button", { name: "Take 78G 54651 off hold" }));
     expect(stock()[0]).toMatchObject({ sold: [54650], holds: [] });
@@ -101,6 +126,62 @@ describe("holds and customers", () => {
     expect(stockSummary(shop, "1pm", tomorrow)).toEqual({ available: 1, soldOut: 3, listed: 5 });
     markSold("b1", 54652);
     expect(stock()[0]?.holds).toEqual([]);
+  });
+});
+
+describe("who bought", () => {
+  it("names the buyer in the ledger, and calls a sale without a name unknown", async () => {
+    give(batch({ drawDate: istDate(now), slot: "8pm", sold: [54650, 54651, 54652], sales: [{ n: 54650, who: "Asha", at: now, price: 8 }] }));
+    expect(buyers(stock(), istDate(now), istDate(now))).toMatchObject([{ name: "Asha", tickets: 5, amount: 40 }, { name: "Unknown customer", unknown: true, tickets: 10, amount: 70 }]);
+    open("/premium/shop-ledger");
+    expect(await screen.findByTestId("buyers")).toHaveTextContent(/Asha.*₹40.*Unknown customer.*78G 54651–54652/);
+  });
+
+  it("takes an undone credit sale off the credit book", () => {
+    give(batch());
+    sellNumbers(stock()[0] as StockBatch, [54650, 54651], { who: "Ravi", price: 7, credit: true });
+    expect(ledger().credit).toMatchObject([{ party: "Ravi", amount: 70, note: "78G 54650–54651, 10 tickets" }]);
+    undoSale("b1", 54650);
+    expect(ledger().credit).toMatchObject([{ amount: 35, note: "78G 54651, 5 tickets" }]);
+    undoSale("b1", 54651);
+    expect(ledger().credit).toEqual([]);
+    expect(stock()[0]).toMatchObject({ sold: [], sales: [] });
+  });
+});
+
+describe("opening the shop", () => {
+  it("opens only with Go live, and closes when the app is closed or loaded again", async () => {
+    give(batch());
+    premiumStore().update((s) => ({ ...s, seller: { ...s.seller, sharing: false } }));
+    open("/premium/seller");
+    await userEvent.click(await screen.findByRole("button", { name: "Go live" }));
+    expect(premiumStore().get().seller.sharing).toBe(true);
+    expect(JSON.parse(localStorage.getItem("dd.premium.v1") ?? "{}").seller.sharing).toBe(true);
+    // Killed without warning: the next start is closed.
+    resetPremiumStore(localStorage);
+    expect(premiumStore().get().seller).toMatchObject({ sharing: false, name: "My Shop" });
+  });
+
+  it("closes on any page when the app is left or the internet drops", async () => {
+    give(batch());
+    open("/premium/tickets");
+    await screen.findByTestId("draw-status");
+    act(() => goLive());
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    expect(premiumStore().get().seller.sharing).toBe(false);
+    act(() => goLive());
+    act(() => void window.dispatchEvent(new Event("offline")));
+    expect(premiumStore().get().seller).toMatchObject({ sharing: false, closedNote: expect.stringContaining("internet dropped") });
+  });
+
+  it("shows the store front theme, with premium themes not yet for sale", async () => {
+    give(batch());
+    open("/premium/seller");
+    await userEvent.click(await screen.findByTestId("open-themes"));
+    const sheet = await screen.findByTestId("theme-sheet");
+    expect(within(sheet).getByRole("button", { name: /Basic/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(sheet).queryByRole("button", { name: /Premium|Buy/ })).toBeNull();
+    expect(themeOf("something-paid").id).toBe("basic");
   });
 });
 

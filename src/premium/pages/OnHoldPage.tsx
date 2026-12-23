@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { IconCheck } from "../../components/icons";
 import { formatDrawDate } from "../../domain/time";
 import { useNow } from "../../hooks/useNow";
+import { DEFAULT_PRICE, formatRupees } from "../../ledger/domain";
 import { useSettleDraws } from "../../seller/settle";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
@@ -39,7 +40,8 @@ export function OnHoldPage() {
               {held.filter((h) => h.batch.slot === g.slot && h.batch.drawDate === g.date).map(({ batch: b, hold }) => (
                 <li key={`${b.id}-${hold.n}`} data-testid="held">
                   <p><small>{b.series}</small><b>{pad(hold.n)}</b></p>
-                  <p className="board__who"><strong>{hold.who ? `For ${hold.who}` : "No name"}</strong>{b.perNumber} {b.perNumber === 1 ? "ticket" : "tickets"} · since {time(hold.at)}</p>
+                  <p className="board__who"><strong>{hold.who ? `For ${hold.who}` : "No name"}</strong>since {time(hold.at)}</p>
+                  <p className="board__price"><b>{formatRupees(b.perNumber * (hold.price ?? DEFAULT_PRICE))}</b><span>{b.perNumber} {b.perNumber === 1 ? "ticket" : "tickets"} × {formatRupees(hold.price ?? DEFAULT_PRICE)}</span></p>
                   <button type="button" className="btn choices__sold" aria-label={`${b.series} ${pad(hold.n)} sold`} onClick={() => { haptic(HAPTIC_SOLD); markSold(b.id, hold.n); }}><IconCheck aria-hidden="true" /> Sold</button>
                   <button type="button" className="btn" aria-label={`Take ${b.series} ${pad(hold.n)} off hold`} onClick={() => { haptic(HAPTIC_TAP); markLeft(b.id, hold.n); }}>Take off hold</button>
                 </li>

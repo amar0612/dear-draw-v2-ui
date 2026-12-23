@@ -100,6 +100,9 @@ export class ShopLedgerStore {
   addCredit(e: CreditEntry) {
     this.write({ ...this.state, credit: [e, ...this.state.credit] });
   }
+  updateCredit(id: string, fn: (e: CreditEntry) => CreditEntry) {
+    this.write({ ...this.state, credit: this.state.credit.map((e) => (e.id === id ? fn(e) : e)) });
+  }
   removeCredit(id: string) {
     this.write({ ...this.state, credit: this.state.credit.filter((e) => e.id !== id) });
   }
