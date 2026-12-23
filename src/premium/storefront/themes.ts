@@ -1,10 +1,12 @@
 /**
  * Store front themes. A theme is a look for the same shop: its colours are in
  * storefront.css under [data-theme] and its drawings in scenes.tsx. Every shop
- * has Basic. The others will be sold through Google Play; until then a seller
- * can try them on, but customers keep seeing Basic. When sales open, what a
- * shop owns must come from the server, not from this device.
+ * has Basic. The others will be sold through Google Play; until sales open,
+ * every shop may wear any of them. When they do, set THEMES_ON_SALE, and take
+ * what a shop owns from the server, not from this device.
  */
+const THEMES_ON_SALE: boolean = false;
+
 export interface StoreTheme {
   id: string;
   name: string;
@@ -24,8 +26,11 @@ export const THEMES: StoreTheme[] = [
 /** The theme to draw. One this app does not know falls back to Basic. */
 export const themeOf = (id: string | undefined): StoreTheme => THEMES.find((t) => t.id === id) ?? BASIC;
 
-/** The theme a seller's shop really wears: only a free one, until premium themes are on sale. */
+/** Whether a shop may wear this theme now. */
+export const canWear = (t: StoreTheme) => !THEMES_ON_SALE || t.playProduct === null;
+
+/** The theme a seller's shop really wears, on the desk and for customers. */
 export const ownTheme = (id: string | undefined): StoreTheme => {
   const t = themeOf(id);
-  return t.playProduct === null ? t : BASIC;
+  return canWear(t) ? t : BASIC;
 };

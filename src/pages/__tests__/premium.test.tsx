@@ -1,6 +1,7 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CallSheet } from "../../premium/components/CallSheet";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
 import { drawOf, makeResult, stubApi } from "../../test/fixtures";
 import { renderApp } from "../../test/render";
@@ -214,7 +215,7 @@ describe("premium demo", () => {
     expect(s.seller.name).toBe("A");
   });
 
-  it("hides shop phone numbers and calls through the app", async () => {
+  it("hides shop phone numbers, and offers no calls for now", async () => {
     premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: { x: 74.7, y: 30.3 } } }));
     renderApp("/premium/explore", api(), "mock");
     const rows = await screen.findAllByRole("button", { name: /numbers available/ });
@@ -224,9 +225,13 @@ describe("premium demo", () => {
     const sheet = await screen.findByTestId("shop-sheet");
     expect(sheet).toHaveTextContent(/Phone number kept private/);
     expect(sheet).not.toHaveTextContent(/Demo 00000/);
-    await userEvent.click(within(sheet).getByTestId("call-back"));
-    expect(premiumStore().get().calls).toHaveLength(1);
-    await userEvent.click(within(sheet).getByTestId("call-shop"));
-    expect(await screen.findByTestId("call-screen")).toHaveTextContent(/no real call is made/);
+    // Calls are off for now, so nobody waits for one that never comes.
+    expect(within(sheet).queryByRole("button", { name: /call/i })).toBeNull();
+    expect(sheet).not.toHaveTextContent(/call/i);
+  });
+
+  it("keeps the call screen a demo that places no call", () => {
+    render(<CallSheet name="Shop" subtitle="Lottery shop" onClose={() => undefined} />);
+    expect(screen.getByTestId("call-screen")).toHaveTextContent(/no real call is made/);
   });
 });

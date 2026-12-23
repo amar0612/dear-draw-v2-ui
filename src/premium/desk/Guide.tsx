@@ -43,16 +43,12 @@ const DAY: { when: string; title: string; text: string; art: ReactNode }[] = [
     art: <><g transform="rotate(-6 90 54)"><rect x="34" y="28" width="112" height="52" rx="8" fill="#fff8e4" /><path d="M62 30 V78" stroke="#b98f3f" strokeWidth="2" strokeDasharray="4 4" /><text x="104" y="62" textAnchor="middle" fontSize="20" fontWeight="700" fontFamily="var(--font-mono)" fill={ink}>54660</text></g><g className="day-stamp"><circle cx="136" cy="78" r="19" fill="#17663f" /><path d="M127 78 l7 7 12 -13" stroke="#fff" strokeWidth="4.500" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g></>
   },
   {
-    when: "All day", title: "Call customers back", text: "Requests appear on this page. Neither side sees the other's number.",
-    art: <><rect x="66" y="8" width="48" height="90" rx="10" fill={ink} /><rect x="71" y="18" width="38" height="68" rx="4" fill="#fff8e4" /><circle cx="90" cy="42" r="10" fill="#c8553d" /><path d="M78 66 c2 -14 22 -14 24 0z" fill="#c8553d" /><g className="day-ring" stroke={ink} strokeWidth="4" fill="none" strokeLinecap="round"><path d="M54 36 q-8 14 0 28 M126 36 q8 14 0 28" /><path d="M42 28 q-13 22 0 44 M138 28 q13 22 0 44" /></g></>
-  },
-  {
     when: "After each draw", title: "See your winners", text: "Winning numbers from your shop show in the daily feed.",
     art: <><path d="M64 18 h52 v22 c0 20 -14 30 -26 30 s-26 -10 -26 -30z" fill="#fff3c9" stroke={ink} strokeWidth="3" /><path d="M64 26 h-14 c0 18 6 24 16 26 M116 26 h14 c0 18 -6 24 -16 26" fill="none" stroke={ink} strokeWidth="4" /><path d="M85 70 h10 v12 h-10z M72 82 h36 v10 h-36z" fill={ink} /><path className="day-star" d="M90 27 l5 10 11 1.500 -8 8 2 11 -10 -5 -10 5 2 -11 -8 -8 11 -1.500z" fill="#c8553d" /></>
   }
 ];
 
-/** A day at the counter in four pictures. Open while the shop is new, folded away after that. */
+/** A day at the counter in three pictures. Open while the shop is new, folded away after that. */
 export function DayGuide({ open }: { open: boolean }) {
   return (
     <details className="day-guide" open={open}>

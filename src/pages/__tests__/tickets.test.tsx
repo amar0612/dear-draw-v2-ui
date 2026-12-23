@@ -9,6 +9,7 @@ import { addDays, istDate } from "../../premium/draws";
 import type { StockBatch } from "../../premium/receipt";
 import { nearestInStock } from "../../premium/sellerFind";
 import { giveBack, markLeft, markSold, putOnHold } from "../../premium/stock";
+import { DEMO_HOME } from "../../premium/world";
 import { goLive } from "../../premium/shopOpen";
 import { ownTheme, themeOf } from "../../premium/storefront/themes";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
@@ -222,23 +223,28 @@ describe("opening the shop", () => {
     expect(premiumStore().get().seller).toMatchObject({ sharing: false, closedNote: expect.stringContaining("internet dropped") });
   });
 
-  it("shows the store front theme, with premium themes not yet for sale", async () => {
+  it("puts any look on the shop, and customers who open it on the map see that look", async () => {
     give(batch());
+    act(() => premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: DEMO_HOME }, seller: { ...s.seller, loc: DEMO_HOME, sharing: false } })));
     open("/premium/seller");
     await userEvent.click(await screen.findByTestId("open-themes"));
     const sheet = await screen.findByTestId("theme-sheet");
-    expect(within(sheet).getByRole("button", { name: /Basic/ })).toHaveAttribute("aria-pressed", "true");
     expect(within(sheet).queryByRole("button", { name: /Buy/ })).toBeNull();
-    // A premium look can be tried on, but the shop and its customers keep Basic.
-    for (const name of ["Diwali", "Christmas", "Royal palace", "Neon night"]) {
-      await userEvent.click(within(sheet).getByRole("button", { name: new RegExp(name) }));
-      expect(within(sheet).getByRole("status")).toHaveTextContent(`${name}Only you can see this. Customers still see Basic.`);
-      expect(premiumStore().get().seller.theme ?? "basic").toBe("basic");
+    for (const [name, id, before] of [["Diwali", "diwali", "Basic"], ["Christmas", "christmas", "Diwali"], ["Royal palace", "palace", "Christmas"], ["Neon night", "neon", "Royal palace"]]) {
+      // Looking changes nothing. Only the button puts it on the shop.
+      await userEvent.click(within(sheet).getByRole("button", { name: new RegExp(`^${name}`) }));
+      expect(within(sheet).getByRole("status")).toHaveTextContent(`${name}Not on your shop yet. Customers see ${before}.`);
+      expect(ownTheme(premiumStore().get().seller.theme).id).not.toBe(id);
+      await userEvent.click(within(sheet).getByTestId("use-theme"));
+      expect(premiumStore().get().seller.theme).toBe(id);
+      expect(within(sheet).getByRole("status")).toHaveTextContent("Done. Customers see this when they open your shop.");
     }
-    await userEvent.click(within(sheet).getByRole("button", { name: /Basic/ }));
-    expect(within(sheet).getByRole("status")).toHaveTextContent("Customers see this on your shop.");
+    expect(within(sheet).queryByRole("link", { name: "See it as a customer" })).toBeNull();
+    act(() => goLive());
+    await userEvent.click(within(sheet).getByRole("link", { name: "See it as a customer" }));
+    const shop = await screen.findByTestId("shop-sheet");
+    expect(shop.querySelector(".sf")).toHaveAttribute("data-theme", "neon");
     expect(themeOf("something-unknown").id).toBe("basic");
-    expect(ownTheme("palace").id).toBe("basic");
   });
 });
 

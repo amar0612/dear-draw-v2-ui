@@ -199,6 +199,9 @@ export function usePremium(): PremiumState {
   return useSyncExternalStore(s.subscribe, s.get, s.get);
 }
 
+/** Calls between customers and shops are off until it is decided how they work. */
+export const CALLS_ON: boolean = false;
+
 export function requestCallBack(shopId: string, shopName: string) {
   premiumStore().update((s) => ({
     ...s,

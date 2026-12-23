@@ -20,7 +20,7 @@ export function ShopCard({ seller, picking, onPicking, onName, onChange }: { sel
           <small>{seller.nameRequest?.status === "waiting" ? `“${seller.nameRequest.name}” is waiting for the admin.` : "The admin approves any change of name."}</small>
         </div>
         <label className="field">
-          <span className="field__label">Phone for calls</span>
+          <span className="field__label">Shop phone</span>
           <input className="input" inputMode="tel" maxLength={15} placeholder="Your shop number" value={seller.phone} onChange={(e) => onChange({ phone: e.target.value.replace(/[^\d +]/g, "") })} />
           <small>Customers never see this number.</small>
         </label>

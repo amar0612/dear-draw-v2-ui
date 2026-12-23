@@ -274,8 +274,11 @@ export function RealMap(props: RealMapProps) {
     let gone = false;
     void import("maplibre-gl").then((ml) => {
       if (gone) return;
+      // The pin stands above the shop's dot, so a tap on it opens the shop too.
       const el = document.createElement("div");
       el.className = "real-map__pin";
+      if (cb.current.onSelectShop) Object.assign(el.style, { pointerEvents: "auto", cursor: "pointer" });
+      el.addEventListener("click", (e) => { if (cb.current.picking) return; e.stopPropagation(); cb.current.onSelectShop?.("own"); });
       pin = new ml.Marker({ element: el, anchor: "bottom" }).setLngLat(toLngLat({ x: ownX, y: ownY })).addTo(m);
     });
     return () => { gone = true; pin?.remove(); };

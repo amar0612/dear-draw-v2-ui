@@ -45,6 +45,8 @@
 .sf-stage .sf { margin-bottom: var(--s-3); }
 .themes-now { text-align: center; font-size: var(--fs-md); text-wrap: balance; }
 .themes-now b { display: block; font: 700 1.375rem var(--font-display); }
+.themes-do { display: grid; justify-items: center; align-content: center; min-height: 48px; text-align: center; }
+.themes-do .btn { min-width: min(100%, 260px); }
 .themes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
 .themes li { display: grid; flex: 0 1 calc((100% - 16px) / 3); min-width: 0; }
 .theme { display: grid; justify-items: center; align-content: start; min-width: 0; padding: 5px 5px 8px; border: 0; border-radius: 16px; background: #fff6df; color: #2b1804; text-align: center; font: inherit; cursor: pointer; }
