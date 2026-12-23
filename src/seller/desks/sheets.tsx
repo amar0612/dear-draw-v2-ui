@@ -9,7 +9,7 @@ import { changedAfterDraw, numbersIn, pad5, partyHistory, type Bundle, type Bund
 import { drawOf, editBundlePaid, editCounts, editFirst, editPrizes, editPurchase, editSale, editSettled, rangeOf } from "../edits";
 import type { ShopLedger } from "../store";
 import { Trail } from "./parts";
-import { toneOf } from "./view";
+import { toneOf, useGuard } from "./view";
 
 const money = (raw: string): number | null => {
   const n = Number(raw.replace(/[,₹\s]/g, ""));
@@ -38,6 +38,7 @@ const said = (msg: string | null) => (msg ? <p className="bank__small" role="sta
 
 export function BundleSheet({ r, now, ledger, onClose }: { r: BundleOutcome; now: number; ledger: ShopLedger; onClose: () => void }) {
   const b = r.bundle;
+  const guard = useGuard();
   const after = drawInstant(b.date, b.slot) <= now;
   return (
     <Sheet plain title={`${b.series} ${rangeOf(b)}`} eyebrow={drawOf(b)} onClose={onClose} testId="sl-sheet">
@@ -48,16 +49,8 @@ export function BundleSheet({ r, now, ledger, onClose }: { r: BundleOutcome; now
           ))}
         </dl>
         {r.firstToConfirm ? (
-          <div className="sl-alert" data-testid="sl-first">
-            <p><strong>{r.firstToConfirm.number} is the 1st prize number</strong> (series {r.firstToConfirm.series}). Did you have that series?</p>
-            <div className="sl-actions">
-              <button type="button" className="btn btn--primary" onClick={() => editFirst(b, { held: true, unsold: false })}>Yes, sold it</button>
-              <button type="button" className="btn" onClick={() => editFirst(b, { held: true, unsold: true })}>Yes, kept it</button>
-              <button type="button" className="btn" onClick={() => editFirst(b, { held: true, unsold: false, returned: true })}>Yes, returned it</button>
-              <button type="button" className="btn btn--ghost" onClick={() => editFirst(b, { held: false, unsold: false })}>No</button>
-            </div>
-          </div>
-        ) : b.first ? <p className="bank__small">1st prize series: {b.first.held ? (b.first.returned ? "returned to the agency" : b.first.unsold ? "kept" : "sold") : "not yours"}. <button type="button" className="sl-link" onClick={() => editFirst(b, undefined)}>Change</button></p> : null}
+          <div className="bank-note"><p>{r.firstToConfirm.number} is the 1st prize number. Say on your Prizes page if you had series {r.firstToConfirm.series}.</p><Link className="btn" to="/premium/prizes">Open Prizes</Link></div>
+        ) : b.first ? <p className="bank__small">1st prize series: {b.first.held ? (b.first.returned ? "returned to the agency" : b.first.unsold ? "kept" : "sold") : "not yours"}. <button type="button" className="sl-link" onClick={() => guard(editFirst(b, undefined))}>Change</button></p> : null}
         <PurchaseForm key={`${b.supplier}${b.buyPrice}${b.sellPrice}${b.paid}${b.paidSoFar ?? 0}${b.refundReceived ? 1 : 0}`} b={b} r={r} />
         {!after && b.deskId ? (
           <div className="bank-note"><p>Until the draw, sales and returns come from your Tickets page.</p><Link className="btn" to="/premium/tickets">Open Tickets</Link></div>
@@ -69,6 +62,7 @@ export function BundleSheet({ r, now, ledger, onClose }: { r: BundleOutcome; now
 }
 
 function PurchaseForm({ b, r }: { b: Bundle; r: BundleOutcome }) {
+  const guard = useGuard();
   const [supplier, setSupplier] = useState(b.supplier);
   const [buy, setBuy] = useState(b.buyPrice ? String(b.buyPrice) : "");
   const [sell, setSell] = useState(String(b.sellPrice));
@@ -83,7 +77,8 @@ function PurchaseForm({ b, r }: { b: Bundle; r: BundleOutcome }) {
     if (!name) return setMsg("Type the agency's name.");
     if (bp === null || sp === null) return setMsg("Type both prices, for one ticket.");
     if (pf === null || pf > round2(r.tickets * bp)) return setMsg(`Paid so far should be between ₹0 and ${formatRupees(round2(r.tickets * (bp ?? 0)))}.`);
-    editPurchase(b, { supplier: name, buyPrice: bp, sellPrice: sp, paid: credit ? "credit" : "now", paidSoFar: pf, refundReceived: refund });
+    setMsg(null);
+    guard(editPurchase(b, { supplier: name, buyPrice: bp, sellPrice: sp, paid: credit ? "credit" : "now", paidSoFar: pf, refundReceived: refund }));
   };
   return (
     <form className="sl-form" onSubmit={save} noValidate>
@@ -98,12 +93,13 @@ function PurchaseForm({ b, r }: { b: Bundle; r: BundleOutcome }) {
       {r.returned && !credit ? <label className="sl-rc-ack"><input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} /> The {formatRupees(r.refund)} refund has been received</label> : null}
       {r.returned && credit ? <p className="bank__small">The {formatRupees(r.refund)} refund is taken off what you owe.</p> : null}
       {msg ? <p className="field__error" role="alert">{msg}</p> : null}
-      <button type="submit" className="btn btn--primary" data-testid="ed-save">Save changes</button>
+      <button type="submit" className="btn btn--primary" data-testid="ed-save">Check and save</button>
     </form>
   );
 }
 
 function Counts({ b, r, after }: { b: Bundle; r: BundleOutcome; after: boolean }) {
+  const guard = useGuard();
   const [pick, setPick] = useState<string | null>(null);
   const [kept, setKept] = useState(0);
   const [back, setBack] = useState(0);
@@ -137,7 +133,7 @@ function Counts({ b, r, after }: { b: Bundle; r: BundleOutcome; after: boolean }
           <p className="sl-steppers__num">{pick} · {b.perNumber - kept - back} of {b.perNumber} sold</p>
           {step("Kept", kept, setKept, b.perNumber - back)}
           {after ? null : step("Returned", back, setBack, b.perNumber - kept)}
-          <button type="button" className="btn btn--primary" disabled={kept === (b.unsold[pick] ?? 0) && back === (b.returned?.[pick] ?? 0)} onClick={() => { editCounts(b, pick, { unsold: kept, returned: back }, after); setPick(null); }}>Save {pick}</button>
+          <button type="button" className="btn btn--primary" disabled={kept === (b.unsold[pick] ?? 0) && back === (b.returned?.[pick] ?? 0)} onClick={() => guard(editCounts(b, pick, { unsold: kept, returned: back }, after), () => setPick(null))}>Check {pick}</button>
         </div>
       ) : null}
     </div>
@@ -147,6 +143,7 @@ function Counts({ b, r, after }: { b: Bundle; r: BundleOutcome; after: boolean }
 /* ---------- A sale ---------- */
 
 export function SaleSheet({ l, ledger, onClose }: { l: SoldLine; ledger: ShopLedger; onClose: () => void }) {
+  const guard = useGuard();
   const [who, setWho] = useState(l.who ?? "");
   const [price, setPrice] = useState(String(l.price));
   const [credit, setCredit] = useState(l.due > 0);
@@ -159,8 +156,8 @@ export function SaleSheet({ l, ledger, onClose }: { l: SoldLine; ledger: ShopLed
     if (p === null) return setMsg("Type the price of one ticket.");
     if (credit && !who.trim()) return setMsg("Type the customer's name to put it on credit.");
     if (credit && (s === null || s > round2(l.tickets * p))) return setMsg(`Paid so far should be between ₹0 and ${formatRupees(round2(l.tickets * p))}.`);
-    editSale(l, { who, price: p, credit, settled: s ?? 0 });
-    onClose();
+    setMsg(null);
+    guard(editSale(l, { who, price: p, credit, settled: s ?? 0 }), onClose);
   };
   return (
     <Sheet plain title={`${l.series} ${l.text}`} eyebrow={drawOf(l)} onClose={onClose} testId="sale-sheet">
@@ -175,7 +172,7 @@ export function SaleSheet({ l, ledger, onClose }: { l: SoldLine; ledger: ShopLed
               {credit ? <Field label="Paid so far ₹" wide><Money value={settled} onChange={setSettled} testId="ed-settled" /></Field> : null}
             </div>
             {msg ? <p className="field__error" role="alert">{msg}</p> : null}
-            <button type="submit" className="btn btn--primary" data-testid="ed-save">Save changes</button>
+            <button type="submit" className="btn btn--primary" data-testid="ed-save">Check and save</button>
           </form>
         ) : <p className="bank__small">These tickets are not on your Tickets page, so there is no sale to correct. Tickets sold are counted as what was not returned or kept.</p>}
         <Past edits={ledger.history.filter((e) => e.item === l.credit?.id || (e.item === l.bundle.id && e.label.startsWith(`${l.series} ${l.text} `)))} />
@@ -204,15 +201,16 @@ export function PartySheet({ p, ledger, onClose }: { p: PartyBalance; ledger: Sh
 }
 
 function PaidForm({ l, onDone }: { l: PartyLine; onDone: () => void }) {
+  const guard = useGuard();
   const entry: CreditEntry | undefined = l.pay?.credit;
   const b = l.pay?.bundle;
   const [v, setV] = useState(String(entry?.settled ?? b?.paidSoFar ?? 0));
   const [msg, setMsg] = useState<string | null>(null);
-  const put = (n: number) => { if (entry) editSettled(entry, n); else if (b) editBundlePaid(b, n); onDone(); };
+  const put = (n: number) => { const d = entry ? editSettled(entry, n) : b ? editBundlePaid(b, n) : null; if (d) guard(d, onDone); };
   return (
     <form className="bank-pay" noValidate onSubmit={(e) => { e.preventDefault(); const n = money(v); if (n === null || n > l.amount) setMsg(`Type an amount up to ${formatRupees(l.amount)}.`); else put(n); }}>
       <Field label={`Paid so far, of ${formatRupees(l.amount)}`}><Money value={v} onChange={setV} testId="pay-amount" /></Field>
-      <button type="submit" className="btn">Save</button>
+      <button type="submit" className="btn">Check</button>
       <button type="button" className="btn btn--primary" onClick={() => put(l.amount)}>All of it is paid</button>
       {msg ? <p className="field__error" role="alert">{msg}</p> : null}
     </form>
@@ -222,6 +220,7 @@ function PaidForm({ l, onDone }: { l: PartyLine; onDone: () => void }) {
 /* ---------- Seller prizes ---------- */
 
 export function PrizesSheet({ ledger, onClose }: { ledger: ShopLedger; onClose: () => void }) {
+  const guard = useGuard();
   const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(PRIZES.map((p) => [p.id, ledger.sellerPrizes[p.id]?.toString() ?? ""])));
   const [msg, setMsg] = useState<string | null>(null);
   const save = (e: FormEvent) => {
@@ -234,8 +233,8 @@ export function PrizesSheet({ ledger, onClose }: { ledger: ShopLedger; onClose: 
       if (n === null) return setMsg(`The ${p.label} amount should be a number.`);
       next[p.id as TierId] = n;
     }
-    editPrizes(next);
-    onClose();
+    setMsg(null);
+    guard(editPrizes(next), onClose);
   };
   return (
     <Sheet plain title="Your seller prizes" eyebrow="For one winning ticket" onClose={onClose} testId="prizes-sheet">
@@ -245,7 +244,7 @@ export function PrizesSheet({ ledger, onClose }: { ledger: ShopLedger; onClose: 
         <div className="sl-form__grid">{PRIZES.map((p) => <Field key={p.id} label={`${p.label} ₹`}><Money value={v[p.id] ?? ""} onChange={(x) => setV({ ...v, [p.id]: x })} testId={`rate-${p.id}`} /></Field>)}</div>
         {said("A change here also changes the profit of past draws.")}
         {msg ? <p className="field__error" role="alert">{msg}</p> : null}
-        <button type="submit" className="btn btn--primary" data-testid="rates-save">Save seller prizes</button>
+        <button type="submit" className="btn btn--primary" data-testid="rates-save">Check and save</button>
       </form>
       <Past edits={ledger.history.filter((e) => e.item === "rates")} />
     </Sheet>

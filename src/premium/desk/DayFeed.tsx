@@ -52,6 +52,7 @@ function Row({ slot, date, now, batches, result, onAdd }: { slot: DrawSlot; date
                 <p><strong>{plural(won.length, "winning number")}</strong> from your shop</p>
                 <ul>{won.slice(0, 6).map((w) => <li key={w.number}><b>{w.number}</b> {w.label}</li>)}</ul>
                 {won.length > 6 ? <small>and {won.length - 6} more</small> : null}
+                <p><Link to="/premium/prizes">See your prize money</Link></p>
               </div>
             ) : all ? <p>None of your numbers are on this result.</p> : null}
             <Link to={`/draws/${encodeURIComponent(result.draw_id)}`}>See full result <IconChevronRight aria-hidden="true" /></Link>

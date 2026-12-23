@@ -6,10 +6,8 @@ import { useSettleDraws } from "../../seller/settle";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { VoiceFinder } from "../components/VoiceFinder";
-import { AddTickets, type AddWay } from "../desk/AddTickets";
 import { StockRack } from "../desk/StockRack";
 import { untilDraw } from "../draws";
-import { usePageAction } from "../pageAction";
 import { SLOT_LABEL, type DrawSlot } from "../receipt";
 import { byDraw, countStock, type DrawGroup } from "../stock";
 import { RETENTION_DAYS, usePremium, type SellerProfile } from "../store";
@@ -17,6 +15,8 @@ import "../desk/desk.css";
 import "../desk/paper.css";
 import "../desk/tickets.css";
 
+/** Tickets come in at the seller desk; this page is where they are sold. */
+const ADD = "/premium/seller?do=add";
 const TONE: Record<DrawSlot, string> = { "1pm": "sun", "6pm": "dusk", "8pm": "night" };
 
 /** What customers see for this draw. Selling or holding the last number takes the draw out of stock by itself. */
@@ -33,10 +33,8 @@ function online(g: DrawGroup, seller: SellerProfile): { on: boolean; text: strin
 export function TicketsPage() {
   const now = useNow(30_000).getTime();
   const { seller } = usePremium();
-  const [adding, setAdding] = useState<AddWay | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   useSettleDraws(now);
-  usePageAction((a) => { if (a === "add") setAdding("scan"); });
 
   const groups = byDraw(seller.batches);
   const upcoming = groups.filter((g) => g.at > now);
@@ -83,14 +81,14 @@ export function TicketsPage() {
           <section className="racks" id="tix-stock" aria-label={`${SLOT_LABEL[shown.slot]} tickets`}>
             <StockRack batches={shown.batches} now={now} tone={TONE[shown.slot]} />
           </section>
-          <button type="button" className="btn btn--primary tix__add" onClick={() => setAdding("scan")}>Add more tickets</button>
+          <Link className="btn btn--primary tix__add" to={ADD}>Add more tickets</Link>
         </>
       ) : (
         <div className="racks">
           <div className="racks__empty">
             <div className="racks__line" aria-hidden="true"><i /><i /><i /><i /></div>
             <p>You have no tickets for the next draws.</p>
-            <button type="button" className="btn btn--primary" onClick={() => setAdding("scan")}>Add tickets</button>
+            <Link className="btn btn--primary" to={ADD}>Add tickets</Link>
           </div>
         </div>
       )}
@@ -105,7 +103,6 @@ export function TicketsPage() {
       ) : null}
       <p className="card__meta tix__foot">At draw time, tickets not marked sold go to your Shop ledger as unsold. Past draws are deleted after {RETENTION_DAYS} days.</p>
       <DemoNotice />
-      {adding ? <AddTickets way={adding} onClose={() => setAdding(null)} /> : null}
     </div>
   );
 }

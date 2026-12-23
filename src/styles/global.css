@@ -3995,6 +3995,7 @@ a.chip {
 .dash-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; margin-bottom: var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-1); }
 .dash-tabs__link { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 var(--s-2); border-radius: calc(var(--radius) - 4px); color: var(--text-2); font-weight: 600; text-decoration: none; text-align: center; }
 .dash-tabs__link svg { width: 18px; height: 18px; flex: none; }
+@media (max-width: 479px) { .dash-tabs[data-many] .dash-tabs__link { flex-direction: column; gap: 2px; min-height: 54px; padding: 0; font-size: var(--fs-sm); line-height: 1.2; } .dash-tabs[data-many] svg { width: 20px; height: 20px; } }
 .dash-tabs__link:hover { color: var(--text); }
 .dash-tabs__link.active { background: var(--gold); color: var(--gold-ink); }
 
@@ -4264,3 +4265,11 @@ a.chip {
 
 /* Plain line icons in the header of the shop ledger */
 .topbar__end[data-fine] .top-link svg { width: 24px; height: 24px; margin: 3px; color: #dcc592; }
+
+/* While the shop ledger is open the page behind it is paper, or plain midnight, and the demo notice above it stays readable. */
+html[data-ledger="light"] body { background: #f3f0e9; }
+html[data-ledger="dark"] body { background: #080a10; }
+html[data-ledger] .aurora { display: none; }
+html[data-ledger="light"] .mock-banner { border-color: #cfc4e6; background: #f4f0fb; color: #3d3357; }
+html[data-ledger="light"] .mock-banner strong { color: #5a3aa3; }
+html[data-ledger="light"] .mock-banner__icon { color: #5a3aa3; }

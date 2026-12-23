@@ -24,7 +24,7 @@ export function ProfitLine({ points, unit, table = true }: { points: ProfitPoint
       <p className="pline__read"><span>{p.label}</span><b>{signed(p.total)}</b><small>{signed(p.amount)} this {unit}</small></p>
       <div className="pline__plot">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-          <defs><linearGradient id="pline-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d9bf86" stopOpacity="0.26" /><stop offset="1" stopColor="#d9bf86" stopOpacity="0" /></linearGradient></defs>
+          <defs><linearGradient id="pline-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity="0.22" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
           <path d={`${path}L${W} ${y(0).toFixed(1)}Z`} fill="url(#pline-fill)" />
           <path className="pline__zero" d={`M0 ${y(0).toFixed(1)}H${W}`} />
           <path className="pline__path" d={path} />

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { NavLink, Link } from "react-router";
-import { IconHome, IconHourglass, IconLayers, IconPlus, IconStore } from "../icons";
+import { NavLink, Link, useSearchParams } from "react-router";
+import { IconChart, IconExport, IconGauge, IconHistory, IconHome } from "../icons";
 import { useNow } from "../../hooks/useNow";
 import { allHeld } from "../../premium/stock";
 import { usePremium } from "../../premium/store";
@@ -10,7 +10,7 @@ const DESK = "/premium/seller";
 const TICKETS = "/premium/tickets";
 const HOLD = "/premium/on-hold";
 const LEDGER = "/premium/shop-ledger";
-interface Item { to: string; label: string; name?: string; art: ReactNode; badge?: number }
+interface Item { to: string; end?: boolean; label: string; name?: string; art: ReactNode; badge?: number }
 
 /**
  * Phone header on the seller's pages: the way home, then what a seller does
@@ -21,28 +21,32 @@ export function SellerMenu({ path }: { path: string }) {
   const now = useNow(30_000).getTime();
   const waiting = (calls ?? []).filter((c) => c.shopId === "own").length;
   const held = allHeld(seller.batches, now).length;
-  // The ledger is a quiet page, so its icons are plain lines.
+  const [params] = useSearchParams();
+  // The ledger has its own tools here: nothing is added in it, so nothing leads to adding.
   const fine = path.startsWith(LEDGER);
-  const desk: Item = { to: DESK, label: "Desk", name: "Seller desk", art: fine ? <IconStore aria-hidden="true" /> : <ShopArt /> };
-  const tickets: Item = { to: TICKETS, label: "Tickets", name: "Your tickets", art: fine ? <IconLayers aria-hidden="true" /> : <StockArt /> };
-  const add: Item = { to: `${path.startsWith(TICKETS) ? TICKETS : DESK}?do=add`, label: "Add", name: "Add tickets", art: <TicketPlusArt /> };
+  const desk: Item = { to: DESK, label: "Desk", name: "Seller desk", art: <ShopArt /> };
+  const tickets: Item = { to: TICKETS, label: "Tickets", name: "Your tickets", art: <StockArt /> };
+  const add: Item = { to: `${DESK}?do=add`, label: "Add", name: "Add tickets", art: <TicketPlusArt /> };
   const ledger: Item = { to: LEDGER, label: "Ledger", name: "Shop ledger", art: <BookArt /> };
+  const kept = new URLSearchParams([...params].filter(([k]) => k === "p" || k === "d")).toString();
+  const keep = kept ? `?${kept}` : "";
   const items: Item[] = fine
     ? [
-        desk,
-        tickets,
-        { to: `${TICKETS}?do=add`, label: "Add", name: "Add tickets", art: <IconPlus aria-hidden="true" /> }
+        { to: `${LEDGER}${keep}`, end: true, label: "Overview", art: <IconGauge aria-hidden="true" /> },
+        { to: `${LEDGER}/analysis${keep}`, label: "Analysis", art: <IconChart aria-hidden="true" /> },
+        { to: `${LEDGER}/export${keep}`, label: "Export", art: <IconExport aria-hidden="true" /> },
+        { to: `${LEDGER}/edits${keep}`, label: "Edits", art: <IconHistory aria-hidden="true" /> }
       ]
     : path.startsWith(DESK)
       ? [tickets, add, { to: `${DESK}?do=calls`, label: "Calls", name: waiting ? `Calls, ${waiting} waiting` : "Calls", art: <CallArt />, badge: waiting }, ledger]
       : [desk, tickets, add, ledger];
-  if (held) items.splice(path.startsWith(DESK) ? 1 : 2, 0, { to: HOLD, label: "On hold", name: `On hold, ${held} ${held === 1 ? "ticket" : "tickets"}`, art: fine ? <IconHourglass aria-hidden="true" /> : <HoldArt />, badge: held });
+  if (held && !fine) items.splice(path.startsWith(DESK) ? 1 : 2, 0, { to: HOLD, label: "On hold", name: `On hold, ${held} ${held === 1 ? "ticket" : "tickets"}`, art: <HoldArt />, badge: held });
   return (
-    <nav className="topbar__end topbar__end--seller" aria-label="Seller" data-full={items.length > 4 || undefined} data-fine={fine || undefined}>
+    <nav className="topbar__end topbar__end--seller" aria-label={fine ? "Ledger tools" : "Seller"} data-full={fine || items.length > 4 || undefined} data-fine={fine || undefined}>
       <Link to="/" className="top-link">{fine ? <IconHome aria-hidden="true" /> : <HomeArt />}<span>Home</span></Link>
       {items.map((i) => {
         const body = <>{i.art}<span>{i.label}</span>{i.badge ? <i>{i.badge}</i> : null}</>;
-        return i.to.includes("?") ? <Link key={i.label} to={i.to} className="top-link" aria-label={i.name}>{body}</Link> : <NavLink key={i.label} to={i.to} className="top-link" aria-label={i.name}>{body}</NavLink>;
+        return i.to.includes("?do=") ? <Link key={i.label} to={i.to} className="top-link" aria-label={i.name}>{body}</Link> : <NavLink key={i.label} to={i.to} end={i.end ?? false} className="top-link" aria-label={i.name}>{body}</NavLink>;
       })}
     </nav>
   );

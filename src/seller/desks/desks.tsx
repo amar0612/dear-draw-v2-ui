@@ -7,14 +7,14 @@ import type { StockBatch } from "../../premium/receipt";
 import { agencies, boughtLines, customers, plural, plusMinus, prizeLines, unsoldLines, type PrizeLine, type SoldLine } from "../book";
 import { balances, SELLER_KEEP_DAYS, shopTotals, type BundleOutcome } from "../domain";
 import { downloadBlob, downloadText } from "../download";
-import { drawOf, editCollected, rangeOf } from "../edits";
+import { askText, drawOf, editCollected, rangeOf } from "../edits";
 import { tablesPdf } from "../pdf";
 import { ProfitLine } from "../ProfitLine";
 import type { ShopLedger } from "../store";
 import { paidText, profitRows, REPORTS, reportTables, tablesCsv, type ProfitUnit, type Report } from "../tables";
 import { Chips, DeskHead, Figures, LineRow, None, PartyRow, PeriodBar, Statement, Tabs, Trail } from "./parts";
-import { toneOf, type View } from "./view";
-import { PartySheet, PrizesSheet } from "./sheets";
+import { toneOf, useGuard, type View } from "./view";
+import { PartySheet } from "./sheets";
 
 export interface DeskProps {
   v: View;
@@ -102,6 +102,7 @@ export function SoldDesk({ v, now, today, inPeriod, sold, openBundle, openSale }
 }
 
 function PrizeRow({ p }: { p: PrizeLine }) {
+  const guard = useGuard();
   const part = p.part;
   return (
     <li className="bank-win" data-testid="prize">
@@ -115,7 +116,7 @@ function PrizeRow({ p }: { p: PrizeLine }) {
       <div className="bank-row__end">
         <strong>{part === "returned" ? "No prize" : p.seller === null && part === "sold" ? "Not set" : formatRupees(p.total)}</strong>
         {part !== "returned" && p.total > 0 ? (
-          <button type="button" aria-pressed={p.collected} onClick={() => editCollected(p.bundle, p, part, !p.collected)} aria-label={`${p.number} ${p.tierLabel} collected`}>
+          <button type="button" aria-pressed={p.collected} onClick={() => guard(editCollected(p.bundle, p, part, !p.collected))} aria-label={`${p.number} ${p.tierLabel} collected`}>
             <i aria-hidden="true">{p.collected ? <IconCheck /> : null}</i>{p.collected ? "Collected" : "Not yet"}
           </button>
         ) : null}
@@ -124,8 +125,7 @@ function PrizeRow({ p }: { p: PrizeLine }) {
   );
 }
 
-export function PrizesDesk({ v, today, inPeriod, sold, ledger, openBundle }: DeskProps) {
-  const [rates, setRates] = useState(false);
+export function PrizesDesk({ v, today, inPeriod, sold, ledger }: DeskProps) {
   const tab = v.tab === "unsold" ? "unsold" : "sold";
   const state = v.part ?? "all";
   const all = prizeLines(inPeriod, sold, ledger.sellerPrizes).filter((p) => (tab === "sold") === (p.part === "sold"));
@@ -134,19 +134,18 @@ export function PrizesDesk({ v, today, inPeriod, sold, ledger, openBundle }: Des
   const none = !Object.keys(ledger.sellerPrizes).length;
   return (
     <section className="bank" data-testid="desk-prizes">
-      <DeskHead title="Prize money">What your winning tickets bring you, and whether it has come in.</DeskHead>
+      <DeskHead title="Prize money">Written by your Prizes page: what your winning tickets brought, and whether it came in.</DeskHead>
       <PeriodBar v={v} today={today} />
       <Tabs label="Which tickets" value={tab} items={[["sold", "On sold tickets"], ["unsold", "On unsold tickets"]]} onPick={(x) => v.set({ tab: x === "sold" ? null : x, part: null })} />
       <Figures items={[{ label: "Collected", value: formatRupees(sum(all, (p) => (p.collected ? p.total : 0))), id: "prize-in" }, { label: "Not collected", value: formatRupees(sum(all, (p) => (p.collected ? 0 : p.total))), id: "prize-due" }]} />
       <div className="bank-note">
-        <p>{none ? "Set what you get as the seller for each winning ticket, and it is added here." : ledger.samplePrizes ? "Seller prizes here are sample amounts. Check yours with your agency." : "Worked out with the seller prizes you set."}</p>
-        <button type="button" className="btn" onClick={() => setRates(true)} data-testid="open-rates">{none ? "Set seller prizes" : "Seller prizes"}</button>
+        <p>{none ? "Set what you get as the seller on your Prizes page, and it is added here." : ledger.samplePrizes ? "Seller prizes here are sample amounts. Check yours with your agency." : "Worked out with the seller prizes you set."}</p>
+        <Link className="btn" to="/premium/prizes">Open Prizes</Link>
       </div>
-      {ask.map((r) => <button key={r.bundle.id} type="button" className="bank-ask" onClick={() => openBundle(r.bundle.id)}>Did you have {r.firstToConfirm?.series} {r.firstToConfirm?.number}, the 1st prize of {drawOf(r.bundle)}? <b>Answer</b></button>)}
+{ask.map((r) => <Link key={r.bundle.id} className="bank-ask" to="/premium/prizes">{askText(r)} <b>Answer</b></Link>)}
       <Chips label="Collected or not" value={state} items={[["all", "All"], ["no", "Not collected"], ["yes", "Collected"]]} onPick={(x) => v.set({ part: x === "all" ? null : x })} />
       <p className="bank__small">{tab === "sold" ? "The ticket prize is your buyer's. The seller prize is yours." : "Kept tickets bring you both prizes. Returned tickets bring you none."}</p>
       {list.length ? <ul className="sl-list">{list.map((p) => <PrizeRow key={p.key} p={p} />)}</ul> : <None>No winning tickets here for these dates.</None>}
-      {rates ? <PrizesSheet ledger={ledger} onClose={() => setRates(false)} /> : null}
     </section>
   );
 }

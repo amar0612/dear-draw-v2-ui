@@ -60,6 +60,14 @@ describe("adding tickets", () => {
     await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
     expect(sheet).toHaveTextContent("not saved yet");
     await userEvent.click(within(sheet).getByRole("button", { name: "Keep checking" }));
+    // The rows are held against the totals on the paper before anything is saved.
+    const tally = within(sheet).getByTestId("receipt-total");
+    expect(tally).toHaveTextContent("The rows add up to the paper.");
+    await userEvent.clear(within(tally).getByTestId("paper-tickets"));
+    await userEvent.type(within(tally).getByTestId("paper-tickets"), "2800");
+    expect(tally).toHaveTextContent("100 tickets missing from the rows");
+    expect(within(sheet).getByTestId("review-save")).toBeDisabled();
+    await userEvent.click(within(tally).getByTestId("tally-accept"));
     await userEvent.click(within(sheet).getByTestId("review-save"));
     expect(seller().batches).toHaveLength(10);
     // The agency and price printed on the receipt go to the ledger with the tickets.
@@ -125,10 +133,10 @@ describe("seller header", () => {
     await userEvent.keyboard("{Escape}");
     await userEvent.click(within(bar).getByRole("link", { name: "Shop ledger" }));
     expect(await screen.findByRole("navigation", { name: "Ledger desks" })).toBeInTheDocument();
-    await userEvent.click(within(screen.getByRole("navigation", { name: "Seller" })).getByRole("link", { name: "Add tickets" }));
-    expect(await screen.findByTestId("add-tickets")).toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(within(screen.getByRole("navigation", { name: "Seller" })).getByRole("link", { name: "Home" }));
+    // The ledger has its own tools, and nothing there adds tickets.
+    const tools = within(screen.getByRole("navigation", { name: "Ledger tools" }));
+    expect(tools.getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Overview", "Analysis", "Export", "Edits"]);
+    await userEvent.click(tools.getByRole("link", { name: "Home" }));
     expect(await screen.findByTestId("top-menu")).toBeInTheDocument();
   });
 });

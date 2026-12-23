@@ -136,7 +136,7 @@ describe("the ledger follows the desk", () => {
   it("does not call a returned ticket unsold at draw time, and never undoes a correction", () => {
     give(batch({ buy, returned: [54654], sold: [54650] }));
     syncDesk(now);
-    editPurchase(ledger().bundles[0] as Bundle, { supplier: "Agency Two", buyPrice: 6, sellPrice: 7, paid: "now", paidSoFar: 0, refundReceived: false });
+    editPurchase(ledger().bundles[0] as Bundle, { supplier: "Agency Two", buyPrice: 6, sellPrice: 7, paid: "now", paidSoFar: 0, refundReceived: false }).apply();
     const later = drawInstant(tomorrow, "1pm") + 60_000;
     settleDraws(later);
     syncDesk(later);

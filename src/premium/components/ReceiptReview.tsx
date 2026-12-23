@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { IconCheck } from "../../components/icons";
+import { IconAlert, IconCheck } from "../../components/icons";
 import { batchCount, SERIES_COUNTS, SLOT_LABEL, SLOT_LETTER, type DrawSlot, type ParsedRow, type StockBatch } from "../receipt";
 import { SLOTS } from "../draws";
 import { readPurchase, type PurchaseText } from "../purchase";
+import { formatRupees, round2 } from "../../ledger/domain";
 import { PurchaseBox } from "./PurchaseBox";
+
+/** The totals printed at the foot of the receipt, if they could be read. */
+export interface PaperTotal { tickets: number | null; amount: number | null }
 
 interface EditRow {
   include: boolean;
   batch: StockBatch;
   issues: string[];
 }
-
-
 
 const pad = (n: number) => String(n).padStart(5, "0");
 const TONE: Record<DrawSlot, string> = { "1pm": "sun", "6pm": "dusk", "8pm": "night" };
@@ -27,11 +29,13 @@ function NumberBox({ label, value, onChange }: { label: string; value: number; o
 }
 
 /** The seller checks every row read from the receipt before it is saved. */
-export function ReceiptReview({ rows, unreadable, bought, onSave, onCancel }: { rows: ParsedRow[]; unreadable: string[]; /** Agency and price as read from the receipt. */ bought: PurchaseText; onSave: (b: StockBatch[]) => void; onCancel: () => void }) {
+export function ReceiptReview({ rows, unreadable, bought, paper, onSave, onCancel }: { rows: ParsedRow[]; unreadable: string[]; /** Agency and price as read from the receipt. */ bought: PurchaseText; paper: PaperTotal; onSave: (b: StockBatch[]) => void; onCancel: () => void }) {
   const [edit, setEdit] = useState<EditRow[]>(() => rows.filter((r) => r.batch).map((r) => ({ include: true, batch: r.batch as StockBatch, issues: r.issues })));
   const [open, setOpen] = useState<string | null>(null);
   const [buy, setBuy] = useState(bought);
   const purchase = readPurchase(buy);
+  const [printed, setPrinted] = useState({ tickets: paper.tickets?.toString() ?? "", amount: paper.amount?.toString() ?? "" });
+  const [accepted, setAccepted] = useState<string | null>(null);
   const set = (i: number, patch: Partial<StockBatch>) =>
     setEdit((e) => e.map((r, k) => (k === i ? { ...r, issues: [], batch: { ...r.batch, ...patch } } : r)));
 
@@ -50,6 +54,19 @@ export function ReceiptReview({ rows, unreadable, bought, onSave, onCancel }: { 
   }
 
   const total = chosen.reduce((n, r) => n + (valid(r.batch) ? batchCount(r.batch) : 0), 0);
+
+  // The rows are added up and held against the totals printed on the paper.
+  const count = chosen.reduce((n, r) => n + (valid(r.batch) ? batchCount(r.batch) * r.batch.perNumber : 0), 0);
+  const price = purchase && typeof purchase !== "string" ? purchase.price : 0;
+  const worth = round2(count * price);
+  const read = (t: string) => (t.trim() ? Number(t.replace(/[,₹\s]/g, "")) : null);
+  const [onPaper, paidOnPaper] = [read(printed.tickets), read(printed.amount)];
+  const ticketsOk = onPaper === null ? null : onPaper === count;
+  // Agencies round the total to the rupee.
+  const amountOk = paidOnPaper === null || !price ? null : Math.abs(paidOnPaper - worth) < 1;
+  const differs = ticketsOk === false || amountOk === false;
+  const state = `${count}|${worth}|${printed.tickets}|${printed.amount}`;
+  const stop = differs && accepted !== state;
 
   return (
     <div className="rcheck" data-testid="receipt-review">
@@ -103,10 +120,22 @@ export function ReceiptReview({ rows, unreadable, bought, onSave, onCancel }: { 
           </section>
         ) : null;
       })}
-      <PurchaseBox value={buy} onChange={setBuy} tickets={chosen.reduce((n, r) => n + (valid(r.batch) ? batchCount(r.batch) * r.batch.perNumber : 0), 0)} />
+      <PurchaseBox value={buy} onChange={setBuy} tickets={count} />
+      <section className="tally" data-state={differs ? "off" : ticketsOk || amountOk ? "ok" : undefined} aria-labelledby="tally-title" data-testid="receipt-total">
+        <h4 id="tally-title">Total check</h4>
+        <table>
+          <thead><tr><td /><th scope="col">Rows above</th><th scope="col">On the paper</th><td /></tr></thead>
+          <tbody>
+            <tr><th scope="row">Tickets</th><td>{count.toLocaleString("en-IN")}</td><td><input className="input" inputMode="numeric" aria-label="Tickets on the paper" placeholder="–" value={printed.tickets} onChange={(e) => setPrinted({ ...printed, tickets: e.target.value.replace(/\D/g, "") })} data-testid="paper-tickets" /></td><td>{ticketsOk === null ? null : ticketsOk ? <IconCheck aria-label="Matches" aria-hidden={false} role="img" /> : <IconAlert aria-label="Does not match" aria-hidden={false} role="img" />}</td></tr>
+            <tr><th scope="row">Amount</th><td>{price ? formatRupees(worth) : "–"}</td><td><input className="input" inputMode="decimal" aria-label="Amount on the paper" placeholder="–" value={printed.amount} onChange={(e) => setPrinted({ ...printed, amount: e.target.value.replace(/[^\d.]/g, "") })} data-testid="paper-amount" /></td><td>{amountOk === null ? null : amountOk ? <IconCheck aria-label="Matches" aria-hidden={false} role="img" /> : <IconAlert aria-label="Does not match" aria-hidden={false} role="img" />}</td></tr>
+          </tbody>
+        </table>
+        <p role="status">{ticketsOk === false ? `${Math.abs((onPaper ?? 0) - count).toLocaleString("en-IN")} tickets ${count < (onPaper ?? 0) ? "missing from the rows. Look for a row that was not read." : "more than the paper says. Look for a wrong number."}` : amountOk === false ? `${formatRupees(round2(Math.abs((paidOnPaper ?? 0) - worth)))} apart. Check the price of one ticket.` : ticketsOk || amountOk ? "The rows add up to the paper." : "Type the totals from the foot of the paper to check that no row was missed."}</p>
+        {differs ? <label className="tally__ok"><input type="checkbox" checked={accepted === state} onChange={(e) => setAccepted(e.target.checked ? state : null)} data-testid="tally-accept" />I counted the paper. Save it like this</label> : null}
+      </section>
       <div className="rcheck__save">
-        <button type="button" className="btn btn--primary" disabled={!chosen.length || bad > 0 || typeof purchase === "string"} onClick={() => onSave(chosen.map((r) => ({ ...r.batch, qty: batchCount(r.batch) * r.batch.perNumber, ...(purchase && typeof purchase !== "string" ? { buy: purchase } : {}) })))} data-testid="review-save">
-          {bad ? `Fix ${bad} ${bad === 1 ? "row" : "rows"} first` : `Save ${total.toLocaleString("en-IN")} ${total === 1 ? "number" : "numbers"}`}
+        <button type="button" className="btn btn--primary" disabled={!chosen.length || bad > 0 || stop || typeof purchase === "string"} onClick={() => onSave(chosen.map((r) => ({ ...r.batch, qty: batchCount(r.batch) * r.batch.perNumber, ...(purchase && typeof purchase !== "string" ? { buy: purchase } : {}) })))} data-testid="review-save">
+          {bad ? `Fix ${bad} ${bad === 1 ? "row" : "rows"} first` : stop ? "Totals don't match" : `Save ${total.toLocaleString("en-IN")} ${total === 1 ? "number" : "numbers"}`}
         </button>
         <button type="button" className="btn" onClick={onCancel}>Try another photo</button>
       </div>

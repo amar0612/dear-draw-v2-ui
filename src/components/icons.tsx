@@ -30,6 +30,10 @@ export const IconChevronUp = (p: P) => (<svg {...base} {...p}><path d="m6 15 6-6
 export const IconChevronDown = (p: P) => (<svg {...base} {...p}><path d="m6 9 6 6 6-6" /></svg>);
 export const IconStore = (p: P) => (<svg {...base} {...p}><path d="M4 9 5.5 4h13L20 9M4 9h16M4 9v11h16V9M9 20v-6h6v6" /></svg>);
 export const IconLayers = (p: P) => (<svg {...base} {...p}><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 13 9 5 9-5" /></svg>);
+export const IconTrophy = (p: P) => (<svg {...base} {...p}><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8M10 18h4" /></svg>);
+export const IconGauge = (p: P) => (<svg {...base} {...p}><path d="M4 13h6V4H4zM14 20h6V4h-6zM4 20h6v-3H4z" /></svg>);
+export const IconChart = (p: P) => (<svg {...base} {...p}><path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6" /></svg>);
+export const IconExport = (p: P) => (<svg {...base} {...p}><path d="M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3" /></svg>);
 
 /** The Dear Draw mark: two half-rounded bars offset into a "D". Uses currentColor. */
 export function BrandMark(p: P) {

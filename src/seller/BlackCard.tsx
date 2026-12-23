@@ -49,8 +49,8 @@ export function BlackCard({ name, profit, when, sold }: { name: string; profit: 
         {Array.from({ length: 24 }, (_, i) => <ellipse key={i} cx="100" cy="100" rx="98" ry="34" transform={`rotate(${i * 7.5} 100 100)`} />)}
       </svg>
       <header>
-        <h1 id="sl-title">Shop ledger</h1>
-        <p className="blackcard__name">{name}</p>
+        <p>Shop ledger</p>
+        <h2 id="sl-title">{name}</h2>
       </header>
       <div className="blackcard__sum">
         <p>{profit < 0 ? "Loss" : "Profit"}</p>

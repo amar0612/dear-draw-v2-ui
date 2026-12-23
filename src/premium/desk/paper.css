@@ -170,6 +170,23 @@
 .rcheck__save { position: sticky; bottom: calc(var(--s-4) * -1); z-index: 1; display: grid; grid-template-columns: 3fr 2fr; gap: var(--s-2); margin: 0 calc(var(--s-4) * -1) calc(var(--s-4) * -1); padding: var(--s-3) var(--s-4) var(--s-4); border-top: 1.5px solid #d3b474; border-radius: 0 0 20px 20px; background: #f3dfb4; }
 
 /* What the tickets cost, and how they were paid for */
+.tally { padding: var(--s-3); border: 1.5px solid #c9a35c; border-radius: 16px; background: #fffdf6; }
+.tally[data-state="ok"] { border-color: #17663f; }
+.tally[data-state="off"] { border-color: #a3141c; }
+.tally h4 { text-align: left; }
+.tally table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.tally :is(th, td) { padding: 4px 8px 4px 0; font-weight: 600; text-align: left; }
+.tally thead th { font-size: 0.8125rem; font-weight: 500; color: #55401c; }
+.tally tbody th { font-size: var(--fs-sm); font-weight: 500; }
+.tally :is(th, td):first-child { width: 22%; }
+.tally :is(th, td):last-child { width: 30px; padding-right: 0; }
+.tally .input { width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; font-weight: 600; }
+.tally svg { display: block; width: 24px; height: 24px; color: #a3141c; }
+.tally svg[aria-label="Matches"] { color: #17663f; }
+.tally > p { margin-top: var(--s-2); font-size: var(--fs-sm); color: #55401c; }
+.tally[data-state="off"] > p { font-weight: 600; color: #a3141c; }
+.tally__ok { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.tally__ok input { flex: none; width: 22px; height: 22px; accent-color: #6d1826; color-scheme: light; }
 .buybox { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: end; gap: var(--s-2) var(--s-3); margin: var(--s-4) 0 0; padding: var(--s-3) 0 0; border: 0; border-top: 1.5px dashed #bb9756; }
 .buybox legend { float: left; grid-column: 1 / -1; padding: 0; font-weight: 700; }
 .buybox label { display: grid; gap: 2px; min-width: 0; font-size: var(--fs-sm); font-weight: 600; }

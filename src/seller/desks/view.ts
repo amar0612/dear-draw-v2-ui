@@ -1,8 +1,14 @@
+import { createContext, useContext } from "react";
 import { useSearchParams } from "react-router";
 import { formatDrawDate } from "../../domain/time";
 import { periodRange, type Period } from "../../ledger/domain";
 import { addDays } from "../../premium/draws";
 import { SELLER_KEEP_DAYS } from "../domain";
+import type { Draft } from "../edits";
+
+/** Shows a correction and asks twice before it changes the record. */
+export const GuardContext = createContext<(d: Draft, done?: () => void) => void>((d, done) => { d.apply(); done?.(); });
+export const useGuard = () => useContext(GuardContext);
 
 export type Span = Period | "all";
 export const SPANS: [Span, string][] = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["all", "90 days"]];

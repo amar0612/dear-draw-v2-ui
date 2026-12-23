@@ -29,6 +29,7 @@ export const routes: RouteObject[] = [
       { path: "premium/ledger", lazy: async () => ({ Component: (await import("../pages/LedgerPage")).LedgerPage }) },
       { path: "premium/shop-ledger/:desk?", lazy: async () => ({ Component: (await import("../premium/pages/ShopLedgerPage")).ShopLedgerPage }) },
       { path: "premium/tickets", lazy: async () => ({ Component: (await import("../premium/pages/TicketsPage")).TicketsPage }) },
+      { path: "premium/prizes", lazy: async () => ({ Component: (await import("../premium/pages/PrizesPage")).PrizesPage }) },
       { path: "premium/on-hold", lazy: async () => ({ Component: (await import("../premium/pages/OnHoldPage")).OnHoldPage }) },
       { path: "premium/admin", lazy: async () => ({ Component: (await import("../premium/pages/AdminPage")).AdminPage }) },
       { path: "premium/seller", lazy: async () => ({ Component: (await import("../premium/pages/SellerPage")).SellerPage }) },

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { IconCamera, IconCheck, IconPencil } from "../../components/icons";
 import { ManualStock } from "../components/ManualStock";
-import { ReceiptReview } from "../components/ReceiptReview";
+import { ReceiptReview, type PaperTotal } from "../components/ReceiptReview";
 import { Sheet } from "../components/Sheet";
 import { nextDrawDate } from "../draws";
 import { readReceiptImage, type OcrProgress } from "../ocr";
@@ -47,7 +48,7 @@ export function TicketArt() {
 /** Adding tickets, from a photo of the agency receipt or by typing them. */
 export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void }) {
   const [tab, setTab] = useState<AddWay>(way);
-  const [parsed, setParsed] = useState<(ParsedReceipt & { bought: PurchaseText }) | null>(null);
+  const [parsed, setParsed] = useState<(ParsedReceipt & { bought: PurchaseText; paper: PaperTotal }) | null>(null);
   const [progress, setProgress] = useState<OcrProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -61,9 +62,9 @@ export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void 
     setError(null);
     setSaved(null);
     // What the receipt does not say is taken from the last purchase.
-    const { agency, rate } = readReceiptMeta(text);
+    const { agency, rate, totalQty, totalAmount } = readReceiptMeta(text);
     const last = lastPurchase(premiumStore().get().seller.batches);
-    setParsed({ ...parseReceipt(text), bought: { supplier: agency ?? last.supplier, price: rate ? String(rate) : last.price, paid: last.paid } });
+    setParsed({ ...parseReceipt(text), paper: { tickets: totalQty, amount: totalAmount }, bought: { supplier: agency ?? last.supplier, price: rate ? String(rate) : last.price, paid: last.paid } });
   };
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -91,7 +92,7 @@ export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void 
     ) : null}>
       <div className="intake paper">
         {parsed ? (
-          <ReceiptReview rows={parsed.rows} unreadable={parsed.unreadable} bought={parsed.bought} onCancel={() => { setParsed(null); setLeaving(false); }} onSave={(b) => {
+          <ReceiptReview rows={parsed.rows} unreadable={parsed.unreadable} bought={parsed.bought} paper={parsed.paper} onCancel={() => { setParsed(null); setLeaving(false); }} onSave={(b) => {
             change((x) => [...x, ...b]);
             setSaved(b.reduce((n, x) => n + batchCount(x), 0));
             setParsed(null);
@@ -101,7 +102,9 @@ export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void 
           <div className="intake__done" role="status">
             <span aria-hidden="true"><IconCheck /></span>
             <h3>{saved.toLocaleString("en-IN")} {saved === 1 ? "number" : "numbers"} added</h3>
+            <p>They are on your Tickets page now, and written in your ledger.</p>
             <button type="button" className="btn btn--primary" onClick={onClose}>Done</button>
+            <Link className="btn" to="/premium/tickets">See my tickets</Link>
             <button type="button" className="btn" onClick={() => { setSaved(null); setPhoto(null); }}>Add more</button>
           </div>
         ) : (
