@@ -1,9 +1,12 @@
 import { lazy, Suspense } from "react";
-import { NavLink } from "react-router";
-import { IconCredit, IconLayers, IconLedger, IconMap, IconSheet, IconStore, IconTrophy } from "../../components/icons";
+import { Link, NavLink, useLocation } from "react-router";
+import { IconCredit, IconLayers, IconLedger, IconMap, IconMessage, IconSheet, IconStore, IconTrophy } from "../../components/icons";
+import { waitingForSeller } from "../asks";
+import { usePremium } from "../store";
 import { useNow } from "../../hooks/useNow";
 import { creditItems } from "../../seller/credits";
 import { useShopLedger } from "../../seller/store";
+import "./numbers.css";
 
 const DrawCall = lazy(async () => ({ default: (await import("../desk/DrawCall")).DrawCall }));
 
@@ -34,7 +37,9 @@ export function DashboardTabs({ side }: { side: keyof typeof TABS }) {
 function SellerTabs() {
   const now = useNow(60_000).getTime();
   const late = creditItems(useShopLedger(), now).filter((x) => x.late).length;
-  return <><Tabs side="seller" late={late} /><Suspense fallback={null}><DrawCall now={now} /></Suspense></>;
+  const asked = waitingForSeller(usePremium().asks, now).length;
+  const { pathname } = useLocation();
+  return <><Tabs side="seller" late={late} />{asked && pathname !== "/premium/calls" ? <Link to="/premium/calls" className="asked-band"><IconMessage aria-hidden="true" /> {asked === 1 ? "A customer is" : `${asked} customers are`} waiting for your answer</Link> : null}<Suspense fallback={null}><DrawCall now={now} /></Suspense></>;
 }
 
 function Tabs({ side, late }: { side: keyof typeof TABS; late: number }) {

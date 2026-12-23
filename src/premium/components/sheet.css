@@ -31,3 +31,5 @@
 @keyframes sheet-drop { from { transform: translateY(-100%); } }
 .leave { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
 .leave p { grid-column: 1 / -1; color: #ffe3a1; }
+.shop-way { display: grid; text-wrap: balance; gap: 8px; text-align: center; }
+.shop-way .btn { min-height: 52px; font-size: 1.0625rem; }

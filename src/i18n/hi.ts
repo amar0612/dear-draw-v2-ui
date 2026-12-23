@@ -24,6 +24,8 @@ export const hi: Record<Key, string> = {
   "out.buyer": "होम पर जाने से आप अपने टिकट पेज से बाहर हो जाएंगे। आपका सब कुछ सुरक्षित रहेगा।",
   "out.stay": "यहीं रहें",
   "out.yes": "हाँ, साइन आउट करें",
+  "top.map": "मैप",
+  "top.book": "खाता",
   "top.saved": "सहेजे",
   "top.alerts": "सूचना",
   "top.menu": "मेन्यू",
@@ -124,6 +126,7 @@ export const hi: Record<Key, string> = {
   "cx.switchRole": "भूमिका बदलें",
   "cx.demoTitle": "प्रीमियम डेमो।",
   "cx.demoBody": "दुकानें, फ़ोन नंबर, टिकट और कीमतें काल्पनिक हैं; कुछ भी इस फ़ोन से बाहर नहीं जाता।",
+  "cx.demoShort": "डेमो। यहाँ की दुकानें, टिकट और परिणाम काल्पनिक हैं।",
   "cx.close": "बंद करें",
 
   "lg.title": "मेरा खाता",

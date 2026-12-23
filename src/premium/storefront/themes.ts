@@ -34,3 +34,8 @@ export const ownTheme = (id: string | undefined): StoreTheme => {
   const t = themeOf(id);
   return canWear(t) ? t : BASIC;
 };
+
+/** Awning colours of each store front theme, so a stall on the map looks like the shop behind it. */
+export const AWNING: Record<string, [string, string]> = {
+  basic: ["#e8543f", "#fff4dc"], diwali: ["#ff9a24", "#d8327c"], christmas: ["#1f8a55", "#fff"], palace: ["#e6b84a", "#8d2357"], neon: ["#ff3fa4", "#35d6ef"]
+};

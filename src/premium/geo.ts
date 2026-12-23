@@ -52,6 +52,16 @@ export function fromLngLat(lng: number, lat: number): Pt {
   return { x: (lng - ORIGIN.lng) * KM_PER_LNG, y: (ORIGIN.lat - lat) * KM_PER_LAT };
 }
 
+/**
+ * Opens the way to a shop in Google Maps, the app or the website, without a
+ * key. The place is rounded to about 100 m, as every public shop position
+ * is, and the customer's own position is left out: Google asks for it itself.
+ */
+export function directionsUrl(p: Pt): string {
+  const [lng, lat] = toLngLat(p);
+  return `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: `${lat.toFixed(3)},${lng.toFixed(3)}` })}`;
+}
+
 /** A circle on the map, as a ring of [lng, lat] points. */
 export function circleRing(c: Pt, radiusKm: number, steps = 72): [number, number][] {
   const ring: [number, number][] = [];

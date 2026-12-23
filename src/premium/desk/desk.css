@@ -154,4 +154,3 @@
 .setup__foot .btn { flex: 1 1 130px; }
 .setup__foot p { order: 1; width: 100%; font-weight: 400; }
 /* What just happened, running at the top of the desk. */
-.calls-empty { padding: 18vh var(--s-4); text-align: center; }

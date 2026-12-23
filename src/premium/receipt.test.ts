@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchCount, expandTo, parseReceipt, sampleReceipt } from "./receipt";
+import { batchCount, expandTo, parseReceipt, sampleReceipt, mergeReads, missingRows } from "./receipt";
 
 // Synthetic text shaped like on-device OCR output of an agency receipt, with
 // the kinds of misreads seen in practice. No real receipt data.
@@ -58,6 +58,37 @@ describe("receipt parser", () => {
     const r = parseReceipt(`AGENCY NAME\nParty: SOMEONE  PAN: ABCDE1234F\nMOB: 9000000000\n1 M5 14/12 78G 54650-699 250 1655.00`);
     expect(r.rows).toHaveLength(1);
     expect(JSON.stringify(r)).not.toMatch(/SOMEONE|ABCDE|9000000000/);
+  });
+
+  const row = (t: string) => parseReceipt(t).rows[0]!;
+  it("settles a doubled digit when the set and the quantity agree, and looks past a pen mark", () => {
+    const r = row("7 M502 Ml 25/12 59K 91295-2295 100 662.00");
+    expect(r).toMatchObject({ sn: 7, issues: [], batch: { code: "M502", from: 91295, to: 91295 } });
+    expect(row("12 D10O | 25/12 67D 64800-8339 400 2648.00")).toMatchObject({ issues: [], batch: { code: "D10", to: 64839 } });
+    // Nothing to settle it with: still asked.
+    expect(row("7 M502 25/12 59K 91295-2295 160 662.00").issues).not.toEqual([]);
+  });
+
+  it("asks when two readings of one photo differ, and takes the sure one when only one is in doubt", () => {
+    const line = (sn: number, series: string, qty = 250) => `${sn} M5 25/12 ${series} ${10000 + sn * 100}-${sn}49 ${qty} 1655.00`;
+    const a = parseReceipt([line(1, "30H"), line(2, "41A", 256), line(4, "55C")].join("\n"));
+    const b = parseReceipt([line(1, "36H"), line(2, "41A"), line(3, "52B"), line(4, "55C")].join("\n"));
+    const r = mergeReads(a, b);
+    expect(r.rows.map((x) => x.sn)).toEqual([1, 2, 3, 4]);
+    expect(r.rows[0]?.issues.join()).toMatch(/Could also be 30H/);
+    expect(r.rows[1]).toMatchObject({ issues: [], batch: { qty: 250 } });
+    expect(r.rows[2]?.issues).toEqual(["Read clearly only once"]);
+    expect(r.rows[3]?.issues).toEqual([]);
+    expect(missingRows(a.rows)).toEqual([3]);
+    expect(missingRows(r.rows)).toEqual([]);
+  });
+
+  it("treats what is printed as plain text, and cuts text made to flood the phone", () => {
+    const r = parseReceipt(`1 M5 25/12 78G 54650-699 250 1655.00 <img src=x onerror=alert(1)>\n=HYPERLINK("http://x")\n'; drop table x; --`);
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0]?.batch).toMatchObject({ series: "78G", from: 54650, to: 54699 });
+    expect(JSON.stringify(r.rows[0]?.batch)).not.toMatch(/onerror|HYPERLINK|drop/i);
+    expect(parseReceipt("1 M5 25/12 78G 54650-699 250 1655.00\n".repeat(50_000)).rows.length).toBeLessThanOrEqual(400);
   });
 
   it("counts numbers in a batch", () => {

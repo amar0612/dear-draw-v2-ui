@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
+import type { Ask } from "./asks";
 import type { Pt } from "./geo";
+import type { Visit } from "./myPlace";
 import type { StockBatch } from "./receipt";
 
 /**
@@ -34,14 +36,6 @@ export interface SellerProfile {
   updatedAt?: number;
 }
 
-/** A customer asked a shop to call them back through the app. No phone number is shared either way. */
-export interface CallRequest {
-  id: string;
-  shopId: string;
-  shopName: string;
-  at: number;
-}
-
 export interface PremiumState {
   version: 1;
   /** Which demo map the saved positions belong to; positions from another map are dropped. */
@@ -49,12 +43,18 @@ export interface PremiumState {
   role: Role | null;
   seller: SellerProfile;
   customer: {
+    /** Where the customer is: from GPS while the map is open, or the demo's fixed place. */
     home: Pt | null;
+    /** What `home` follows. Nothing when location is off. */
+    place?: "gps" | "demo" | null;
+    /** The areas the customer was in during the last day, to about 1 km (myPlace.ts). */
+    visits?: Visit[];
     /** zone id -> unlocked until (ms) */
     unlocked: Record<string, number>;
     passUntil: number | null;
   };
-  calls?: CallRequest[];
+  /** Customers' questions about a number (asks.ts). */
+  asks?: Ask[];
 }
 
 /** Sellers' stock records are kept for three months, then deleted. */
@@ -76,13 +76,13 @@ const EMPTY: PremiumState = {
   area: DEMO_AREA,
   seller: { name: "", phone: "", loc: null, sharing: false, outOfStock: false, batches: [] },
   customer: { home: null, unlocked: {}, passUntil: null },
-  calls: []
+  asks: []
 };
 
 /** Saved positions from an earlier demo map would land in the wrong place: clear them. */
 function migrate(s: PremiumState): PremiumState {
   if (s.area === DEMO_AREA) return s;
-  return { ...s, area: DEMO_AREA, seller: { ...s.seller, loc: null }, customer: { ...s.customer, home: null } };
+  return { ...s, area: DEMO_AREA, seller: { ...s.seller, loc: null }, customer: { ...s.customer, home: null, visits: [] } };
 }
 
 function prune(s: PremiumState, now: number): PremiumState {
@@ -90,9 +90,9 @@ function prune(s: PremiumState, now: number): PremiumState {
   const unlocked = Object.fromEntries(Object.entries(s.customer.unlocked).filter(([, until]) => until > now));
   return {
     ...s,
-    calls: (s.calls ?? []).filter((c) => c.at > now - 2 * 86400_000),
+    asks: (s.asks ?? []).filter((a) => a.at > now - 2 * 86400_000),
     seller: { ...s.seller, batches: s.seller.batches.filter((b) => b.drawDate >= cutoff) },
-    customer: { ...s.customer, unlocked, passUntil: s.customer.passUntil && s.customer.passUntil > now ? s.customer.passUntil : null }
+    customer: { ...s.customer, visits: (s.customer.visits ?? []).filter((v) => v.at > now - 86400_000), unlocked, passUntil: s.customer.passUntil && s.customer.passUntil > now ? s.customer.passUntil : null }
   };
 }
 
@@ -131,8 +131,9 @@ class PremiumStore {
     } catch {
       loaded = EMPTY;
     }
-    // The app was closed or reloaded, so the shop starts closed until the seller taps Go live.
-    this.state = prune({ ...loaded, role: stillIn(), seller: { ...loaded.seller, sharing: false } }, Date.now());
+    // The app was closed or reloaded, so the shop starts closed until the seller taps Go live,
+    // and the customer's place is asked of the phone again.
+    this.state = prune({ ...loaded, role: stillIn(), seller: { ...loaded.seller, sharing: false }, customer: { ...loaded.customer, home: loaded.customer.place === "demo" ? loaded.customer.home : null } }, Date.now());
   }
 
   get = () => this.state;
@@ -197,14 +198,4 @@ export function resetPremiumStore(storage?: Storage) {
 export function usePremium(): PremiumState {
   const s = premiumStore();
   return useSyncExternalStore(s.subscribe, s.get, s.get);
-}
-
-/** Calls between customers and shops are off until it is decided how they work. */
-export const CALLS_ON: boolean = false;
-
-export function requestCallBack(shopId: string, shopName: string) {
-  premiumStore().update((s) => ({
-    ...s,
-    calls: [...(s.calls ?? []).filter((c) => c.shopId !== shopId), { id: `c${Date.now().toString(36)}`, shopId, shopName, at: Date.now() }]
-  }));
 }

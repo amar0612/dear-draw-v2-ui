@@ -24,6 +24,8 @@ export const en = {
   "out.buyer": "Going Home takes you out of your ticket page. Everything you saved stays.",
   "out.stay": "Stay here",
   "out.yes": "Yes, sign out",
+  "top.map": "Map",
+  "top.book": "Ledger",
   "top.saved": "Saved",
   "top.alerts": "Alerts",
   "top.menu": "Menu",
@@ -127,6 +129,7 @@ export const en = {
   "cx.switchRole": "Switch role",
   "cx.demoTitle": "Premium demo.",
   "cx.demoBody": "Shops, phone numbers, tickets and prices are made up; nothing leaves this phone.",
+  "cx.demoShort": "Demo. Shops, stock and results here are made up.",
   "cx.close": "Close",
 
   // Ledger

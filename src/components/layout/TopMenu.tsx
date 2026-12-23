@@ -7,7 +7,7 @@ import { Sheet } from "../../premium/components/Sheet";
 import { usePremium } from "../../premium/store";
 import { useSavedNumbers } from "../../saved/store";
 import { AlertsControl } from "../AlertsControl";
-import { BellArt, GearArt, LanguageArt, SavedArt, ShopArt, StatusArt } from "./topArt";
+import { BellArt, GearArt, HomeArt, LanguageArt, MapArt, SavedArt, WalletArt, ShopArt, StatusArt } from "./topArt";
 import "./top-menu.css";
 
 function Row({ art, title, text, children }: { art: ReactNode; title: string; text: string; children?: ReactNode }) {
@@ -19,8 +19,11 @@ function Row({ art, title, text, children }: { art: ReactNode; title: string; te
   );
 }
 
-/** Phone header: three places and a menu that says in words what each one is for. */
-export function TopMenu() {
+/**
+ * Phone header: a few places, and a menu that says in words what each one is
+ * for. The customer's own pages have their own places: the map and the ledger.
+ */
+export function TopMenu({ customer = false }: { customer?: boolean }) {
   const t = useT();
   const lang = useLang();
   const { mode } = useApiRuntime();
@@ -36,8 +39,16 @@ export function TopMenu() {
   const status = down ? "down" : mode === "mock" ? "demo" : "ok";
 
   return (
-    <div className="topbar__end">
+    <div className={`topbar__end${customer ? " topbar__end--buyer" : ""}`} data-full={customer || undefined}>
+      {customer ? (
+        <>
+          {role === "seller" ? <NavLink to={mine} className="top-link" aria-label={t("nav.sellerDesk")}><ShopArt /><span>{t("top.desk")}</span></NavLink> : <Link to="/" className="top-link"><HomeArt /><span>{t("nav.home")}</span></Link>}
+          <NavLink to="/premium/explore" className="top-link" aria-label={t("nav.findTickets")}><MapArt /><span>{t("top.map")}</span></NavLink>
+          <NavLink to="/premium/ledger" className="top-link" aria-label={t("nav.ledger")}><WalletArt /><span>{t("top.book")}</span></NavLink>
+        </>
+      ) : (
       <NavLink to={mine} className="top-link" aria-label={t(role === "seller" ? "nav.sellerDesk" : "shell.premiumLink")}><ShopArt /><span>{t(role === "seller" ? "top.desk" : "top.shops")}</span></NavLink>
+      )}
       <NavLink to="/saved" className="top-link" aria-label={saved ? t("nav.savedCount", { n: saved }) : t("nav.saved")}>
         <SavedArt /><span>{t("top.saved")}</span>{saved ? <i>{saved}</i> : null}
       </NavLink>

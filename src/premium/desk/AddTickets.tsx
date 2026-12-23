@@ -6,9 +6,10 @@ import { ReceiptReview, type PaperTotal } from "../components/ReceiptReview";
 import { Sheet } from "../components/Sheet";
 import { nextDrawDate } from "../draws";
 import { readReceiptImage, type OcrProgress } from "../ocr";
-import { batchCount, parseReceipt, sampleReceipt, type ParsedReceipt, type StockBatch } from "../receipt";
+import { batchCount, mergeReads, parseReceipt, sampleReceipt, type ParsedReceipt, type StockBatch } from "../receipt";
 import { premiumStore } from "../store";
 import { readReceiptMeta } from "../../seller/receiptImport";
+import { checkPhoto } from "../photoGuard";
 import { lastPurchase, type PurchaseText } from "../purchase";
 
 export type AddWay = "scan" | "manual";
@@ -58,21 +59,27 @@ export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void 
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
 
-  const show = (text: string) => {
+  const [sample, setSample] = useState(false);
+  const show = (text: string, again?: string, made = false) => {
+    setSample(made);
     setError(null);
     setSaved(null);
     // What the receipt does not say is taken from the last purchase.
     const { agency, rate, totalQty, totalAmount } = readReceiptMeta(text);
     const last = lastPurchase(premiumStore().get().seller.batches);
-    setParsed({ ...parseReceipt(text), paper: { tickets: totalQty, amount: totalAmount }, bought: { supplier: agency ?? last.supplier, price: rate ? String(rate) : last.price, paid: last.paid } });
+    setParsed({ ...(again ? mergeReads(parseReceipt(text), parseReceipt(again)) : parseReceipt(text)), paper: { tickets: totalQty, amount: totalAmount }, bought: { supplier: agency ?? last.supplier, price: rate ? String(rate) : last.price, paid: last.paid } });
   };
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
     setSaved(null);
-    setPhoto(URL.createObjectURL(file));
+    setPhoto(null);
     try {
-      show(await readReceiptImage(file, setProgress));
+      // Checked before the phone opens it, even to show it.
+      const safe = await checkPhoto(file);
+      setPhoto(URL.createObjectURL(safe));
+      const [text = "", again] = await readReceiptImage(safe, setProgress);
+      show(text, again);
     } catch (e) {
       setError(e instanceof Error ? e.message : "The receipt could not be read.");
     } finally {
@@ -92,7 +99,7 @@ export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void 
     ) : null}>
       <div className="intake paper">
         {parsed ? (
-          <ReceiptReview rows={parsed.rows} unreadable={parsed.unreadable} bought={parsed.bought} paper={parsed.paper} onCancel={() => { setParsed(null); setLeaving(false); }} onSave={(b) => {
+          <ReceiptReview photo={photo} sample={sample} rows={parsed.rows} unreadable={parsed.unreadable} bought={parsed.bought} paper={parsed.paper} onCancel={() => { setParsed(null); setLeaving(false); }} onSave={(b) => {
             change((x) => [...x, ...b]);
             setSaved(b.reduce((n, x) => n + batchCount(x), 0));
             setParsed(null);
@@ -130,13 +137,13 @@ export function AddTickets({ way, onClose }: { way: AddWay; onClose: () => void 
                 </button>
                 {error ? <p className="field__error" role="alert">{error}</p> : null}
                 <div className="scan__alt">
-                  <button type="button" className="btn" onClick={() => show(sampleReceipt((sl) => nextDrawDate(sl, Date.now())))} data-testid="sample-receipt">
-                    Try a sample
+                  <button type="button" className="btn" onClick={() => show(sampleReceipt((sl) => nextDrawDate(sl, Date.now())), undefined, true)} data-testid="sample-receipt">
+                    See a sample
                   </button>
                   <details className="scan__paste">
                     <summary>Paste text</summary>
-                    <textarea className="input" rows={5} aria-label="Receipt text" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="1  M5  14/12  78G  54650-699  250  1655.00" />
-                    <button type="button" className="btn" disabled={!paste.trim()} onClick={() => show(paste)}>Read text</button>
+                    <textarea className="input" rows={5} maxLength={40000} aria-label="Receipt text" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="1  M5  14/12  78G  54650-699  250  1655.00" />
+                    <button type="button" className="btn" disabled={!paste.trim()} onClick={() => { setPhoto(null); show(paste); }}>Read text</button>
                   </details>
                 </div>
                 <ul className="codes" aria-label="Letters on the receipt">

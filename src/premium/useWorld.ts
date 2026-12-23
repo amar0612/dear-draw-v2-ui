@@ -41,18 +41,3 @@ export function useDemoWorld(now: number): DemoWorld {
   }, [live, seller, tick]);
   return { shops, zones };
 }
-
-/** Compress a sorted list of numbers into readable ranges: 54650–54655, 54657. */
-export function ranges(nums: number[]): string[] {
-  const out: string[] = [];
-  let i = 0;
-  while (i < nums.length) {
-    let j = i;
-    while (j + 1 < nums.length && (nums[j + 1] ?? 0) === (nums[j] ?? 0) + 1) j++;
-    const a = String(nums[i]).padStart(5, "0");
-    const b = String(nums[j]).padStart(5, "0");
-    out.push(i === j ? a : `${a}–${b}`);
-    i = j + 1;
-  }
-  return out;
-}

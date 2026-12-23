@@ -7,9 +7,21 @@ import { IconCrosshair, IconMinus, IconPlus } from "../../components/icons";
 import { areaBounds, circleRing, fromLngLat, FREE_RADIUS_KM, toLngLat, WORLD_KM, type Pt } from "../geo";
 import type { Zone } from "../zones";
 import type { MapShop } from "./DemoMap";
+import { AWNING } from "../storefront/themes";
 
 /** Free vector map tiles from OpenFreeMap (OpenStreetMap data): no key, no account. */
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+
+/** The same little stalls as on the drawn map, one picture per store front theme. */
+async function addStalls(m: MlMap) {
+  await Promise.all(Object.entries(AWNING).map(async ([theme, [a, b]]) => {
+    const stripes = [0, 1, 2, 3, 4].map((i) => `<path d="M${6 + i * 10.4} 8h10.4l0 14a5.200 5.200 0 0 1-10.400 0z" fill="${i % 2 ? b : a}"/>`).join("");
+    const img = new Image(64, 60);
+    img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="60"><path d="M11 20h42v34H11z" fill="#fff8e8" stroke="#fff" stroke-width="3"/><path d="M11 20h42v12H11z" fill="#3c2a1e" opacity=".25"/><path d="M11 44h42v10H11z" fill="${a}"/><path d="M6 8h52v20H6z" fill="none" stroke="#fff" stroke-width="4"/>${stripes}</svg>`)}`;
+    await img.decode();
+    if (!m.hasImage(`stall-${theme}`)) m.addImage(`stall-${theme}`, img, { pixelRatio: 2 });
+  }));
+}
 
 function blurOffset(id: string): Pt {
   let h = 0;
@@ -26,7 +38,7 @@ function shopsData(shops: MapShop[], selected: string | null | undefined): FC {
       const o = visible ? { x: 0, y: 0 } : blurOffset(shop.id);
       return {
         type: "Feature",
-        properties: { id: shop.id, visible: visible ? 1 : 0, hit: hit ? 1 : 0, own: shop.own ? 1 : 0, selected: shop.id === selected ? 1 : 0, name: visible ? shop.name : "" },
+        properties: { id: shop.id, visible: visible ? 1 : 0, hit: hit ? 1 : 0, stall: `stall-${shop.theme && AWNING[shop.theme] ? shop.theme : "basic"}`, own: shop.own ? 1 : 0, selected: shop.id === selected ? 1 : 0, name: visible ? shop.name : "" },
         geometry: { type: "Point", coordinates: toLngLat({ x: shop.loc.x + o.x, y: shop.loc.y + o.y }) }
       };
     })
@@ -131,6 +143,9 @@ export interface RealMapProps {
   focus?: Pt | null;
   /** Moves the map here each time a new point is given. */
   jump?: Pt | null;
+  /** Brings this point to the middle without zooming out. */
+  look?: Pt | null;
+  sky?: "day" | "dusk" | "night";
   /** Called when the map cannot load (no WebGL, tiles blocked): show the drawn map instead. */
   onFail: () => void;
   label: string;
@@ -222,10 +237,15 @@ export function RealMap(props: RealMapProps) {
           m.addLayer({ id: "dd-shop", type: "circle", source: "dd-shops", filter: ["==", ["get", "visible"], 1], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.5, 14, 8], "circle-color": ["case", ["==", ["get", "hit"], 1], "#7cf0a8", ["==", ["get", "own"], 1], "#ffffff", "#e8bf6a"], "circle-stroke-color": ["case", ["==", ["get", "selected"], 1], "#ffffff", "#1a1206"], "circle-stroke-width": ["case", ["==", ["get", "selected"], 1], 3, 1.5], "circle-pitch-alignment": "map" } });
           m.addLayer({ id: "dd-shop-label", type: "symbol", source: "dd-shops", filter: ["==", ["get", "visible"], 1], minzoom: 13, layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top" }, paint: { "text-color": "#3b2a0a", "text-halo-color": "#ffffff", "text-halo-width": 1.5 } });
 
+          void addStalls(m).then(() => {
+            if (cancelled) return;
+            m.addLayer({ id: "dd-stall", type: "symbol", source: "dd-shops", filter: ["==", ["get", "visible"], 1], minzoom: 12.500, layout: { "icon-image": ["get", "stall"], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 12.500, 0.75, 16, 1.4] }, paint: { "icon-opacity": ["interpolate", ["linear"], ["zoom"], 12.500, 0, 12.800, 1] } }, m.getLayer("dd-shop-label") ? "dd-shop-label" : undefined);
+          }).catch(() => undefined); // the dots stay
+
           m.on("click", (e) => {
             const p = cb.current;
             if (p.picking) { p.onPick?.(fromLngLat(e.lngLat.lng, e.lngLat.lat)); return; }
-            const shop = m.queryRenderedFeatures(e.point, { layers: ["dd-shop", "dd-glow"] })[0];
+            const shop = m.queryRenderedFeatures(e.point, { layers: ["dd-stall", "dd-shop", "dd-glow"].filter((l) => m.getLayer(l)) })[0];
             if (shop) { p.onSelectShop?.(String(shop.properties.id)); return; }
             const zone = m.queryRenderedFeatures(e.point, { layers: ["dd-zone-fill"] })[0];
             if (zone && !zone.properties.open) p.onSelectZone?.(String(zone.properties.id));
@@ -290,6 +310,14 @@ export function RealMap(props: RealMapProps) {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     map.current?.flyTo({ center: toLngLat(jump), zoom: 14.5, pitch: 30, duration: still ? 0 : 1200 });
   }, [ready, jump]);
+
+  const look = props.look;
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !look || !m) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    m.easeTo({ center: toLngLat(look), zoom: Math.max(m.getZoom(), 14), duration: still ? 0 : 700 });
+  }, [ready, look]);
 
   // The customer's own position: a pulsing marker.
   useEffect(() => {
