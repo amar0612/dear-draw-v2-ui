@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Bundle } from "./domain";
 import { amountStatus, bundlesFromReceipt, readReceiptMeta, readReceiptText, receiptChecks, rowCode } from "./receiptImport";
+import { sampleReceipt } from "../premium/receipt";
+import { nextDrawDate } from "../premium/draws";
 
 // Synthetic receipt shaped like on-device OCR of an agency receipt. Every value is made up.
 const CLEAN = `DEMO LOTTERY AGENCY
@@ -97,5 +99,15 @@ describe("receipt import: look-alike letters", () => {
   it("asks to check a series ending in H, which photos confuse with A", () => {
     const { rows } = readReceiptText("Date:30/12/26\n1  E501  31/12  75H  66560-564  250  1655.00\nRate : 6.6200");
     expect(rows[0]?.notes.join(" ")).toContain("A and H look alike");
+  });
+});
+
+describe("receipt import: demo receipt at any time of day", () => {
+  // 09:00, 14:00, 19:00 and 21:00 IST: before and after each draw.
+  const times = ["2026-12-20T03:30:00Z", "2026-12-20T08:30:00Z", "2026-12-20T13:30:00Z", "2026-12-20T15:30:00Z"];
+  it.each(times)("has no date warning at %s", (iso) => {
+    const now = Date.parse(iso);
+    const { meta, rows } = readReceiptText(sampleReceipt((slot) => nextDrawDate(slot, now)));
+    expect(receiptChecks(meta, rows).find((c) => c.id === "date")?.level ?? "ok").toBe("ok");
   });
 });
