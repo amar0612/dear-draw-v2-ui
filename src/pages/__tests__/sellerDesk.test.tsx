@@ -96,7 +96,8 @@ describe("shop name", () => {
     act(() => void enter("a1"));
     open("/settings/administration");
     const mine = async () => within((await screen.findAllByTestId("name-request"))[0] as HTMLElement);
-    let card = await mine();
+    const file = async () => { await userEvent.click((await mine()).getByTestId("open-case")); return within(await screen.findByTestId("case-file")); };
+    let card = await file();
     expect(screen.getByTestId("ofc-wait")).toHaveTextContent("4");
     await userEvent.click(card.getByRole("button", { name: "Decline" }));
     await userEvent.click(card.getByRole("button", { name: "Please call us first" }));
@@ -109,7 +110,8 @@ describe("shop name", () => {
     await userEvent.type(await screen.findByTestId("shop-name"), "Lucky Centre{Enter}");
     cleanup();
     open("/settings/administration");
-    card = await mine();
+    card = await file();
+    for (const b of card.getAllByRole("button", { name: "Yes" })) await userEvent.click(b);
     await userEvent.click(card.getByRole("button", { name: "Approve" }));
     expect(seller()).toMatchObject({ name: "Lucky Centre", nameRequest: null });
   });

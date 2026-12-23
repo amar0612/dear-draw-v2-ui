@@ -100,7 +100,10 @@ describe("shop ledger", () => {
     renderApp("/premium/admin", createMockClient(), "mock");
     const card = await screen.findByTestId("ledger-request");
     expect(card).toHaveTextContent("Read the receipt wrong");
-    await userEvent.click(within(card).getByRole("button", { name: /Approve/ }));
+    await userEvent.click(within(card).getByTestId("open-case"));
+    const file = within(await screen.findByTestId("case-file"));
+    for (const b of file.getAllByRole("button", { name: "Yes" })) await userEvent.click(b);
+    await userEvent.click(file.getByRole("button", { name: /Approve/ }));
     expect(ledger().bundles[0]?.buyPrice).toBe(6.5);
     expect(ledger().history).toMatchObject([{ field: "Price per ticket", from: "₹6", to: "₹6.50", admin: true }]);
     expect(ledger().requests[0]?.status).toBe("approved");

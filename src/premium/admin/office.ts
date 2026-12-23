@@ -5,6 +5,7 @@ import { answerNameRequest, reopenName } from "../desk/shopName";
 import { WHY, type CheckAnswer } from "../../account/shopCheck";
 import { answerCheck, reopenCheck } from "../check/practice";
 import type { Pt } from "../geo";
+import { CHECKS, sampleReply } from "./proof";
 import type { SellerProfile } from "../store";
 import { TOWNS } from "../world";
 
@@ -37,12 +38,22 @@ export interface Case {
   /** An admin has said yes; the super admin has not yet answered. */
   checked?: { by: Desk; at: number };
 }
-export type Act = "approved" | "declined" | "checked" | "removed" | "undone" | "team" | "asked";
-export interface Entry { id: string; at: number; by: Desk; act: Act; title: string; shop: string; reason?: string; /** What was answered, so it can be undone. */ item?: Case; undone?: true }
-export interface Office { who: Desk | null; holds: Record<Dept, AdminId>; off: AdminId[]; samples: Case[] | null; log: Entry[] }
+export type Act = "approved" | "declined" | "checked" | "removed" | "undone" | "team" | "asked" | "more";
+export interface Entry { id: string; at: number; by: Desk; act: Act; title: string; shop: string; reason?: string; /** What was looked at first. */ proof?: string; /** What was answered, so it can be undone. */ item?: Case; undone?: true }
+/** What has been done on one request before it is answered. */
+export interface Work {
+  /** The request it belongs to: one sent again starts afresh. */
+  at: number;
+  marks: Record<number, { yes: boolean; by: Desk }>;
+  opened: string[];
+  tool?: true;
+  asked?: { what: string; by: Desk; at: number };
+  reply?: { what: string; src: string; at: number };
+}
+export interface Office { work: Record<string, Work>; who: Desk | null; holds: Record<Dept, AdminId>; off: AdminId[]; samples: Case[] | null; log: Entry[] }
 
 export const HOLDS: Record<Dept, AdminId> = { names: "a1", verify: "a1", ledger: "a2", money: "a2", results: "a3", help: "a3" };
-const START: Office = { who: null, holds: HOLDS, off: [], samples: null, log: [] };
+const START: Office = { who: null, holds: HOLDS, off: [], samples: null, log: [], work: {} };
 const STORE = "dd.office";
 const WHO = "dd.practice.office.who";
 const listeners = new Set<() => void>();
@@ -55,7 +66,7 @@ function read(): Office {
     const holds = Object.fromEntries(DEPT_IDS.map((d) => [d, ADMINS.find((a) => a === raw?.holds?.[d]) ?? HOLDS[d]])) as Record<Dept, AdminId>;
     return {
       who: who === "super" || ADMINS.some((a) => a === who) ? who : null, holds,
-      off: ADMINS.filter((a) => raw?.off?.includes(a)), samples: Array.isArray(raw?.samples) ? raw.samples : null, log: Array.isArray(raw?.log) ? raw.log : []
+      off: ADMINS.filter((a) => raw?.off?.includes(a)), samples: Array.isArray(raw?.samples) ? raw.samples : null, log: Array.isArray(raw?.log) ? raw.log : [], work: raw?.work && typeof raw.work === "object" ? raw.work : {}
     };
   } catch { return START; }
 }
@@ -123,17 +134,58 @@ function carry(c: Case, yes: boolean, reason?: string, how: CheckAnswer = yes ? 
 }
 const allowed = (c: Case) => { const o = office(); return o.who === "super" || (!!o.who && !o.off.includes(o.who) && o.holds[c.dept] === o.who); };
 
+/* ---------------- Checking a request ---------------- */
+
+export const workOf = (o: Office, c: Pick<Case, "id" | "at">): Work => { const w = o.work[c.id]; return w?.at === c.at ? w : { at: c.at, marks: {}, opened: [] }; };
+/** Only the newest are kept, because a photo sent as proof takes room. */
+const working = (c: Case, patch: Partial<Work>) => {
+  const rest = Object.entries(office().work).filter(([id]) => id !== c.id);
+  set({ work: Object.fromEntries([...rest, [c.id, { ...workOf(office(), c), ...patch }] as const].slice(-20)) });
+};
+export const allChecked = (o: Office, c: Case) => CHECKS[c.dept].every((_, i) => workOf(o, c).marks[i]?.yes);
+export function mark(c: Case, i: number, yes: boolean) {
+  const { who } = office();
+  if (who && allowed(c)) working(c, { marks: { ...workOf(office(), c).marks, [i]: { yes, by: who } } });
+}
+export function look(c: Case, paper: string) {
+  const { opened } = workOf(office(), c);
+  if (allowed(c) && !opened.includes(paper)) working(c, { opened: [...opened, paper] });
+}
+export const ranTool = (c: Case) => { if (allowed(c)) working(c, { tool: true }); };
+/** Asks the seller for a photo of something. The request waits until it comes. */
+export function askProof(c: Case, what: string) {
+  const { who } = office();
+  if (!who || !allowed(c)) return;
+  const w = { ...workOf(office(), c) };
+  delete w.reply;
+  set({ work: { ...office().work, [c.id]: { ...w, asked: { what, by: who, at: Date.now() } } }, log: logged(note({ act: "more", title: c.title, shop: c.shop, reason: what })) });
+}
+export const REPLY_MS = 4000;
+/** The seller's photo, or a made-up one from a sample shop. */
+export function sendProof(c: Case, src?: string) {
+  const { asked } = workOf(office(), c);
+  if (asked) working(c, { reply: { what: asked.what, src: src ?? sampleReply(asked.what), at: Date.now() } });
+}
+const proofText = (c: Case) => {
+  const w = workOf(office(), c);
+  const all = CHECKS[c.dept].length, yes = Object.values(w.marks).filter((m) => m.yes).length, papers = w.opened.length;
+  return `${yes} of ${all} checks passed, ${papers} ${papers === 1 ? "photo" : "photos"} opened`;
+};
+
 export function answer(c: Case, yes: boolean, reason?: string, fix = false) {
   const o = office();
   if (!allowed(c)) return;
+  // An admin's yes needs every check. The super admin has the last word, and the logbook says what was checked.
+  if (yes && o.who !== "super" && !allChecked(o, c)) return;
+  const proof = proofText(c);
   const why = reason ? { reason: WHY[reason]?.admin ?? reason } : {};
   if (yes && o.who && o.who !== "super" && TWO_PEOPLE.includes(c.dept)) {
     const checked = { by: o.who, at: Date.now() };
-    set({ samples: (o.samples ?? []).map((s) => (s.id === c.id ? { ...s, checked } : s)), log: logged(note({ act: "checked", title: c.title, shop: c.shop })) });
+    set({ samples: (o.samples ?? []).map((s) => (s.id === c.id ? { ...s, checked } : s)), log: logged(note({ act: "checked", title: c.title, shop: c.shop, proof })) });
     return;
   }
   carry(c, yes, reason, yes ? "approve" : fix ? "ask" : "decline");
-  set({ log: logged(note({ act: yes ? "approved" : fix ? "asked" : "declined", title: c.title, shop: c.shop, item: c, ...why })) });
+  set({ log: logged(note({ act: yes ? "approved" : fix ? "asked" : "declined", title: c.title, shop: c.shop, item: c, proof, ...why })) });
 }
 
 /** Super admin only: takes a request away for good reason. The seller is told, and it can be brought back. */

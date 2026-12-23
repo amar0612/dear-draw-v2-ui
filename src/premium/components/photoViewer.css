@@ -1,0 +1,5 @@
+.pview { display: grid; gap: var(--s-3); }
+.pview__box { overflow: auto; max-height: 62dvh; border-radius: 16px; background: #0d0a08; overscroll-behavior: contain; }
+.pview__box img { display: block; width: 100%; height: auto; }
+.pview__do { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: var(--s-2); }
+.pview__do .btn { min-height: 50px; }

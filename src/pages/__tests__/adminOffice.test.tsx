@@ -2,7 +2,8 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createMockClient } from "../../api/mock/mockClient";
-import { answer, casesOf, enter, giveDept, office, pause, remove, resetOffice, seenBy, undo, type Case } from "../../premium/admin/office";
+import { CHECKS } from "../../premium/admin/proof";
+import { answer, askProof, casesOf, enter, mark, sendProof, workOf, giveDept, office, pause, remove, resetOffice, seenBy, undo, type Case } from "../../premium/admin/office";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
 import type { Bundle } from "../../seller/domain";
 import { askAdmin, draftOf, type Draft } from "../../seller/edits";
@@ -14,6 +15,7 @@ const book = () => shopLedgerStore().get();
 const seller = () => premiumStore().get().seller;
 const seen = () => seenBy(office(), casesOf(office(), seller(), book().requests));
 const one = (dept: Case["dept"], sample = true) => seen().find((c) => c.dept === dept && !!c.sample === sample) as Case;
+const yes = (c: Case) => CHECKS[c.dept].forEach((_, i) => mark(c, i, true));
 const last = () => office().log[0]?.id ?? "";
 
 beforeEach(() => {
@@ -65,6 +67,9 @@ describe("departments", () => {
   it("sends results and payments on to the super admin", () => {
     enter("a3");
     answer(one("results"), true);
+    expect(one("results").checked).toBeUndefined();
+    yes(one("results"));
+    answer(one("results"), true);
     expect(seen().some((c) => c.dept === "results")).toBe(false);
     enter("super");
     expect(one("results").checked?.by).toBe("a3");
@@ -86,6 +91,7 @@ describe("the super admin's last word", () => {
   it("takes back an approved ledger change exactly, and keeps both in the history", () => {
     askAdmin(draftOf({ kind: "purchase", bundle: "b1", supplier: "Agency One", buyPrice: 5, sellPrice: 7, paid: "now" }) as Draft, "Wrong price");
     enter("a2");
+    yes(one("ledger", false));
     answer(one("ledger", false), true);
     expect(book().bundles[0]?.buyPrice).toBe(5);
     expect(undo(last())).toMatch(/can't be undone/);
@@ -118,5 +124,76 @@ describe("the super admin's last word", () => {
     expect(seller().name).toBe("New Name");
     expect(undo(last())).toBeNull();
     expect(seller()).toMatchObject({ name: "My Shop", nameRequest: { name: "New Name", status: "waiting" } });
+  });
+});
+
+describe("the case file", () => {
+  const openCase = async (heading: string) => {
+    renderApp("/settings/administration", createMockClient(), "mock");
+    const card = (await screen.findByRole("heading", { name: heading })).closest("li") as HTMLElement;
+    await userEvent.click(within(card).getByTestId("open-case"));
+    return within(await screen.findByTestId("case-file"));
+  };
+
+  it("shows the papers and our records, and an admin can approve only after every check", async () => {
+    enter("a3");
+    const file = await openCase("One number typed wrong");
+    const facts = () => file.getAllByRole("listitem").map((x) => x.textContent);
+    expect(facts()).toContain("The official sheet shows1243");
+    await userEvent.click(file.getByTestId("paper"));
+    const view = within(await screen.findByTestId("photo-viewer"));
+    await userEvent.click(view.getByTestId("view-bigger"));
+    expect(view.getByAltText("Official sheet, 4th prize").parentElement).toHaveStyle({ width: "175%" });
+    await userEvent.click(view.getByRole("button", { name: "Close" }));
+    await userEvent.click(file.getByTestId("case-tool"));
+    expect(await file.findByText("The second source shows", {}, { timeout: 3000 })).toBeInTheDocument();
+    const approve = () => file.getByRole("button", { name: "Looks right" });
+    expect(approve()).toBeDisabled();
+    const [first, ...rest] = file.getAllByRole("button", { name: "Yes" });
+    for (const b of rest) await userEvent.click(b);
+    await userEvent.click(file.getAllByRole("button", { name: "No" })[0] as HTMLElement);
+    expect(approve()).toBeDisabled();
+    expect(file.getByText(/can't be approved/)).toBeInTheDocument();
+    await userEvent.click(first as HTMLElement);
+    await userEvent.click(approve());
+    expect(screen.queryByTestId("case-file")).toBeNull();
+    expect(office().log[0]).toMatchObject({ act: "checked", proof: "3 of 3 checks passed, 1 photo opened" });
+  });
+
+  it("lets the super admin decide without the checks, and writes that down", async () => {
+    enter("super");
+    const file = await openCase("Cannot sign in on a new phone");
+    await userEvent.click(file.getByRole("button", { name: "Approve" }));
+    expect(office().log[0]).toMatchObject({ act: "approved", proof: "0 of 3 checks passed, 0 photos opened" });
+  });
+
+  it("asks the seller for a photo, which reaches their desk and comes back to the case", async () => {
+    premiumStore().update((s) => ({ ...s, role: "seller", seller: { ...s.seller, hasOpened: true, nameRequest: { name: "New Name", at: 1, status: "waiting" } } }));
+    enter("a1");
+    const mine = one("names", false);
+    askProof(mine, "Photo of your trade licence");
+    const app = renderApp("/premium/seller", createMockClient(), "mock");
+    expect(await screen.findByTestId("proof-ask")).toHaveTextContent("The admin needs: Photo of your trade licence");
+    app.unmount();
+    sendProof(mine, "data:image/jpeg;base64,AAAA");
+    expect(workOf(office(), mine).reply?.what).toBe("Photo of your trade licence");
+    // The same request sent again starts with nothing checked.
+    expect(workOf(office(), { ...mine, at: 2 })).toEqual({ at: 2, marks: {}, opened: [] });
+  });
+
+  it("warns when a locked change is about a winning ticket", async () => {
+    const api = createMockClient();
+    const { data } = await api.listResults({ limit: 20 });
+    const r = data.find((x) => x.definition_id === "nl-dear-1pm" && x.tiers.some((t) => t.id === "second" && t.entries.length));
+    const win = (r?.tiers.find((t) => t.id === "second")?.entries[0] ?? "").slice(-5);
+    const n = Number(win);
+    shopLedgerStore().replaceSample("", { bundles: [{ ...bundle, date: r?.draw_date ?? "", from: n, to: n }], credit: [], history: [], requests: [] });
+    askAdmin(draftOf({ kind: "counts", bundle: "b1", set: [{ num: win, kept: 10, returned: 0 }] }) as Draft, "It was not sold");
+    enter("a2");
+    renderApp("/settings/administration", api, "mock");
+    await userEvent.click(within(await screen.findByTestId("ledger-request")).getByTestId("open-case"));
+    const file = within(await screen.findByTestId("case-file"));
+    expect(await file.findByText(`${win} is a winning number`)).toBeInTheDocument();
+    expect(file.getByText("Shop's profit on them").closest("li")).toHaveTextContent("→");
   });
 });

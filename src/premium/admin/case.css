@@ -1,0 +1,43 @@
+/* One request opened by an admin: the proof, our records, the checks and the answer. */
+.case { display: grid; gap: var(--s-4); }
+.case > section { display: grid; gap: var(--s-3); }
+.case h3 { font-size: 1.1875rem; font-weight: 700; text-align: center; color: #6d1826; }
+.case-steps { margin: 0; text-align: center; font-size: var(--fs-sm); font-weight: 600; color: #55401c; }
+.case-steps[data-state] { padding: 8px 12px; border-radius: 12px; background: #fbe3a6; color: #4a3000; overflow-wrap: anywhere; }
+.case-steps[data-state="new"] { background: #dff3e6; color: #174d32; }
+.case-none { margin: 0; text-align: center; font-size: var(--fs-sm); color: #55401c; text-wrap: balance; }
+.case-wait { margin: 0; padding: var(--s-3); border-radius: 14px; background: #fbe3a6; color: #4a3000; font-weight: 600; text-align: center; }
+.case-papers { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.case-papers li { flex: 0 1 calc(50% - var(--s-2) / 2); max-width: 200px; }
+.case-papers button { display: grid; gap: 4px; width: 100%; height: 100%; align-content: start; padding: 8px; border: 1.5px solid #c9a355; border-radius: 16px; background: #fffdf6; color: #2b1804; font: 400 0.9375rem/1.25 var(--font-ui); text-align: center; cursor: zoom-in; }
+.case-papers span { overflow: hidden; height: 112px; border-radius: 10px; background: #2b1804; }
+.case-papers img { width: 100%; height: 100%; object-fit: contain; }
+.case-papers b { overflow-wrap: anywhere; }
+.case-papers small { font-size: var(--fs-sm); color: #6d1826; }
+.case-facts { margin: 0; padding: 2px var(--s-3); border-radius: 14px; background: #fffdf6; list-style: none; }
+.case-facts li { display: grid; grid-template-columns: minmax(0, 1fr) 24px; gap: 0 var(--s-2); align-items: center; padding: 10px 0; border-top: 1px solid #e3d2a8; }
+.case-facts li:first-child { border-top: 0; }
+.case-facts span { font-size: var(--fs-sm); color: #55401c; }
+.case-facts strong { grid-row: 2; overflow-wrap: anywhere; }
+.case-facts strong:empty { display: none; }
+.case-facts :is(svg, b) { grid-column: 2; grid-row: 1 / span 2; width: 22px; height: 22px; color: #17663f; }
+.case-facts b { display: grid; place-items: center; border-radius: 50%; background: #b3261c; color: #fff; font-size: 0.9375rem; }
+.case-facts li[data-ok="false"] strong { color: #8f1a12; }
+.case-checks { display: grid; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.case-checks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); padding: var(--s-3); border-radius: 14px; background: #fffdf6; }
+.case-checks small { display: block; font-size: var(--fs-sm); color: #55401c; }
+.case-checks div { display: grid; grid-template-columns: 52px 52px; gap: 6px; }
+.case-checks button { min-height: 48px; padding: 0; border: 1.5px solid #a37a31; border-radius: 12px; background: #fff; color: #2b1804; font: 700 1rem var(--font-ui); cursor: pointer; }
+.case-checks button[aria-pressed="true"] { border-color: #17663f; background: #17663f; color: #fff; }
+.case-checks button[data-no][aria-pressed="true"] { border-color: #a3141c; background: #a3141c; }
+.case :focus-visible { outline: 3px solid #6d1826; outline-offset: 2px; }
+.ofc .adm__log em { font-style: normal; color: #ffe3a1; }
+
+/* On the seller's desk: what the admin wants to see. */
+.proof-ask { display: grid; gap: var(--s-3); padding: var(--s-4); border: 1.5px solid #d9ab4e; border-radius: 24px; background: linear-gradient(150deg, #5b1220, #2b0a14); color: #ffe9c4; text-align: center; }
+.proof-ask h2 { font-size: 1.1875rem; font-weight: 700; color: #ffe3a1; text-wrap: balance; }
+.proof-ask p { margin: 0; font-size: var(--fs-sm); text-wrap: balance; }
+.proof-ask label { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 16px; background: linear-gradient(150deg, #ffe9b0, #e9a23c); color: #2b1804; font-weight: 700; cursor: pointer; }
+.proof-ask input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.proof-ask label:focus-within { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.proof-ask svg { width: 22px; height: 22px; }

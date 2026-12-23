@@ -17,6 +17,7 @@ import { endGreeting, useDrawCall, useGreeting } from "../desk/drawSeen";
 import { DayGuide, SetupSteps } from "../desk/Guide";
 import { clearSample, isSample, loadSample } from "../desk/sample";
 import { CheckCard, CheckSheet } from "../check/CheckSheet";
+import { ProofAsk } from "../admin/ProofAsk";
 import { hasMoved } from "../check/practice";
 import { ShopNameSheet } from "../desk/ShopName";
 import { ShopCard } from "../desk/ShopCard";
@@ -64,6 +65,7 @@ export function SellerPage() {
         <p className="desk__sample">This is a made-up sample shop. <button type="button" onClick={clearSample} data-testid="clear-sample">Clear it and start mine</button></p>
       ) : null}
 
+      <ProofAsk />
       {ready && stage !== "checked" ? <CheckCard stage={stage} onOpen={() => setChecking(true)} /> : null}
 
       <dl className="till" aria-label="Your counter now">

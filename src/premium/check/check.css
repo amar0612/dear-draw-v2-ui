@@ -52,7 +52,7 @@
 .chk-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .chk-facts__photos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
 .chk-facts figure { margin: 0; text-align: center; font-size: var(--fs-sm); }
-.chk-facts figure:has(.is-big) { grid-column: 1 / -1; }
+.chk-facts figure button { width: 100%; padding: 0; border: 0; border-radius: 12px; background: none; cursor: zoom-in; }
 .chk-facts :is(img, figure > span) { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; background: #2b1804; color: #ffe3a1; object-fit: contain; }
 .chk-facts__map { overflow: hidden; border-radius: 18px; }
 .chk-do { grid-template-columns: 1fr 1fr; }

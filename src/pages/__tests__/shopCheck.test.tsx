@@ -62,7 +62,9 @@ describe("answering", () => {
     await sent();
     enter("a1");
     renderApp("/settings/administration", createMockClient(), "mock");
-    const card = within((await screen.findByRole("heading", { name: "Check this new shop" })).closest("li") as HTMLElement);
+    await userEvent.click(within((await screen.findByRole("heading", { name: "Check this new shop" })).closest("li") as HTMLElement).getByTestId("open-case"));
+    const card = within(await screen.findByTestId("case-file"));
+    expect(card.getByRole("button", { name: "Approve" })).toBeDisabled();
     expect(card.getByText("Ravi Das")).toBeInTheDocument();
     expect(card.getByAltText("The shop, sent by the seller")).toBeInTheDocument();
     expect(card.getByText(/Shop photo taken 11 m from the pin/)).toBeInTheDocument();
