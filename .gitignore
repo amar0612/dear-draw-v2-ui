@@ -11,3 +11,4 @@ coverage
 .wrangler
 dist-preview
 public/map
+dist-live
