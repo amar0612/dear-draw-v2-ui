@@ -3724,36 +3724,6 @@ a.chip {
   accent-color: var(--cyan);
 }
 
-/* Sign in: two roles */
-.role-grid {
-  display: grid;
-  gap: var(--s-4);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-}
-.role-card {
-  display: grid;
-  gap: var(--s-3);
-  align-content: start;
-}
-.role-card.is-current {
-  border-color: rgb(214 180 108 / 0.55);
-}
-.role-card__icon {
-  width: 40px;
-  height: 40px;
-  padding: 9px;
-  border-radius: 12px;
-  color: var(--cyan);
-  background: var(--cyan-soft);
-}
-.role-card__list {
-  margin: 0;
-  padding-left: 1.1em;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  line-height: 1.7;
-}
-
 /* Customer: locate, controls, map */
 .locate-card {
   display: grid;
@@ -4666,10 +4636,6 @@ a.chip {
 }
 .role-card.tilt:hover {
   transition-duration: 0.08s;
-}
-.role-card .role-card__icon {
-  transform: translateZ(30px);
-  filter: drop-shadow(0 8px 14px rgb(98 211 230 / 0.35));
 }
 
 /* Live indicator */
