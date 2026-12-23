@@ -29,33 +29,30 @@ function RoleCard({ role, art, title, perks, action, login, onOpen }: RoleCardPr
     <section className={`card role-card role-card--${role} tilt${current ? " is-current" : ""}`} {...tilt}>
       {art}
       <div className="role-card__body">
-        <h2 className="role-card__title">{title}</h2>
+        <div className="role-card__go">
+          <h2 className="role-card__title">{title}</h2>
+          <button type="button" className="gate" aria-haspopup="dialog" onClick={onOpen} data-testid={`role-${role}`}>
+            <span className="gate__text"><b>{action}</b> <small>{login}</small></span>
+            <span className="gate__go" aria-hidden="true"><IconChevronRight /></span>
+          </button>
+        </div>
         <ul className="role-card__list">
           {perks.map(({ icon, text }) => <li key={text}><PerkIcon name={icon} /> <span>{text}</span></li>)}
         </ul>
-        <button type="button" className="gate" aria-haspopup="dialog" onClick={onOpen} data-testid={`role-${role}`}>
-          <span className="gate__bars" aria-hidden="true" />
-          <span className="gate__text"><b>{action}</b> <small>{login}</small></span>
-          <span className="gate__go" aria-hidden="true"><IconChevronRight /></span>
-        </button>
       </div>
     </section>
   );
 }
 
-/** The lit sign over the entrance. */
-function Marquee() {
+/** The name in gold, with a small crown, between two fine lines. */
+function Crest() {
   const t = useT();
   return (
-    <header className="marquee">
-      <svg className="marquee__rays" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <path key={i} d="M180 100L168 -160H192Z" fill="#ffd98a" opacity="0.09" transform={`rotate(${i * 20} 180 100)`} />)}</svg>
-      <div className="marquee__sign">
-        <svg className="marquee__bulbs" aria-hidden="true"><rect x="7" y="7" rx="19" /><rect x="7" y="7" rx="19" /></svg>
-        <svg className="marquee__crown" viewBox="0 0 84 50" aria-hidden="true"><defs><linearGradient id="mq-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff3c4" /><stop offset="0.500" stopColor="#e2a63a" /><stop offset="1" stopColor="#fff0b0" /></linearGradient></defs><path d="M10 40L4 14L23 25L42 4L61 25L80 14L74 40Z" fill="url(#mq-gold)" stroke="#8a5a10" strokeWidth="1.500" strokeLinejoin="round" /><rect x="10" y="40" width="64" height="8" rx="3" fill="url(#mq-gold)" stroke="#8a5a10" strokeWidth="1.500" /><circle cx="42" cy="28" r="5" fill="#e0315f" /><circle cx="23" cy="33" r="3.500" fill="#27b6d6" /><circle cx="61" cy="33" r="3.500" fill="#27b6d6" /><circle cx="4" cy="13" r="3.500" fill="#fff3c4" /><circle cx="42" cy="4" r="4" fill="#fff3c4" /><circle cx="80" cy="13" r="3.500" fill="#fff3c4" /></svg>
-        <p><small>Dear Draw</small> <b>{t("role.eyebrow")}</b></p>
-      </div>
+    <header className="crest">
+      <svg className="crest__crown" viewBox="0 0 84 50" aria-hidden="true"><defs><linearGradient id="mq-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff3c4" /><stop offset="0.500" stopColor="#e2a63a" /><stop offset="1" stopColor="#fff0b0" /></linearGradient></defs><path d="M10 40L4 14L23 25L42 4L61 25L80 14L74 40Z" fill="url(#mq-gold)" /><rect x="10" y="43" width="64" height="5" rx="2.500" fill="url(#mq-gold)" /></svg>
+      <p className="crest__name">Dear Draw <b>{t("role.eyebrow")}</b></p>
       <h1>{t("role.title")}</h1>
-      <p className="marquee__lede">{t("role.lede")}</p>
+      <p className="crest__lede">{t("role.lede")}</p>
     </header>
   );
 }
@@ -79,7 +76,7 @@ export function PremiumHome() {
   };
   return (
     <div className="premium-page">
-      <Marquee />
+      <Crest />
       <div className="role-grid">
         <RoleCard
           role="customer" art={<BuyerArt />} title={t("role.buyerTitle")} action={t("role.buyerGo")} login={t("role.buyerBtn")} onOpen={() => open("customer")}

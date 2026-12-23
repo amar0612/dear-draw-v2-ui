@@ -57,7 +57,7 @@ export const recordSales = (id: string, sales: Sale[]) =>
 /** A plain sale. A number that was on hold keeps the name and price it was held for. */
 export const markSold = (id: string, n: number) => {
   const hold = premiumStore().get().seller.batches.find((b) => b.id === id)?.holds?.find((h) => h.n === n);
-  recordSales(id, [{ n, at: Date.now(), price: hold?.price ?? DEFAULT_PRICE, ...(hold?.who ? { who: hold.who } : {}) }]);
+  recordSales(id, [{ n, at: Date.now(), ...(hold?.price === undefined ? {} : { price: hold.price }), ...(hold?.who ? { who: hold.who } : {}) }]);
 };
 export const markLeft = (id: string, n: number) => change(id, (b) => without(b, new Set([n])));
 export const putOnHold = (id: string, n: number, who: string, price: number = DEFAULT_PRICE) =>

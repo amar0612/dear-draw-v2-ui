@@ -155,14 +155,17 @@ export function bundleWins(b: Pick<Bundle, "from" | "to" | "perNumber" | "unsold
   return { wins, firstToConfirm };
 }
 
-export function bundleOutcome(b: Bundle, r: Result | undefined): BundleOutcome {
+/** `prices`: rupees per ticket for numbers sold at their own price; the rest went at the bundle's selling price. */
+export function bundleOutcome(b: Bundle, r: Result | undefined, prices?: Map<string, number>): BundleOutcome {
   const tickets = ticketsIn(b);
   const returned = Math.min(returnedCount(b), tickets);
   const unsold = Math.min(unsoldCount(b), tickets - returned);
   const sold = tickets - returned - unsold;
   const cost = round2(tickets * b.buyPrice);
   const refund = round2(returned * refundPriceOf(b));
-  const sales = round2(sold * b.sellPrice);
+  let extra = 0;
+  for (const [num, price] of prices ?? []) extra += Math.max(0, b.perNumber - (b.returned?.[num] ?? 0) - (b.unsold[num] ?? 0)) * (price - b.sellPrice);
+  const sales = round2(sold * b.sellPrice + extra);
   const { wins, firstToConfirm } = r ? bundleWins(b, r) : { wins: [], firstToConfirm: null };
   const unsoldPrizes = wins.reduce((s, w) => s + w.unsold * w.each, 0);
   // A kept-unsold ticket that wins earns its prize minus the price paid for it; one that doesn't is a loss.
@@ -334,6 +337,45 @@ export function balances(entries: CreditEntry[], bundles: Bundle[]): PartyBalanc
     p.balance = round2(p.given - p.paid - p.refunds);
   }
   return [...map.values()].sort((a, b) => b.balance - a.balance || a.party.localeCompare(b.party));
+}
+
+export interface PartyLine { id: string; date: string; text: string; amount: number; removable: boolean }
+
+/** Everything behind one party's balance, newest first. The amounts add up to the balance. */
+export function partyHistory(p: Pick<PartyBalance, "kind" | "party">, entries: CreditEntry[], bundles: Bundle[]): PartyLine[] {
+  const mine = key(p.party);
+  const customer = p.kind === "customer";
+  const lines: PartyLine[] = entries
+    .filter((e) => e.kind === p.kind && key(e.party) === mine)
+    .map((e) => ({ id: e.id, date: e.date, text: `${e.type === "given" ? (customer ? "Gave on credit" : "Stock on credit") : customer ? "Paid you" : "You paid"}${e.note ? ` · ${e.note}` : ""}`, amount: e.type === "given" ? e.amount : -e.amount, removable: !e.id.startsWith(CARRIED) }));
+  if (!customer) {
+    for (const b of bundles) {
+      if (key(b.supplier) !== mine) continue;
+      const what = `${b.series} ${pad5(b.from)}${b.to > b.from ? `–${pad5(b.to)}` : ""}`;
+      if (b.paid === "credit") lines.push({ id: b.id, date: b.date, text: `Stock ${what}, ${ticketsIn(b)} tickets`, amount: round2(ticketsIn(b) * b.buyPrice), removable: false });
+      const refund = refundOf(b);
+      if (refund > 0 && (b.paid === "credit" || !b.refundReceived)) lines.push({ id: `${b.id}-refund`, date: b.date, text: `Refund for ${returnedCount(b)} returned, ${what}`, amount: -refund, removable: false });
+    }
+  }
+  return lines.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+const CARRIED = "carried-";
+/** Old bundles are deleted, but what is owed on them is not: it moves into the credit book. */
+export function carryForward(expired: Bundle[], credit: CreditEntry[], at: string): CreditEntry[] {
+  let out = credit;
+  const put = (b: Bundle, type: CreditEntry["type"], amount: number) => {
+    if (amount <= 0) return;
+    const id = `${CARRIED}${type}-${key(b.supplier)}`;
+    const old = out.find((e) => e.id === id);
+    const next: CreditEntry = { id, kind: "supplier", party: b.supplier, type, note: type === "given" ? "Older stock on credit" : "Refunds on older stock", addedAt: at, date: old && old.date > b.date ? old.date : b.date, amount: round2((old?.amount ?? 0) + amount) };
+    out = old ? out.map((e) => (e === old ? next : e)) : [next, ...out];
+  };
+  for (const b of expired) {
+    if (b.paid === "credit") put(b, "given", round2(ticketsIn(b) * b.buyPrice));
+    if (b.paid === "credit" || !b.refundReceived) put(b, "paid", refundOf(b));
+  }
+  return out;
 }
 
 export function parseAmount(raw: string): number | null {

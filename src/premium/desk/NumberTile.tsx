@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { IconCheck, IconUndo } from "../../components/icons";
-import { DEFAULT_PRICE, formatRupees } from "../../ledger/domain";
+import { formatRupees } from "../../ledger/domain";
 import { parseAmount } from "../../seller/domain";
-import { openInRow, sellNumbers, undoSale } from "../../seller/sales";
+import { openInRow, sellNumbers, undoSale, usualPrice } from "../../seller/sales";
 import { Sheet } from "../components/Sheet";
 import { haptic, HAPTIC_SOLD, HAPTIC_TAP } from "../haptics";
 import { expandTo, SLOT_LABEL, type StockBatch } from "../receipt";
@@ -40,7 +40,7 @@ export function NumberSheet({ b, n, onClose }: { b: StockBatch; n: number; onClo
   const hold = heldIn(b).find((h) => h.n === n);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [who, setWho] = useState(sale?.who ?? hold?.who ?? "");
-  const [price, setPrice] = useState(String(sale?.price ?? hold?.price ?? DEFAULT_PRICE));
+  const [price, setPrice] = useState(String(sale?.price ?? hold?.price ?? usualPrice(b)));
   const [credit, setCredit] = useState(!!sale?.credit);
   const [first, setFirst] = useState(pad(n));
   const [last, setLast] = useState("");

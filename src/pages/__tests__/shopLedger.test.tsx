@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createMockClient } from "../../api/mock/mockClient";
+import { premiumStore } from "../../premium/store";
 import { shopLedgerStore } from "../../seller/store";
 import { renderApp } from "../../test/render";
 
@@ -94,5 +95,21 @@ describe("shop ledger", () => {
     expect(saved.every((b) => b.buyPrice === 6.62 && b.supplier === "DEMO LOTTERY AGENCY (SYNTHETIC)")).toBe(true);
     expect(saved.find((b) => b.series === "88A")).toMatchObject({ slot: "8pm", perNumber: 200 });
     expect(await screen.findByText(/Added 10 bundles, 2,700 tickets/)).toBeInTheDocument();
+  });
+
+  it("fills in a demo month, feeds its events and takes it all away again", async () => {
+    renderApp("/premium/shop-ledger", createMockClient(), "mock");
+    await userEvent.click(await screen.findByTestId("sl-sample"));
+    const feed = await screen.findByTestId("sl-feed");
+    expect(within(feed).getAllByRole("listitem")).toHaveLength(3);
+    await userEvent.click(within(feed).getByRole("button", { name: "Pause and see all" }));
+    expect(within(feed).getAllByRole("listitem")).toHaveLength(20);
+    expect(screen.getByTestId("sl-coming")).toHaveTextContent("join your profit after the draw");
+    expect(shopLedgerStore().get().bundles.length).toBeGreaterThan(80);
+
+    await userEvent.click(screen.getByTestId("sl-sample-clear"));
+    expect(shopLedgerStore().get()).toEqual({ bundles: [], credit: [] });
+    expect(premiumStore().get().seller.batches).toHaveLength(0);
+    expect(screen.queryByTestId("sl-feed")).toBeNull();
   });
 });

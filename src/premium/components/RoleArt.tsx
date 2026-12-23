@@ -27,7 +27,7 @@ function Shop({ x, w, y, cloth, wall, win, star }: { x: number; w: number; y: nu
 /** A bazaar street in the evening: three lit shops, and a shopper whose phone leads to the one with their number. */
 export function BuyerArt() {
   return (
-    <svg className="role-art" viewBox="0 0 360 212" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg className="role-art" viewBox="0 0 360 212" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
       <defs>
         <linearGradient id="ra-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#150d43" /><stop offset="0.550" stopColor="#5b2a86" /><stop offset="1" stopColor="#ff8a5c" /></linearGradient>
         <linearGradient id="ra-road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4b3566" /><stop offset="1" stopColor="#1a1233" /></linearGradient>

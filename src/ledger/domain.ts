@@ -316,7 +316,7 @@ export function round2(n: number): number {
 }
 
 export function formatRupees(n: number): string {
-  return `${n < 0 ? "−" : ""}₹${Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  return `${n < 0 ? "−" : ""}₹${Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(round2(n)) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 export interface EntryInput {

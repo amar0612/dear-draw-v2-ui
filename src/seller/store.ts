@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { isExpiredBundle, type Bundle, type CreditEntry } from "./domain";
+import { carryForward, isExpiredBundle, type Bundle, type CreditEntry } from "./domain";
 
 /** The shop ledger lives only in this browser's storage. Nothing is sent to a server. */
 const KEY = "dd.shop.ledger.v1";
@@ -113,11 +113,11 @@ export class ShopLedgerStore {
       credit: [...next.credit, ...this.state.credit.filter((e) => !e.id.startsWith(prefix))]
     });
   }
-  /** Deletes bundles whose draw was 45 or more days before `today`. Credit is kept. */
+  /** Deletes bundles whose draw was 45 or more days before `today`. Money still owed on them stays in the credit book. */
   purge(today: string): number {
     const keep = this.state.bundles.filter((b) => !isExpiredBundle(b, today));
     const gone = this.state.bundles.length - keep.length;
-    if (gone) this.write({ ...this.state, bundles: keep });
+    if (gone) this.write({ bundles: keep, credit: carryForward(this.state.bundles.filter((b) => isExpiredBundle(b, today)), this.state.credit, new Date().toISOString()) });
     return gone;
   }
 }

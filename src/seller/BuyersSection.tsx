@@ -2,11 +2,12 @@ import { IconChevronDown } from "../components/icons";
 import { formatDrawDate } from "../domain/time";
 import { formatRupees } from "../ledger/domain";
 import { SLOT_LABEL, type StockBatch } from "../premium/receipt";
+import type { Bundle } from "./domain";
 import { buyers, rangeText } from "./sales";
 
 /** Who bought the tickets sold in this period. */
-export function BuyersSection({ batches, first, last, period }: { batches: StockBatch[]; first: string; last: string; period: string }) {
-  const list = buyers(batches, first, last);
+export function BuyersSection({ batches, bundles, first, last, period }: { batches: StockBatch[]; bundles: Bundle[]; first: string; last: string; period: string }) {
+  const list = buyers(batches, first, last, bundles);
   return (
     <section className="paper buyers" aria-labelledby="buyers-title" data-testid="buyers">
       <h2 id="buyers-title">Who bought</h2>

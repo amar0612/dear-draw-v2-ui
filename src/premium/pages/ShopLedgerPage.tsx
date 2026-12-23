@@ -10,9 +10,9 @@ import { DemoNotice } from "../components/DemoNotice";
 import { Sheet } from "../components/Sheet";
 import { goTo as jumpTo, usePageAction } from "../pageAction";
 import { addDays, drawInstant, istDate, nextSlot, nextDrawDate, SLOTS } from "../draws";
-import { SERIES_COUNTS, SLOT_LABEL, batchCount, sampleReceipt, type DrawSlot } from "../receipt";
+import { SERIES_COUNTS, SLOT_LABEL, sampleReceipt, type DrawSlot } from "../receipt";
 import { ReceiptUploadSheet } from "../../seller/ReceiptUploadSheet";
-import { usePremium } from "../store";
+import { premiumStore, usePremium } from "../store";
 import {
   balances,
   bundleOutcome,
@@ -23,6 +23,7 @@ import {
   pad5,
   parseAmount,
   parseBundle,
+  partyHistory,
   shopTotals,
   ticketsIn,
   unsoldLoss,
@@ -34,7 +35,10 @@ import {
 } from "../../seller/domain";
 import { BuyersSection } from "../../seller/BuyersSection";
 import { downloadText } from "../../seller/download";
-import { SHOP_SAMPLE_PREFIX, sampleShopLedger } from "../../seller/sample";
+import { LedgerFeed } from "../../seller/LedgerFeed";
+import { ledgerFeed, stillToCome } from "../../seller/feed";
+import { DEMO_DAYS, demoMonth, SHOP_SAMPLE_PREFIX } from "../../seller/sample";
+import { salePrices } from "../../seller/sales";
 import { ledgerTwin, useSettleDraws } from "../../seller/settle";
 import { shopLedgerStore, useShopLedger } from "../../seller/store";
 import { useShopResults } from "../../seller/useShopResults";
@@ -99,10 +103,17 @@ export function ShopLedgerPage() {
   // Old bundles go quietly; the page says they are kept 45 days.
   useEffect(() => void shopLedgerStore().purge(today), [today]);
 
-  const rows = useMemo(() => bundles.map((b) => bundleOutcome(b, results.get(drawIdOfBundle(b)))), [bundles, results]);
+  const rows = useMemo(() => {
+    const prices = salePrices(seller.batches, bundles);
+    return bundles.map((b) => bundleOutcome(b, results.get(drawIdOfBundle(b)), prices.get(b.id)));
+  }, [bundles, results, seller.batches]);
+  const feed = useMemo(() => ledgerFeed(rows, bundles, seller.batches, credit, now), [rows, bundles, seller.batches, credit, now]);
   const [first, last] = periodRange(period, date);
   const inPeriod = rows.filter((r) => r.bundle.date >= first && r.bundle.date <= last);
-  const t = shopTotals(inPeriod);
+  // Stock for a draw still to come is neither profit nor loss yet.
+  const drawn = inPeriod.filter((r) => drawAt(r.bundle) <= now);
+  const t = shopTotals(drawn);
+  const coming = stillToCome(inPeriod.filter((r) => drawAt(r.bundle) > now));
   const upcoming = rows.filter((r) => drawAt(r.bundle) > now).sort((a, b) => drawAt(a.bundle) - drawAt(b.bundle));
   const nextAt = upcoming[0] ? drawAt(upcoming[0].bundle) : null;
   const dueNext = upcoming.filter((r) => drawAt(r.bundle) === nextAt);
@@ -110,7 +121,6 @@ export function ShopLedgerPage() {
   const imported = new Set(bundles.map((b) => b.deskId).filter(Boolean));
   const deskNew = seller.batches.filter((b) => !b.settled && !imported.has(b.id) && !ledgerTwin(b, bundles));
   const noPrice = bundles.filter((b) => b.deskId && !b.buyPrice).length;
-  const early = inPeriod.filter((r) => drawAt(r.bundle) > now).length;
   const lastDay = addDays(today, 7);
   const later = step(period, date, 1);
   const hasSample = bundles.some((b) => b.id.startsWith(SHOP_SAMPLE_PREFIX));
@@ -123,17 +133,27 @@ export function ShopLedgerPage() {
   }
 
   async function loadSample() {
-    setNote("Loading sample stock…");
+    setNote("Loading the demo month…");
     try {
-      const { data } = await api.listResults({ from: addDays(today, -6), to: today, limit: 100 });
-      const slot = nextSlot(now);
-      shopLedgerStore().replaceSample(SHOP_SAMPLE_PREFIX, sampleShopLedger(data, { date: nextDrawDate(slot, now), slot }, today));
+      const { data } = await api.listResults({ from: addDays(today, -DEMO_DAYS), to: today, limit: 100 });
+      const demo = demoMonth(data, now);
+      shopLedgerStore().replaceSample(SHOP_SAMPLE_PREFIX, demo);
+      setSampleStock(demo.batches);
       setPeriod("week");
       setDate(today);
-      setNote(`Added sample stock for ${data.length} draws, plus sample credit.`);
+      setNote(`Added a demo month: ${demo.bundles.length} bundles, with sales, returns, winners and credit. Every name says it is a sample.`);
     } catch {
       setNote("Could not load the demo results.");
     }
+  }
+
+  function setSampleStock(batches: typeof seller.batches) {
+    premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: [...s.seller.batches.filter((b) => !b.id.startsWith(SHOP_SAMPLE_PREFIX)), ...batches] } }));
+  }
+  function clearSample() {
+    shopLedgerStore().replaceSample(SHOP_SAMPLE_PREFIX, { bundles: [], credit: [] });
+    setSampleStock([]);
+    setNote("The demo month is gone. Anything you added yourself is still here.");
   }
 
   function importDesk() {
@@ -155,6 +175,8 @@ export function ShopLedgerPage() {
   return (
     <div className="premium-page desk sl">
       <DashboardTabs side="seller" />
+
+      {feed.length ? <LedgerFeed key={feed[0]?.id} items={feed} now={now} onOpen={setOpen} /> : null}
 
       <section className="khata" id="sl-sec-summary" aria-labelledby="sl-title" data-testid="sl-summary">
         <header>
@@ -208,7 +230,7 @@ export function ShopLedgerPage() {
               </ul>
             </div>
           ) : <p className="khata__none">Nothing written for this {period} yet.</p>}
-          {early ? <p className="khata__note">{early} bundle{early === 1 ? " is" : "s are"} for a draw still to come. Tickets there count as sold until you mark them.</p> : null}
+          {coming.tickets ? <p className="khata__note" data-testid="sl-coming">{coming.tickets.toLocaleString("en-IN")} tickets worth {formatRupees(coming.cost)} are for a draw still to come. They join your profit after the draw.</p> : null}
           {t.unsoldWinners > 0 ? (
             <p className="khata__note" data-testid="sl-unsold-wins">
               {t.unsoldWinners} ticket{t.unsoldWinners === 1 ? "" : "s"} you kept won {formatRupees(t.unsoldPrizes)}. After the ticket price, that is {signed(t.unsoldWinNet)} for you.
@@ -216,7 +238,7 @@ export function ShopLedgerPage() {
           ) : null}
           {t.unsoldLosers > 0 ? (
             <p className="khata__note" data-testid="sl-unsold-loss">
-              {t.unsoldLosers} ticket{t.unsoldLosers === 1 ? "" : "s"} you kept did not win and cost you {formatRupees(unsoldLoss(inPeriod))}. Return tickets before the draw to get that money back.
+              {t.unsoldLosers.toLocaleString("en-IN")} ticket{t.unsoldLosers === 1 ? "" : "s"} you kept did not win and cost you {formatRupees(unsoldLoss(drawn))}. Return tickets before the draw to get that money back.
             </p>
           ) : null}
           {t.soldPrizes > 0 ? (
@@ -238,7 +260,8 @@ export function ShopLedgerPage() {
         <div className="sl-more">
           {deskNew.length ? <button type="button" onClick={importDesk} data-testid="sl-import">Bring in {deskNew.length} from Seller desk</button> : null}
           {inPeriod.length ? <button type="button" onClick={exportCsv}>Save as a spreadsheet</button> : null}
-          {mode === "mock" && (hasSample || bundles.length || credit.length) ? <button type="button" onClick={() => void loadSample()} data-testid="sl-sample">{hasSample ? "Reload sample" : "Try sample stock"}</button> : null}
+          {mode === "mock" && (hasSample || bundles.length || credit.length) ? <button type="button" onClick={() => void loadSample()} data-testid="sl-sample">{hasSample ? "Reload demo month" : "Try a demo month"}</button> : null}
+          {hasSample ? <button type="button" onClick={clearSample} data-testid="sl-sample-clear">Remove demo month</button> : null}
         </div>
         {noPrice ? <p className="sl-price" data-testid="sl-price">{noPrice} {noPrice === 1 ? "bundle" : "bundles"} from your desk {noPrice === 1 ? "has" : "have"} no buying price yet, so your profit looks too high. Open {noPrice === 1 ? "it" : "each one"} below and add the price.</p> : null}
         {note ? <p className="sl-note" role="status">{note}</p> : null}
@@ -326,7 +349,7 @@ export function ShopLedgerPage() {
         )}
       </section>
 
-      <BuyersSection batches={seller.batches} first={first} last={last} period={period} />
+      <BuyersSection batches={seller.batches} bundles={bundles} first={first} last={last} period={period} />
       <CreditSection bundles={bundles} credit={credit} today={today} />
 
       <p className="sl-keep">Kept on this phone only. Bundles are deleted 45 days after their draw.</p>
@@ -754,21 +777,18 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
         <button type="submit" className="btn btn--primary btn--block" data-testid="sl-c-save">Write it in</button>
       </form>
 
-      {open ? <PartySheet p={open} entries={credit.filter((e) => e.kind === open.kind && e.party.trim().toLowerCase() === open.party.toLowerCase())} bundles={bundles.filter((b) => open.kind === "supplier" && b.paid === "credit" && b.supplier.trim().toLowerCase() === open.party.toLowerCase())} onClose={() => setOpen(null)} /> : null}
+      {open ? <PartySheet p={open} entries={credit} bundles={bundles} onClose={() => setOpen(null)} /> : null}
     </section>
   );
 }
 
 function PartySheet({ p, entries, bundles, onClose }: { p: PartyBalance; entries: ReturnType<typeof useShopLedger>["credit"]; bundles: Bundle[]; onClose: () => void }) {
-  const rows = [
-    ...entries.map((e) => ({ id: e.id, date: e.date, text: `${e.type === "given" ? (p.kind === "customer" ? "Gave on credit" : "Stock on credit") : p.kind === "customer" ? "Paid you" : "You paid"}${e.note ? ` · ${e.note}` : ""}`, amount: e.type === "given" ? e.amount : -e.amount, removable: true })),
-    ...bundles.map((b) => ({ id: b.id, date: b.date, text: `Bundle ${b.series} ${rangeLabel(b)} (${batchCount(b) * b.perNumber} tickets)`, amount: ticketsIn(b) * b.buyPrice, removable: false }))
-  ].sort((a, b) => b.date.localeCompare(a.date));
+  const rows = partyHistory(p, entries, bundles);
   return (
     <Sheet title={p.party} eyebrow={p.kind === "customer" ? "Customer credit" : "Supplier credit"} onClose={onClose} testId="sl-party">
       <p className="sl-credit-total">
-        <span className="hud-label">{p.kind === "customer" ? "Owes you" : "You owe"}</span>
-        <b className="sl-mono">{formatRupees(p.balance)}</b>
+        <span className="hud-label">{p.kind === "customer" || p.balance < 0 ? "Owes you" : "You owe"}</span>
+        <b className="sl-mono">{formatRupees(Math.abs(p.balance))}</b>
       </p>
       <ul className="sl-hist">
         {rows.map((r) => (
@@ -780,7 +800,7 @@ function PartySheet({ p, entries, bundles, onClose }: { p: PartyBalance; entries
           </li>
         ))}
       </ul>
-      <p className="card__meta">Bundles bought on credit are added automatically. Change them in the bundle.</p>
+      <p className="card__meta">Stock on credit and refunds are added automatically. Change them in the bundle.</p>
     </Sheet>
   );
 }

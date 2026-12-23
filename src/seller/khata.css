@@ -22,7 +22,7 @@
 .khata__profit { justify-self: center; min-width: min(100%, 230px); padding: var(--s-2) var(--s-5) var(--s-3); border: 3px double #17663f; border-radius: 14px; color: #14593a; text-align: center; transform: rotate(-2deg); }
 .khata__profit.is-loss { border-color: #a3141c; color: #a3141c; }
 .khata__profit p { font-weight: 700; }
-.khata__profit b { display: block; font: 700 clamp(1.875rem, 10vw, 2.75rem)/1.1 var(--font-mono); letter-spacing: -0.05em; overflow-wrap: anywhere; }
+.khata__profit b { display: block; font: 700 clamp(1.5rem, 8.2vw, 2.75rem)/1.2 var(--font-mono); letter-spacing: -0.05em; white-space: nowrap; }
 .khata__lines { display: grid; margin: 0; }
 .khata__lines div { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 36px; }
 .khata__lines dt { color: #4a3410; }
