@@ -26,11 +26,11 @@
 .key__scale .is-hot { background: linear-gradient(180deg, #ffe066, #ff5a14); }
 .key p { max-width: 46ch; margin: 0 auto var(--s-2); line-height: 1.5; }
 
-.medals { position: sticky; top: 68px; z-index: 5; display: flex; justify-content: center; gap: var(--s-2); margin-inline: calc(var(--s-4) * -1); padding: 10px 0; background: linear-gradient(180deg, rgb(10 16 32 / 0.96) 82%, transparent); }
+.medals { position: sticky; top: 68px; z-index: 5; display: flex; justify-content: center; gap: var(--s-2); justify-self: center; padding: 8px 12px; border-radius: 99px; border: 1px solid var(--line-strong); background: rgb(10 16 32 / 0.95); box-shadow: 0 12px 26px -8px rgb(0 0 0 / 0.8); }
 .medals button {
   width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: var(--m-ink); font: 800 0.8125rem var(--font-display);
   background: radial-gradient(circle at 35% 28%, #fff, var(--m1) 28%, var(--m2) 95%);
-  box-shadow: 0 0 0 3px #0a1122, 0 0 0 4.5px var(--m2), 0 8px 16px rgb(0 0 0 / 0.55);
+  box-shadow: 0 0 0 2px #0a1122, 0 0 0 3px var(--m2), 0 8px 16px rgb(0 0 0 / 0.55);
 }
 .medals button:active { transform: scale(0.9); }
 
@@ -39,7 +39,7 @@
 .prize h3::before, .prize h3::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--m2)); }
 .prize h3::after { transform: scaleX(-1); }
 .prize__count { margin-top: 2px; text-align: center; font-size: var(--fs-xs); color: var(--text-2); }
-.prize { scroll-margin-top: 130px; }
+.prize h3 { scroll-margin-top: 146px; }
 .prize ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: var(--s-3) 0 0; padding: 0; list-style: none; }
 .prize li { flex: 0 0 calc((100% - 20px) / 5); min-width: 0; }
 /* A breath after every five rows keeps a long tier readable. */
@@ -81,8 +81,8 @@ button.cell:active { transform: scale(0.93); }
 .cell.is-highlight { outline: 3px solid #fff; outline-offset: 2px; z-index: 1; }
 .cell:focus-visible, .medals button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; z-index: 1; }
 
-@media (min-width: 760px) { .sheet { padding-inline: var(--s-6); } .medals { margin-inline: 0; } .cell { min-height: 46px; } }
-@media (max-width: 359px) { .sheet { padding-inline: var(--s-3); } .medals { margin-inline: calc(var(--s-3) * -1); } .medals button { width: 44px; height: 44px; } }
+@media (min-width: 760px) { .sheet { padding-inline: var(--s-6); } .cell { min-height: 46px; } }
+@media (max-width: 359px) { .sheet { padding-inline: var(--s-3); } .medals { gap: 6px; padding-inline: 8px; } .medals button { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: no-preference) {
   .cell--top::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.6) 50%, transparent 60%); transform: translateX(-100%); animation: sheet-shine 4.5s 1s ease-in-out infinite; pointer-events: none; }
   /* Rows settle into place as they scroll into view, straight from the scroll position. */
