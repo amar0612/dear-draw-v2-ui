@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconCrosshair } from "../../components/icons";
 import { distKm, formatKm, fromLngLat, WORLD_KM, type Pt } from "../geo";
+import { gpsAllowed } from "../gpsAllowed";
 import { DEMO_HOME, TOWNS } from "../world";
 import { AreaMap } from "./AreaMap";
 import { Sheet } from "./Sheet";
@@ -39,6 +40,7 @@ export function PlacePicker({ start, name, onSave, onClose }: { start: Pt | null
 
   function locate() {
     stop();
+    if (!gpsAllowed()) return setNote("GPS is off in this preview. Choose your town, then tap the map.");
     if (!navigator.geolocation) return setNote("This browser can't share its location. Choose your town, then tap the map.");
     const mine = ask.current;
     const done = (text: string | null) => {

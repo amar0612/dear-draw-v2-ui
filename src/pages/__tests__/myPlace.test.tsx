@@ -61,6 +61,17 @@ describe("the customer's place on the map", () => {
     expect(await screen.findByRole("button", { name: "Use my location" })).toBeInTheDocument();
   });
 
+  it("says so when the page around the app has switched GPS off, and does not blame the phone", async () => {
+    Object.defineProperty(document, "featurePolicy", { value: { allowsFeature: (f: string) => f !== "geolocation" }, configurable: true });
+    try {
+      renderApp("/premium/explore", stubApi({ draw: drawOf("published"), result: makeResult() }), "mock");
+      await userEvent.click(await screen.findByRole("button", { name: "Use my location" }));
+      expect(await screen.findByText("GPS is off in this preview")).toBeInTheDocument();
+      expect(watchPosition).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: /Use the demo location/ })).toBeInTheDocument();
+    } finally { Reflect.deleteProperty(document, "featurePolicy"); }
+  });
+
   it("asks the phone again after the app was closed, and drops a place moved by hand", () => {
     localStorage.setItem("dd.premium.v1", JSON.stringify({ version: 1, role: null, area: "cooch-behar-district", seller: { name: "", phone: "", loc: null, sharing: false, batches: [] }, customer: { home: { x: 2, y: 2 }, unlocked: {}, passUntil: null } }));
     resetPremiumStore(localStorage);

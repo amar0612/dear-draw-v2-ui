@@ -65,6 +65,7 @@ function PlaceCard({ state, hold }: { state: PlaceState; hold: Hold | null }) {
   const [title, text] =
     state === "finding" ? ["Finding you…", "Tap Allow if your phone asks. This can take a few seconds."]
     : state === "blocked" ? ["Location is blocked", "Allow location for Dear Draw in your phone's or browser's settings, then try again."]
+    : state === "preview" ? ["GPS is off in this preview", "The preview is not allowed to ask your phone for its location. Use the demo location here. GPS works on the app's own website."]
     : state === "none" ? ["Couldn't find you", "Turn on GPS in your phone, or step near a window, then try again."]
     : state === "away" ? ["You are outside the demo map", "The demo shops are all in Cooch Behar district. Real shops will show wherever they join."]
     : hold?.reason === "jump" ? ["That was a very fast trip", `Your place changed faster than anyone can travel. Shops here open at ${clock(hold.until)}.`]

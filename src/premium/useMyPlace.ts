@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { distKm, fromLngLat, WORLD_KM, type Pt } from "./geo";
+import { gpsAllowed } from "./gpsAllowed";
 import { arrive, type Hold } from "./myPlace";
 import { premiumStore, usePremium, type PremiumState } from "./store";
 import { DEMO_HOME } from "./world";
 
-export type PlaceState = "off" | "finding" | "on" | "demo" | "blocked" | "none" | "away" | "held";
+export type PlaceState = "off" | "finding" | "on" | "demo" | "blocked" | "preview" | "none" | "away" | "held";
 
 /** Some browsers never answer (a blocked frame, a dismissed prompt), so say so after this. */
 const GIVE_UP_MS = 15_000;
@@ -54,6 +55,7 @@ export function useMyPlace(): { state: PlaceState; hold: Hold | null } {
     };
     const start = () => {
       if (watch !== null) return;
+      if (!gpsAllowed()) return lost("preview");
       if (!navigator.geolocation) return lost("none");
       timer = setTimeout(() => lost("none"), GIVE_UP_MS);
       watch = navigator.geolocation.watchPosition(
