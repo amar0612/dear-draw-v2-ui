@@ -7,7 +7,7 @@ import { Sheet } from "../../premium/components/Sheet";
 import { usePremium } from "../../premium/store";
 import { useSavedNumbers } from "../../saved/store";
 import { AlertsControl } from "../AlertsControl";
-import { BellArt, LanguageArt, SavedArt, ShopArt, StatusArt } from "./topArt";
+import { BellArt, GearArt, LanguageArt, SavedArt, ShopArt, StatusArt } from "./topArt";
 import "./top-menu.css";
 
 function Row({ art, title, text, children }: { art: ReactNode; title: string; text: string; children?: ReactNode }) {
@@ -59,6 +59,7 @@ export function TopMenu() {
             <li><Link to={mine} className="guide__row" onClick={close}><Row art={<ShopArt />} title={t("menu.shops")} text={t("menu.shopsText")} /></Link></li>
             <li><Link to="/saved" className="guide__row" onClick={close}><Row art={<SavedArt />} title={t("nav.saved")} text={t("menu.savedText")} /></Link></li>
             <li><button type="button" className="guide__row" onClick={() => { close(); bell.current?.click(); }}><Row art={<BellArt />} title={t("menu.alerts")} text={t("menu.alertsText")} /></button></li>
+            <li><Link to="/settings" className="guide__row" onClick={close}><Row art={<GearArt />} title={t("set.title")} text={t("set.menuText")} /></Link></li>
             <li className="guide__row guide__row--status" data-status={status}>
               <Row art={<StatusArt />} title={t(status === "down" ? "menu.down" : status === "demo" ? "menu.demo" : "menu.ok")} text={t(status === "down" ? "menu.downText" : status === "demo" ? "menu.demoText" : "menu.okText")} />
             </li>

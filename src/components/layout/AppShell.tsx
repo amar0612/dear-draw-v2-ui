@@ -1,7 +1,7 @@
 import { NavLink, Outlet, Link, useLocation } from "react-router";
 import { useEffect, useRef } from "react";
 import { RELEASE_1_DRAWS } from "../../app/release";
-import { BrandMark, IconBookmark, IconHistory, IconHome, IconLedger, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
+import { BrandMark, IconBookmark, IconGear, IconHistory, IconHome, IconLedger, IconMap, IconMoon, IconPulse, IconStore, IconSun, IconSunset } from "../icons";
 import { SavedWatcher } from "../../saved/SavedWatcher";
 import { HealthIndicator } from "./HealthIndicator";
 import { MockBanner } from "./MockBanner";
@@ -100,6 +100,7 @@ export function AppShell() {
               <Icon /> {t(l)}
             </NavLink>
           ))}
+          <NavLink to="/settings" className="side-nav__link"><IconGear /> {t("set.title")}</NavLink>
         </nav>
         <div className="sidebar__foot">
           <LanguageSwitch variant="side" />

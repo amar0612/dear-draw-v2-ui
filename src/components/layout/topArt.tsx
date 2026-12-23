@@ -83,3 +83,21 @@ export const HoldArt = () => (
     <circle cx="16" cy="7" r="5" fill="#c3291d" /><circle cx="14.500" cy="5.500" r="1.500" fill="#ffb3a8" />
   </svg>
 );
+
+export const GearArt = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <g fill="#ffd05c">{[0, 45, 90, 135].map((a) => <rect key={a} x="13" y="3" width="6" height="26" rx="2" transform={`rotate(${a} 16 16)`} />)}<circle cx="16" cy="16" r="9.500" /></g><circle cx="16" cy="16" r="4.500" fill="#23274f" />
+  </svg>
+);
+
+export const LawArt = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M15 5h2v21h-2zM9 26h14v3H9z" fill="#ffd05c" /><path d="M6 9h20" stroke="#ffd05c" strokeWidth="2.400" strokeLinecap="round" /><circle cx="16" cy="6" r="2.500" fill="#ffd05c" /><path d="M7 9 3 18M7 9l4 9M25 9l-4 9M25 9l4 9" stroke="#fff1cf" strokeWidth="1.200" /><path d="M2 18h10a5 5 0 0 1-10 0zM20 18h10a5 5 0 0 1-10 0z" fill="#5cc4e0" />
+  </svg>
+);
+
+export const OfficeArt = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M16 3 28 8v8c0 7-5 11-12 13C9 27 4 23 4 16V8z" fill="#8d2335" stroke="#ffd05c" strokeWidth="2" /><circle cx="16" cy="13" r="3.500" fill="#fff1cf" /><path d="M9.500 22c0-4 3-5.500 6.500-5.500s6.500 1.500 6.500 5.500z" fill="#fff1cf" />
+  </svg>
+);

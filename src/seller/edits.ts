@@ -300,13 +300,39 @@ export function askAdmin(d: Draft, why: string) {
   shopLedgerStore().patch((s) => ({ ...s, requests: [{ id: `r${stamp()}`, at: new Date().toISOString(), op: d.op, changes: d.changes(), edits: d.edits, status: "waiting", ...(note ? { why: note } : {}) }, ...s.requests] }));
 }
 export const takeBack = (id: string) => shopLedgerStore().patch((s) => ({ ...s, requests: s.requests.filter((r) => r.id !== id || r.status !== "waiting") }));
+const bodyOf = (c: Change) => {
+  const all: { id: string }[] = c.kind === "batch" ? premiumStore().get().seller.batches : c.kind === "bundle" ? book().bundles : book().credit;
+  return (all.find((x) => x.id === c.id) ?? null) as Change["body"];
+};
+const put = <T extends { id: string }>(all: T[], kind: Change["kind"], to: Change[]): T[] => {
+  const mine = to.filter((c) => c.kind === kind);
+  const by = new Map(mine.map((c) => [c.id, c.body as unknown as T | null]));
+  return [...mine.flatMap((c) => (c.body && !all.some((x) => x.id === c.id) ? [c.body as unknown as T] : [])), ...all.flatMap((x) => { const b = by.get(x.id); return b === undefined ? [x] : b ? [b] : []; })];
+};
+/** The super admin takes an answer back: the records are as they were and the request waits again. False if they changed since. The history keeps both. */
+export function reopenChange(id: string): boolean {
+  const r = book().requests.find((x) => x.id === id && x.status !== "waiting");
+  if (!r?.op) return false;
+  if (r.status === "approved") {
+    const u = r.undo;
+    if (!u || u.after.some((c) => JSON.stringify(bodyOf(c)) !== JSON.stringify(c.body))) return false;
+    if (u.before.some((c) => c.kind === "batch")) premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: put(s.seller.batches, "batch", u.before) } }));
+    const at = new Date().toISOString();
+    shopLedgerStore().edit(r.edits.map((e) => ({ id: stamp(), at, item: e.item, label: e.label, field: e.field, from: e.to, to: e.from, admin: true as const })), (s) => ({ ...s, bundles: put(s.bundles, "bundle", u.before), credit: put(s.credit, "credit", u.before) }));
+  }
+  shopLedgerStore().patch((s) => ({ ...s, requests: s.requests.map((x) => (x.id === id ? { id, at: x.at, ...(x.op ? { op: x.op } : {}), ...(x.changes ? { changes: x.changes } : {}), edits: x.edits, ...(x.why ? { why: x.why } : {}), status: "waiting" as const } : x)) }));
+  return true;
+}
 /** The admin's answer. A yes makes the change against the book as it is now. */
 export function answerChange(id: string, ok: boolean, reason?: string) {
   const r = book().requests.find((x) => x.id === id && x.status === "waiting");
   if (!r) return;
   const d = ok && r.op ? draftOf(r.op) : null;
   const done = !!d?.edits.length;
+  // Kept so that the super admin can take a yes back.
+  const after = done ? d.changes() : [];
+  const undo = done ? { undo: { before: after.map((c) => ({ ...c, body: bodyOf(c) })), after } } : {};
   if (done) d.apply(true);
   const why = ok && !done ? "There was nothing left to change" : reason;
-  shopLedgerStore().patch((s) => ({ ...s, requests: s.requests.map((x) => (x.id === id ? { ...x, status: done ? "approved" : "declined", answeredAt: new Date().toISOString(), ...(why ? { reason: why } : {}) } : x)) }));
+  shopLedgerStore().patch((s) => ({ ...s, requests: s.requests.map((x) => (x.id === id ? { ...x, status: done ? "approved" : "declined", answeredAt: new Date().toISOString(), ...undo, ...(why ? { reason: why } : {}) } : x)) }));
 }

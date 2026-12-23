@@ -90,6 +90,7 @@ button {
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
 
 .sidebar {
@@ -97,6 +98,8 @@ button {
 }
 
 .topbar {
+  /* A page shorter than the screen must not stretch the bar. */
+  align-self: start;
   position: sticky;
   top: 0;
   z-index: 20;

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { useApiRuntime } from "../../api/context";
 import { IconHourglass, IconPencil } from "../../components/icons";
 import { Sheet } from "../components/Sheet";
@@ -36,12 +35,7 @@ export function ShopNameSheet({ seller, onClose }: { seller: SellerProfile; onCl
           <Board name={current} old /><span className="name-form__arrow" aria-hidden="true">↓</span><Board name={request.name} />
           <p role="status">Customers keep seeing <strong>{current}</strong> until the admin says yes.</p>
           <button type="button" className="btn" onClick={cancelNameRequest}>Cancel my request</button>
-          {mode === "mock" ? (
-            <div className="name-form__admin">
-              <p><strong>Practice only.</strong> Go to the admin's side and answer it yourself.</p>
-              <Link to="/premium/admin" className="btn btn--primary" onClick={onClose}>Open the admin screen</Link>
-            </div>
-          ) : null}
+          {mode === "mock" ? <p className="name-form__note"><strong>Practice:</strong> Admin 1 answers this. Sign out, then open Menu, Settings, Regulation, Administration.</p> : null}
         </div>
       ) : (
         <form className="name-form paper" noValidate onSubmit={(e) => {

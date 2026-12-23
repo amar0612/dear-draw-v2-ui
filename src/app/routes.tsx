@@ -6,6 +6,7 @@ import { DefinitionPage } from "../pages/DefinitionPage";
 import { DrawPage } from "../pages/DrawPage";
 import { HistoryPage } from "../pages/HistoryPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { SettingsPage } from "../pages/SettingsPage";
 import { NumberPage } from "../pages/NumberPage";
 import { InsightsPage } from "../pages/InsightsPage";
 
@@ -33,7 +34,10 @@ export const routes: RouteObject[] = [
       { path: "premium/credit", lazy: async () => ({ Component: (await import("../premium/pages/CreditPage")).CreditPage }) },
       { path: "premium/prizes", lazy: async () => ({ Component: (await import("../premium/pages/PrizesPage")).PrizesPage }) },
       { path: "premium/on-hold", lazy: async () => ({ Component: (await import("../premium/pages/OnHoldPage")).OnHoldPage }) },
-      { path: "premium/admin", lazy: async () => ({ Component: (await import("../premium/pages/AdminPage")).AdminPage }) },
+      // The admin side has its own login, apart from the shops: Settings, Regulation, Administration.
+      { path: "settings/administration", lazy: async () => ({ Component: (await import("../premium/pages/AdminPage")).AdminPage }) },
+      { path: "settings/:part?", element: <SettingsPage /> },
+      { path: "premium/admin", element: <Navigate to="/settings/administration" replace /> },
       { path: "premium/seller", lazy: async () => ({ Component: (await import("../premium/pages/SellerPage")).SellerPage }) },
       { path: "*", element: <NotFoundPage /> }
     ]

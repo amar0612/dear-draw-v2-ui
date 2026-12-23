@@ -22,6 +22,8 @@ export interface ChangeRequest {
   status: "waiting" | "approved" | "declined";
   reason?: string;
   answeredAt?: string;
+  /** In the practice office: the records before and after a yes, so the super admin can take it back. */
+  undo?: { before: Change[]; after: Change[] };
 }
 
 export interface ShopLedger {

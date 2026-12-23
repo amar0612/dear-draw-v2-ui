@@ -44,7 +44,5 @@
 .adm__back { justify-self: center; }
 .adm__shut { display: grid; justify-items: center; gap: var(--s-3); text-align: center; }
 .adm__shut h1 { color: #6d1826; font-size: 1.75rem; }
-.role-admin { text-align: center; }
-.role-admin a { display: inline-grid; place-items: center; min-height: 44px; }
 @media (prefers-reduced-motion: no-preference) { .adm__stamp { animation: adm-stamp 3.2s ease-in-out infinite; } }
 @keyframes adm-stamp { 0%, 55%, 100% { transform: translateY(-10px); } 68%, 78% { transform: translateY(4px); } }

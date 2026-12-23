@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { IconChevronRight } from "../../components/icons";
 import { LoginTicket } from "../auth/LoginTicket";
 import { DemoNotice } from "../components/DemoNotice";
@@ -7,7 +7,6 @@ import { PerkIcon } from "../components/PerkIcon";
 import { BuyerArt, SellerArt } from "../components/RoleArt";
 import { FREE_RADIUS_KM } from "../geo";
 import { RETENTION_DAYS, usePremium, type Role } from "../store";
-import { useApiRuntime } from "../../api/context";
 import { useTilt } from "../tilt";
 import { useT } from "../../i18n";
 import "./role.css";
@@ -63,7 +62,6 @@ function Crest() {
  */
 export function PremiumHome() {
   const t = useT();
-  const { mode } = useApiRuntime();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const openedHere = (useLocation().state as { popup?: boolean } | null)?.popup === true;
@@ -98,7 +96,6 @@ export function PremiumHome() {
         />
       </div>
       <p className="card__meta role-foot">{t("role.foot")}</p>
-      {mode === "mock" ? <p className="card__meta role-admin"><Link to="/premium/admin">Practice admin screen</Link></p> : null}
       <DemoNotice />
       {login ? <LoginTicket role={login} onRole={(r) => setParams({ login: r }, { replace: true, state: { popup: openedHere } })} onClose={close} /> : null}
     </div>

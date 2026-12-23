@@ -29,3 +29,11 @@ export function answerNameRequest(approve: boolean, reason?: string) {
     return { ...s, seller: approve ? { ...s.seller, nameLog, name: r.name, nameRequest: null } : { ...s.seller, nameLog, nameRequest: { ...r, ...why, status: "declined" } } };
   });
 }
+
+/** The super admin takes an answer back: the shop has its old name again and the request waits. False if the seller has moved on since. */
+export function reopenName(from: string, to: string, askedAt: number, wasYes: boolean): boolean {
+  const { seller } = premiumStore().get();
+  if (seller.name !== (wasYes ? to : from) || seller.nameRequest?.status === "waiting" || (!wasYes && seller.nameRequest && seller.nameRequest.name !== to)) return false;
+  premiumStore().update((s) => ({ ...s, seller: { ...s.seller, name: from, nameRequest: { name: to, at: askedAt, status: "waiting" } } }));
+  return true;
+}

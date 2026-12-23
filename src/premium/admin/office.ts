@@ -1,0 +1,162 @@
+import { useSyncExternalStore } from "react";
+import { answerChange, reopenChange } from "../../seller/edits";
+import type { ChangeRequest } from "../../seller/store";
+import { answerNameRequest, reopenName } from "../desk/shopName";
+import type { Pt } from "../geo";
+import type { SellerProfile } from "../store";
+import { TOWNS } from "../world";
+
+/**
+ * The practice admin office: three admins with their own departments, and the
+ * super admin above them. It runs in this browser only. The real rules are on
+ * the server (docs/specs/admin-permission-matrix-R4.md in the backend).
+ */
+export const DEPTS = {
+  names: { title: "Shop names", text: "A shop wants a new name." },
+  verify: { title: "New shops", text: "Check a shop is real before it gets its badge." },
+  ledger: { title: "Locked ledgers", text: "A seller asks to change a day that is locked." },
+  money: { title: "Payments", text: "A seller paid twice, or paid and got nothing." },
+  results: { title: "Results", text: "A published result has a mistake." },
+  help: { title: "Customer help", text: "Lost numbers, blocked accounts and complaints." }
+} as const;
+export type Dept = keyof typeof DEPTS;
+export const DEPT_IDS = Object.keys(DEPTS) as Dept[];
+/** One admin checks these, and the super admin has the last word. */
+export const TWO_PEOPLE: readonly Dept[] = ["results", "money"];
+export const ADMINS = ["a1", "a2", "a3"] as const;
+export type AdminId = (typeof ADMINS)[number];
+export type Desk = "super" | AdminId;
+export const deskName = (d: Desk) => (d === "super" ? "Super admin" : `Admin ${d.slice(1)}`);
+
+export interface Case {
+  id: string; dept: Dept; shop: string; title: string; at: number;
+  lines: { field: string; from: string; to: string }[];
+  why?: string; loc?: Pt | null; sample?: true;
+  /** An admin has said yes; the super admin has not yet answered. */
+  checked?: { by: Desk; at: number };
+}
+export type Act = "approved" | "declined" | "checked" | "removed" | "undone" | "team";
+export interface Entry { id: string; at: number; by: Desk; act: Act; title: string; shop: string; reason?: string; /** What was answered, so it can be undone. */ item?: Case; undone?: true }
+export interface Office { who: Desk | null; holds: Record<Dept, AdminId>; off: AdminId[]; samples: Case[] | null; log: Entry[] }
+
+export const HOLDS: Record<Dept, AdminId> = { names: "a1", verify: "a1", ledger: "a2", money: "a2", results: "a3", help: "a3" };
+const START: Office = { who: null, holds: HOLDS, off: [], samples: null, log: [] };
+const STORE = "dd.office";
+const WHO = "dd.practice.office.who";
+const listeners = new Set<() => void>();
+let state: Office | null = null;
+
+function read(): Office {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE) ?? "null") as Partial<Office> | null;
+    const who = sessionStorage.getItem(WHO) as Desk | null;
+    const holds = Object.fromEntries(DEPT_IDS.map((d) => [d, ADMINS.find((a) => a === raw?.holds?.[d]) ?? HOLDS[d]])) as Record<Dept, AdminId>;
+    return {
+      who: who === "super" || ADMINS.some((a) => a === who) ? who : null, holds,
+      off: ADMINS.filter((a) => raw?.off?.includes(a)), samples: Array.isArray(raw?.samples) ? raw.samples : null, log: Array.isArray(raw?.log) ? raw.log : []
+    };
+  } catch { return START; }
+}
+export const office = (): Office => (state ??= read());
+function set(patch: Partial<Office>) {
+  state = { ...office(), ...patch };
+  const { who, ...kept } = state;
+  try {
+    localStorage.setItem(STORE, JSON.stringify(kept));
+    if (who) sessionStorage.setItem(WHO, who); else sessionStorage.removeItem(WHO);
+  } catch { /* kept for this visit only */ }
+  listeners.forEach((l) => l());
+}
+const subscribe = (l: () => void) => { listeners.add(l); return () => void listeners.delete(l); };
+export const useOffice = () => useSyncExternalStore(subscribe, office, office);
+/** Tests only. */
+export const resetOffice = () => { state = null; };
+
+let n = 0;
+const note = (e: Omit<Entry, "id" | "at" | "by">): Entry => ({ ...e, id: `${Date.now().toString(36)}${(n++).toString(36)}`, at: Date.now(), by: office().who ?? "super" });
+const logged = (e: Entry) => [e, ...office().log].slice(0, 200);
+
+export function enter(who: Desk): string | null {
+  if (who !== "super" && office().off.includes(who)) return "The super admin has paused this login.";
+  set({ who, samples: office().samples ?? samples(Date.now()) });
+  return null;
+}
+export const leave = () => set({ who: null });
+
+const hour = 3600_000;
+const samples = (now: number): Case[] => [
+  { id: "s1", dept: "names", shop: "Joy Lottery", title: "New shop name", at: now - 26 * 60_000, lines: [{ field: "Shop name", from: "Joy Lottery", to: "Joy Guru Lottery Centre" }], loc: TOWNS[1]?.loc ?? null, sample: true },
+  { id: "s2", dept: "names", shop: "New Star", title: "New shop name", at: now - 27 * hour, lines: [{ field: "Shop name", from: "New Star", to: "Official Dear Lottery 9800000000" }], loc: TOWNS[2]?.loc ?? null, sample: true },
+  { id: "s3", dept: "verify", shop: "Maa Tara Tickets", title: "Give this shop its badge", at: now - 3 * hour, lines: [{ field: "Shop photo", from: "None", to: "Sent" }, { field: "Badge", from: "Not checked", to: "Checked shop" }], sample: true },
+  { id: "s4", dept: "money", shop: "Das Lottery", title: "Paid twice for one theme", at: now - 5 * hour, lines: [{ field: "Payments counted", from: "2", to: "1" }], why: "The money left my account two times.", sample: true },
+  { id: "s5", dept: "results", shop: "Dear 6 PM, sample draw", title: "One number typed wrong", at: now - 2 * hour, lines: [{ field: "4th prize, sample", from: "1234", to: "1243" }], why: "It does not match the printed sheet.", sample: true },
+  { id: "s6", dept: "help", shop: "A customer", title: "Cannot sign in on a new phone", at: now - 50 * 60_000, lines: [{ field: "Account", from: "Blocked", to: "Open" }], sample: true }
+];
+
+const NAME = "own-name";
+/** Everything waiting: what this phone's own shop asked for, then the samples. */
+export function casesOf(o: Office, seller: SellerProfile, requests: ChangeRequest[]): Case[] {
+  const shop = seller.name || "Your shop";
+  const ask = seller.nameRequest;
+  return [
+    ...(ask?.status === "waiting" ? [{ id: NAME, dept: "names" as const, shop, title: "New shop name", at: ask.at, loc: seller.loc, lines: [{ field: "Shop name", from: seller.name, to: ask.name }] }] : []),
+    ...requests.filter((r) => r.status === "waiting").map((r) => {
+      const label = r.edits[0]?.label ?? "";
+      return { id: r.id, dept: "ledger" as const, shop, title: r.edits.every((e) => e.label === label) ? label : `${r.edits.length} changes`, at: Date.parse(r.at), lines: r.edits.map(({ field, from, to }) => ({ field, from, to })), ...(r.why ? { why: r.why } : {}) };
+    }),
+    ...(o.samples ?? [])
+  ];
+}
+/** The super admin sees everything; an admin sees their own departments, without what is already with the super admin. */
+export const seenBy = (o: Office, all: Case[]) => (o.who === "super" ? all : all.filter((c) => o.holds[c.dept] === o.who && !c.checked));
+
+function carry(c: Case, yes: boolean, reason?: string) {
+  if (c.sample) set({ samples: (office().samples ?? []).filter((s) => s.id !== c.id) });
+  else if (c.dept === "names") answerNameRequest(yes, reason);
+  else answerChange(c.id, yes, reason);
+}
+const allowed = (c: Case) => { const o = office(); return o.who === "super" || (!!o.who && !o.off.includes(o.who) && o.holds[c.dept] === o.who); };
+
+export function answer(c: Case, yes: boolean, reason?: string) {
+  const o = office();
+  if (!allowed(c)) return;
+  const why = reason ? { reason } : {};
+  if (yes && o.who && o.who !== "super" && TWO_PEOPLE.includes(c.dept)) {
+    const checked = { by: o.who, at: Date.now() };
+    set({ samples: (o.samples ?? []).map((s) => (s.id === c.id ? { ...s, checked } : s)), log: logged(note({ act: "checked", title: c.title, shop: c.shop })) });
+    return;
+  }
+  carry(c, yes, reason);
+  set({ log: logged(note({ act: yes ? "approved" : "declined", title: c.title, shop: c.shop, item: c, ...why })) });
+}
+
+/** Super admin only: takes a request away for good reason. The seller is told, and it can be brought back. */
+export function remove(c: Case, reason: string) {
+  if (office().who !== "super") return;
+  carry(c, false, `Removed by the super admin: ${reason}`);
+  set({ log: logged(note({ act: "removed", title: c.title, shop: c.shop, item: c, reason })) });
+}
+
+/** Super admin only: puts things back as they were before an answer, and the request waits again. */
+export function undo(id: string): string | null {
+  const o = office();
+  const e = o.log.find((x) => x.id === id);
+  if (o.who !== "super" || !e?.item || e.undone) return "This can't be undone.";
+  const c = e.item;
+  const ok = c.sample ? true : c.dept === "names" ? reopenName(c.lines[0]?.from ?? "", c.lines[0]?.to ?? "", c.at, e.act === "approved") : reopenChange(c.id);
+  if (!ok) return "The shop has changed this again since then, so it can't be undone here.";
+  const log = logged(note({ act: "undone", title: c.title, shop: c.shop })).map((x) => (x.id === id ? { ...x, undone: true as const } : x));
+  set({ log, ...(c.sample ? { samples: [c, ...(o.samples ?? [])] } : {}) });
+  return null;
+}
+
+export function giveDept(dept: Dept, to: AdminId) {
+  const o = office();
+  if (o.who !== "super" || o.holds[dept] === to) return;
+  set({ holds: { ...o.holds, [dept]: to }, log: logged(note({ act: "team", title: `${DEPTS[dept].title} given to ${deskName(to)}`, shop: `Was with ${deskName(o.holds[dept])}` })) });
+}
+export function pause(a: AdminId, off: boolean) {
+  const o = office();
+  if (o.who !== "super") return;
+  set({ off: off ? [...o.off.filter((x) => x !== a), a] : o.off.filter((x) => x !== a), log: logged(note({ act: "team", title: `${deskName(a)} ${off ? "paused" : "switched on"}`, shop: off ? "Cannot sign in" : "Can sign in again" })) });
+}
