@@ -1,10 +1,10 @@
 import { NavLink } from "react-router";
-import { IconLedger, IconMap, IconStore } from "../../components/icons";
+import { IconLayers, IconLedger, IconMap, IconStore } from "../../components/icons";
 
 /**
  * The sections of each dashboard, as tabs at the top of its pages. The
  * customer dashboard has Find tickets and My ledger; the seller dashboard
- * has the Seller desk and the Shop ledger.
+ * has the Desk, its Tickets and the Ledger.
  */
 const TABS = {
   customer: [
@@ -12,8 +12,9 @@ const TABS = {
     { to: "/premium/ledger", label: "My ledger", Icon: IconLedger }
   ],
   seller: [
-    { to: "/premium/seller", label: "Seller desk", Icon: IconStore },
-    { to: "/premium/shop-ledger", label: "Shop ledger", Icon: IconLedger }
+    { to: "/premium/seller", label: "Desk", Icon: IconStore },
+    { to: "/premium/tickets", label: "Tickets", Icon: IconLayers },
+    { to: "/premium/shop-ledger", label: "Ledger", Icon: IconLedger }
   ]
 } as const;
 

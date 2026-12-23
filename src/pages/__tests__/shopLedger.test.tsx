@@ -16,7 +16,7 @@ describe("shop ledger", () => {
   it("adds a bundle, marks unsold tickets and keeps customer credit", async () => {
     renderApp("/premium/shop-ledger", createMockClient(), "mock");
     expect(await screen.findByRole("heading", { name: "Shop ledger" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Seller dashboard" })).toHaveTextContent("Shop ledger");
+    expect(screen.getByRole("navigation", { name: "Seller dashboard" })).toHaveTextContent(/Desk.*Tickets.*Ledger/);
 
     await userEvent.click(screen.getByTestId("sl-add"));
     const sheet = await screen.findByTestId("sl-add-sheet");

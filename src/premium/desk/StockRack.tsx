@@ -1,61 +1,53 @@
 import { useState } from "react";
 import { IconChevronDown, IconTrash } from "../../components/icons";
-import { formatDrawDate } from "../../domain/time";
-import { availableIn } from "../availability";
-import { haptic, HAPTIC_SOLD, HAPTIC_TAP } from "../haptics";
-import { batchCount, SLOT_LABEL, type DrawSlot, type StockBatch } from "../receipt";
+import { batchCount, type StockBatch } from "../receipt";
+import { countStock, heldIn, isPast } from "../stock";
 import { premiumStore } from "../store";
+import { NumberSheet, NumberTile } from "./NumberTile";
 
 const pad = (n: number) => String(n).padStart(5, "0");
-const TONE: Record<DrawSlot, string> = { "1pm": "sun", "6pm": "dusk", "8pm": "night" };
 
-const patch = (id: string, fn: (b: StockBatch) => StockBatch[]) =>
-  premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: s.seller.batches.flatMap((b) => (b.id === id ? fn(b) : [b])) } }));
-
-function BundleCard({ b }: { b: StockBatch }) {
+function BundleCard({ b, now }: { b: StockBatch; now: number }) {
   const [open, setOpen] = useState(false);
-  const all = batchCount(b);
-  const left = availableIn(b).length;
-  const sold = new Set(b.sold);
+  const [more, setMore] = useState<number | null>(null);
+  const [sure, setSure] = useState(false);
+  const { all, left, held, sold } = countStock([b]);
+  const past = isPast(b, now);
+  const state = [left ? `${left} of ${all} left` : held ? "None left" : "All sold", held ? `${held} on hold` : "", `${b.perNumber} of each`].filter(Boolean).join(" · ");
   return (
-    <li className="bundle" data-testid="stock-item">
+    <li className="bundle" data-testid="stock-item" data-out={!left || undefined}>
       <button type="button" className="bundle__face" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className="bundle__series"><small>Series</small>{b.series}</span>
         <span className="bundle__main">
           <b>{pad(b.from)}{b.to > b.from ? <> <i>to</i> {pad(b.to)}</> : null}</b>
-          <span className="meter" aria-hidden="true"><i style={{ width: `${((all - left) / all) * 100}%` }} /></span>
-          <small>{left ? `${left} of ${all} left` : "All sold"} · {b.perNumber} of each</small>
+          <span className="meter" aria-hidden="true"><i style={{ width: `${(sold / all) * 100}%` }} /><i data-part="hold" style={{ width: `${(held / all) * 100}%` }} /></span>
+          <small>{past ? `${sold} of ${all} sold · ${all - sold} unsold` : state}</small>
         </span>
         <IconChevronDown aria-hidden="true" />
       </button>
       {open ? (
         <div className="bundle__nums">
-          <p>Tap a number when it sells out. Tap again to undo.</p>
-          <div>
-            {Array.from({ length: all }, (_, i) => b.from + i).map((n) => (
-              <button key={n} type="button" aria-pressed={sold.has(n)} onClick={() => {
-                haptic(sold.has(n) ? HAPTIC_TAP : HAPTIC_SOLD);
-                patch(b.id, (x) => [{ ...x, sold: sold.has(n) ? x.sold.filter((k) => k !== n) : [...x.sold, n] }]);
-              }}>{pad(n)}</button>
-            ))}
-          </div>
-          <button type="button" className="btn btn--ghost" aria-label={`Delete ${b.series} ${b.from}`} onClick={() => patch(b.id, () => [])}><IconTrash aria-hidden="true" /> Remove this bundle</button>
+          {past ? <p>This draw has happened, so nothing can change here. Unsold tickets are in your Shop ledger.</p> : (
+            <>
+              <p>Tap the number to mark it <strong>sold</strong>. Tap the dots for <strong>hold</strong>, credit or a row.</p>
+              <div className="nums">{Array.from({ length: batchCount(b) }, (_, i) => b.from + i).map((n) => <NumberTile key={n} b={b} n={n} onMore={setMore} />)}</div>
+            </>
+          )}
+          {sure ? (
+            <div className="bundle__sure" role="alert">
+              <p>Remove {b.series} {pad(b.from)}{b.to > b.from ? ` to ${pad(b.to)}` : ""}{heldIn(b).length ? ` and its ${heldIn(b).length} on hold` : ""}?</p>
+              <button type="button" className="btn" onClick={() => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, batches: s.seller.batches.filter((x) => x.id !== b.id) } }))}>Remove</button>
+              <button type="button" className="btn btn--primary" onClick={() => setSure(false)}>Keep it</button>
+            </div>
+          ) : <button type="button" className="btn btn--ghost" aria-label={`Remove ${b.series} ${pad(b.from)}`} onClick={() => setSure(true)}><IconTrash aria-hidden="true" /> Remove this bundle</button>}
         </div>
       ) : null}
+      {more !== null ? <NumberSheet b={b} n={more} onClose={() => setMore(null)} /> : null}
     </li>
   );
 }
 
-/** Stock grouped by draw, each batch as a bundle of tickets that empties as numbers sell. */
-export function StockRack({ groups }: { groups: [string, StockBatch[]][] }) {
-  return groups.map(([k, bs]) => {
-    const [date = "", s = "1pm"] = k.split("|");
-    const slot = s as DrawSlot;
-    return (
-      <div key={k} className="rack" data-tone={TONE[slot]}>
-        <h3>{SLOT_LABEL[slot]} <span>{formatDrawDate(date, "short")}</span></h3>
-        <ul>{bs.map((b) => <BundleCard key={b.id} b={b} />)}</ul>
-      </div>
-    );
-  });
+/** The bundles of one draw, each filling with red as its numbers sell. */
+export function StockRack({ batches, now, tone }: { batches: StockBatch[]; now: number; tone: string }) {
+  return <div className="rack" data-tone={tone}><ul>{batches.map((b) => <BundleCard key={b.id} b={b} now={now} />)}</ul></div>;
 }

@@ -67,7 +67,7 @@ export function Shopfront({ seller, now, upcoming, openNumbers, note, onRename, 
       <header>
         <p>Seller desk · {formatDrawDate(istDate(now), "short")}</p>
         <h1 id="desk-title">{greeting(h)}{name ? "," : ""} {name || "and welcome"}{name ? <RenameButton seller={seller} onClick={onRename} /> : null}</h1>
-        {seller.nameRequest?.status === "waiting" ? <p className="shopfront__wait">New name “{seller.nameRequest.name}” is waiting for the admin</p> : seller.nameRequest ? <p className="shopfront__wait">The admin declined “{seller.nameRequest.name}”</p> : null}
+        {seller.nameRequest?.status === "waiting" ? <p className="shopfront__wait">New name “{seller.nameRequest.name}” is waiting for the admin</p> : seller.nameRequest ? <p className="shopfront__wait">The admin declined “{seller.nameRequest.name}”{seller.nameRequest.reason ? `: ${seller.nameRequest.reason}` : ""}</p> : null}
       </header>
       <div className="sf" aria-hidden="true">
         <div className="sf__sign"><span style={{ fontSize: `clamp(0.9375rem, ${Math.max(3.6, Math.min(7, 90 / Math.max(8, name.length || 9)))}vw, 1.75rem)` }}>{name || "Your shop"}</span></div>
@@ -88,7 +88,7 @@ export function Shopfront({ seller, now, upcoming, openNumbers, note, onRename, 
           <button type="button" className="shop-switch" onClick={() => onChange({ sharing: !sharing })}>{sharing ? "Go offline" : "Go live"}</button>
           <button type="button" className="shop-switch shop-switch--soft" aria-pressed={out} disabled={allSold} onClick={() => onChange({ outOfStock: !seller.outOfStock })}>Out of stock</button>
         </div>
-        {allSold ? <p>Every number for your upcoming draws is sold. Add more to show as in stock.</p> : seller.outOfStock ? <p>Tap Out of stock again when you have tickets.</p> : null}
+        {allSold ? <p>Every number for your next draws is sold or on hold. Add more to show as in stock.</p> : seller.outOfStock ? <p>Tap Out of stock again when you have tickets.</p> : null}
         {note ? <p className="field__error" role="status">{note}</p> : null}
       </div>
     </section>

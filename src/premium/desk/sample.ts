@@ -1,6 +1,7 @@
 import { fromLngLat } from "../geo";
 import { nextDrawDate } from "../draws";
 import { parseReceipt, sampleReceipt } from "../receipt";
+import { shopLedgerStore } from "../../seller/store";
 import { premiumStore, requestCallBack, type PremiumState } from "../store";
 
 const PREFIX = "sample-";
@@ -19,6 +20,7 @@ export function loadSample() {
 
 /** Takes the sample away again and keeps anything the seller has added or changed since. */
 export function clearSample() {
+  for (const b of shopLedgerStore().get().bundles) if (b.deskId?.startsWith(PREFIX)) shopLedgerStore().removeBundle(b.id);
   premiumStore().update((s) => ({
     ...s,
     calls: (s.calls ?? []).filter((c) => c.shopId !== "own"),

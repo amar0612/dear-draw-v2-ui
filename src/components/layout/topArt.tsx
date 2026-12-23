@@ -46,13 +46,6 @@ export const TicketPlusArt = () => (
   </svg>
 );
 
-export const SellArt = () => (
-  <svg viewBox="0 0 32 32" aria-hidden="true">
-    <path d="M3 5h20v18H3z" fill="#fff1cf" /><path d="M7 10h12M7 15h8" stroke="#b98f3f" strokeWidth="2" strokeLinecap="round" />
-    <g transform="rotate(-14 22 21)"><rect x="12.500" y="15" width="18" height="11" rx="3" fill="#c3291d" stroke="#070b14" strokeWidth="1.200" /><path d="m17.500 20.500 3 3 5.500-6" stroke="#fff" strokeWidth="2.400" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g>
-  </svg>
-);
-
 export const CallArt = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true">
     <path d="M8 4c2-1 3.500 0 4.500 2l1.500 3.500c.6 1.500 0 2.500-1.500 3.500 1.200 3 3.500 5.300 6.500 6.500 1-1.500 2-2.100 3.500-1.500L26 19.500c2 1 3 2.500 2 4.500-1.500 3-4 4.500-7 4C12 26.500 5.500 20 4 11c-.5-3 1-5.500 4-7z" fill="#4fcf8e" /><path d="M19 5a8.500 8.500 0 0 1 8 8M19 10a4 4 0 0 1 3.500 3.500" stroke="#ffe3a1" strokeWidth="2.200" fill="none" strokeLinecap="round" />
@@ -81,5 +74,12 @@ export const CreditArt = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true">
     <circle cx="13" cy="13" r="10" fill="#ffd05c" /><circle cx="13" cy="13" r="7.500" fill="none" stroke="#b8791c" strokeWidth="1.400" /><path d="M9.500 8.500h7M9.500 11.500h7M10 8.500c6 0 6 6 0 6l5 4.500" stroke="#7a4a08" strokeWidth="1.700" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     <circle cx="23" cy="23" r="7" fill="#17855a" stroke="#070b14" strokeWidth="1.500" /><path d="M20 21.500h6l-2-2M26 24.500h-6l2 2" stroke="#fff" strokeWidth="1.700" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+export const HoldArt = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M4 8h24v20H4z" fill="#f0a03c" /><path d="M7 11h18v14H7z" fill="#fff1cf" /><path d="M10 16h12M10 20.500h7" stroke="#b98f3f" strokeWidth="2" strokeLinecap="round" />
+    <circle cx="16" cy="7" r="5" fill="#c3291d" /><circle cx="14.500" cy="5.500" r="1.500" fill="#ffb3a8" />
   </svg>
 );

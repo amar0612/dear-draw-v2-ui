@@ -34,7 +34,7 @@ const DAY: { when: string; title: string; text: string; art: ReactNode }[] = [
     art: <><path d="M58 14 h64 v80 l-8 -6 -8 6 -8 -6 -8 6 -8 -6 -8 6 -8 -6 -8 6z" fill="#fff8e4" /><path d="M68 30 h44 M68 42 h44 M68 54 h30 M68 66 h44" stroke="#b98f3f" strokeWidth="4" strokeLinecap="round" /><g className="day-scan"><path d="M44 24 v-14 h14 M136 24 v-14 h-14 M44 84 v14 h14 M136 84 v14 h-14" stroke={ink} strokeWidth="4" fill="none" /><path d="M46 52 h88" stroke="#c8553d" strokeWidth="3" /></g></>
   },
   {
-    when: "All day", title: "Tap when it sells", text: "Say or type the number and mark it sold. Customers stop coming for it.",
+    when: "All day", title: "Tap when it sells", text: "On the Tickets page, tap a number to mark it sold. Tap its dots to keep it on hold for someone.",
     art: <><g transform="rotate(-6 90 54)"><rect x="34" y="28" width="112" height="52" rx="8" fill="#fff8e4" /><path d="M62 30 V78" stroke="#b98f3f" strokeWidth="2" strokeDasharray="4 4" /><text x="104" y="62" textAnchor="middle" fontSize="20" fontWeight="700" fontFamily="var(--font-mono)" fill={ink}>54660</text></g><g className="day-stamp"><circle cx="136" cy="78" r="19" fill="#17663f" /><path d="M127 78 l7 7 12 -13" stroke="#fff" strokeWidth="4.500" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g></>
   },
   {

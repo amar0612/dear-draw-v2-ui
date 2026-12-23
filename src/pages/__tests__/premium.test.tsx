@@ -89,7 +89,8 @@ describe("premium demo", () => {
     expect(premiumStore().get().role).toBe("seller");
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByTestId("add-tickets")).toBeNull();
-    expect(screen.getAllByTestId("stock-item").length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole("link", { name: "Open your tickets" }));
+    expect((await screen.findAllByTestId("stock-item")).length).toBeGreaterThan(0);
     expect(screen.getByText(/made up/)).toBeInTheDocument();
   });
 
@@ -136,7 +137,7 @@ describe("premium demo", () => {
       role: "seller",
       seller: { ...s.seller, name: "Test Shop", batches: [{ id: "v1", slot: "8pm", code: "E5", perNumber: 5, drawDate: future, series: "78G", from: 54650, to: 54699, qty: 250, sold: [] }] }
     }));
-    renderApp("/premium/seller", api(), "mock");
+    renderApp("/premium/tickets", api(), "mock");
     await userEvent.type(await screen.findByTestId("voice-input"), "five four six six zero");
     const hit = await screen.findByTestId("voice-hit");
     expect(hit).toHaveTextContent(/In stock · 5 tickets/);

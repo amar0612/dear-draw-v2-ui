@@ -139,3 +139,4 @@
 .signed .sl-grid { margin-bottom: var(--s-3); }
 .signed .sl-sheet > .card__meta, .signed .sl-sheet > div > .card__meta { text-align: center; text-wrap: balance; }
 @media (max-width: 359px) { .signed .sl-stat { padding: 8px 2px; } .signed .sl-stat dt { font-size: 0.75rem; } }
+.sl-price { margin: 0; padding: var(--s-3); border-radius: 14px; background: #ffe3a1; color: #2b1804; text-align: center; text-wrap: balance; }

@@ -4,18 +4,12 @@ import { IconChevronRight, IconCrown, IconMoon, IconSun, IconSunset } from "../.
 import { headlineTier } from "../../domain/drawView";
 import { bundleWins, drawIdOfBundle, pad5 } from "../../seller/domain";
 import { useShopResults } from "../../seller/useShopResults";
-import { availableIn } from "../availability";
-import { addDays, drawInstant, istDate, SLOTS } from "../draws";
-import { batchCount, SLOT_LABEL, type DrawSlot, type StockBatch } from "../receipt";
+import { addDays, drawInstant, istDate, SLOTS, untilDraw } from "../draws";
+import { SLOT_LABEL, type DrawSlot, type StockBatch } from "../receipt";
+import { countStock } from "../stock";
 
 const LOOK: Record<DrawSlot, { tone: string; Icon: typeof IconSun }> = { "1pm": { tone: "sun", Icon: IconSun }, "6pm": { tone: "dusk", Icon: IconSunset }, "8pm": { tone: "night", Icon: IconMoon } };
 
-function until(ms: number): string {
-  const m = Math.max(1, Math.ceil(ms / 60_000));
-  return m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)} h ${m % 60} min`;
-}
-
-const count = (bs: StockBatch[]) => ({ all: bs.reduce((n, b) => n + batchCount(b), 0), left: bs.reduce((n, b) => n + availableIn(b).length, 0) });
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Numbers in these bundles that are on the result, compared by digits as the shop ledger does. */
@@ -32,20 +26,22 @@ function winners(bs: StockBatch[], r: Result): { number: string; label: string }
 function Row({ slot, date, now, batches, result, onAdd }: { slot: DrawSlot; date: string; now: number; batches: StockBatch[]; result: Result | undefined; onAdd: () => void }) {
   const { tone, Icon } = LOOK[slot];
   const at = drawInstant(date, slot);
-  const { all, left } = count(batches);
+  const { all, left, held, sold } = countStock(batches);
+  const lapsed = batches.reduce((n, b) => n + (b.lapsed ?? 0), 0);
+  const unsold = batches.some((b) => b.settled) ? all - sold : 0;
   const top = result ? headlineTier(result)?.entries[0] : undefined;
   const won = result ? winners(batches, result) : [];
   return (
     <li className="feed__row" data-tone={tone} data-done={at <= now || undefined}>
       <span className="feed__dot" aria-hidden="true"><Icon /></span>
       <div className="feed__card">
-        <p className="feed__head"><b>{SLOT_LABEL[slot]}</b><span>{at > now ? until(at - now) : result ? "Result out" : "Waiting for result"}</span></p>
+        <p className="feed__head"><b>{SLOT_LABEL[slot]}</b><span>{at > now ? untilDraw(at - now) : result ? "Result out" : "Waiting for result"}</span></p>
         {at > now ? (
           all ? (
             <>
-              <p>{left ? <><strong>{plural(left, "number")}</strong> left to sell</> : <strong>All sold</strong>}</p>
-              <span className="meter" aria-hidden="true"><i style={{ width: `${((all - left) / all) * 100}%` }} /></span>
-              <small>{all - left} of {all} sold</small>
+              <p>{left ? <><strong>{plural(left, "number")}</strong> left to sell</> : <><strong>{held ? "Sold or on hold" : "All sold"}</strong>. Customers see you as out of stock for this draw.</>}</p>
+              <span className="meter" aria-hidden="true"><i style={{ width: `${(sold / all) * 100}%` }} /><i data-part="hold" style={{ width: `${(held / all) * 100}%` }} /></span>
+              <small>{sold} of {all} sold{held ? ` · ${held} on hold` : ""}</small>
             </>
           ) : <button type="button" className="feed__add" onClick={onAdd}>Add tickets for this draw</button>
         ) : result ? (
@@ -61,6 +57,7 @@ function Row({ slot, date, now, batches, result, onAdd }: { slot: DrawSlot; date
             <Link to={`/draws/${encodeURIComponent(result.draw_id)}`}>See full result <IconChevronRight aria-hidden="true" /></Link>
           </>
         ) : <p>It appears here as soon as it is published.</p>}
+        {unsold ? <p className="feed__unsold">{plural(unsold, "number")} not sold{lapsed ? ` (${lapsed} on hold)` : ""}. <Link to="/premium/shop-ledger">See it in your ledger</Link></p> : null}
       </div>
     </li>
   );
@@ -71,7 +68,7 @@ export function DayFeed({ batches, now, onAdd }: { batches: StockBatch[]; now: n
   const today = istDate(now);
   const { results, error } = useShopResults([{ date: today }]);
   const next = batches.filter((b) => b.drawDate === addDays(today, 1));
-  const { left } = count(next);
+  const { left } = countStock(next);
   return (
     <section className="feed" id="desk-sec-feed" aria-labelledby="feed-title" data-testid="day-feed">
       <h2 id="feed-title">Today at your counter</h2>

@@ -9,11 +9,15 @@ import type { StockBatch } from "./receipt";
 
 export type Role = "seller" | "customer";
 
+export interface NameAnswer { from: string; to: string; at: number; ok: boolean; reason?: string }
+
 export interface SellerProfile {
   name: string;
   phone: string;
   /** A new name the seller has asked for. Customers see `name` until an admin approves it. */
-  nameRequest?: { name: string; at: number; status: "waiting" | "declined" } | null;
+  nameRequest?: { name: string; at: number; status: "waiting" | "declined"; reason?: string } | null;
+  /** The admin's past answers, newest first. */
+  nameLog?: NameAnswer[];
   loc: Pt | null;
   /** Whether customers can see the shop and its stock. */
   sharing: boolean;

@@ -76,20 +76,29 @@ describe("shop name", () => {
     await ask("Lucky Centre");
     expect(seller().name).toBe("Lucky Centr");
     expect(screen.getByTestId("shop-status")).toHaveTextContent("“Lucky Centre” is waiting for the admin");
-    await userEvent.click(screen.getByRole("button", { name: "Decline" }));
-    expect(seller().name).toBe("Lucky Centr");
-    expect(screen.getByTestId("name-sheet")).toHaveTextContent("The admin declined");
-    await userEvent.type(screen.getByTestId("shop-name"), "Lucky Centre{Enter}");
-    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const mine = async () => within((await screen.findAllByTestId("name-request"))[0] as HTMLElement);
+    await userEvent.click(screen.getByRole("link", { name: "Open the admin screen" }));
+    let card = await mine();
+    expect(screen.getByTestId("adm-waiting")).toHaveTextContent("4");
+    await userEvent.click(card.getByRole("button", { name: "Decline" }));
+    await userEvent.click(card.getByRole("button", { name: "Please call us first" }));
+    await userEvent.click(card.getByRole("button", { name: "Decline" }));
+    expect(seller()).toMatchObject({ name: "Lucky Centr", nameRequest: { status: "declined", reason: "Please call us first" } });
+    await userEvent.click(screen.getByRole("link", { name: "Back to Seller desk" }));
+    expect(await screen.findByTestId("shop-status")).toHaveTextContent("declined “Lucky Centre”: Please call us first");
+    await ask("Lucky Centre");
+    await userEvent.click(screen.getByRole("link", { name: "Open the admin screen" }));
+    card = await mine();
+    await userEvent.click(card.getByRole("button", { name: "Approve" }));
     expect(seller()).toMatchObject({ name: "Lucky Centre", nameRequest: null });
   });
 
-  it("never offers the practice admin buttons outside the demo", async () => {
+  it("never offers the practice admin screen outside the demo", async () => {
     premiumStore().update((s) => ({ ...s, seller: { ...s.seller, name: "Old Name" } }));
     open("/premium/seller", true);
     await ask("New Name");
     expect(screen.getByTestId("name-sheet")).toHaveTextContent("Waiting for the admin");
-    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open the admin screen" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Cancel my request" }));
     expect(seller()).toMatchObject({ name: "Old Name", nameRequest: null });
   });
@@ -99,7 +108,7 @@ describe("seller header", () => {
   it("keeps the way home and shows seller buttons that fit the page", async () => {
     open();
     const bar = await screen.findByRole("navigation", { name: "Seller" });
-    expect(within(bar).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Add", "Sell", "Calls", "Ledger"]);
+    expect(within(bar).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "Tickets", "Add", "Calls", "Ledger"]);
     expect(screen.queryByTestId("top-menu")).toBeNull();
     await userEvent.click(within(bar).getByRole("link", { name: "Add tickets" }));
     await userEvent.keyboard("{Escape}");

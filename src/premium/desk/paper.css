@@ -132,7 +132,7 @@
 .name-board { justify-self: center; max-width: 100%; padding: 12px 22px; border: 3px solid #d9ab4e; border-radius: 12px; background: linear-gradient(180deg, #8d2335, #5b1220); color: #ffe3a1; font: 700 1.375rem/1.2 var(--font-display); overflow-wrap: anywhere; box-shadow: 0 8px 18px -8px rgb(60 20 0 / 0.8); }
 .name-board.is-old { opacity: 0.7; font-size: 1.0625rem; }
 .name-form__admin { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); padding: var(--s-3); border: 2px dashed #8a6420; border-radius: 16px; }
-.name-form__admin p { grid-column: 1 / -1; font-size: var(--fs-sm); }
+.name-form__admin p, .name-form__admin .btn { grid-column: 1 / -1; font-size: var(--fs-sm); }
 @media (prefers-reduced-motion: no-preference) { .receipt-art__caret { animation: caret 1.1s steps(1) infinite; } }
 @keyframes caret { 50% { opacity: 0; } }
 /* On phones the header has these shortcuts. */

@@ -22,7 +22,7 @@ const NAV: NavItem[] = [
   { to: "/insights", label: "nav.insights", short: "nav.insightsShort", Icon: IconPulse, end: false },
   { to: "/saved", label: "nav.saved", short: "nav.saved", Icon: IconBookmark, end: false }
 ];
-const isSellerPage = (path: string) => /^\/premium\/(seller|shop-ledger)/.test(path);
+const isSellerPage = (path: string) => /^\/premium\/(seller|tickets|on-hold|shop-ledger)/.test(path);
 const isKey = (x: string): x is Key => x.includes(".");
 /** Dashboard plus one link per draw. */
 const RESULTS_LINKS = 1 + RELEASE_1_DRAWS.length;

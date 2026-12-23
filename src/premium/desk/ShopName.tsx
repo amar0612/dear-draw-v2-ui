@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useApiRuntime } from "../../api/context";
 import { IconHourglass, IconPencil } from "../../components/icons";
 import { Sheet } from "../components/Sheet";
 import type { SellerProfile } from "../store";
-import { answerNameRequest, cancelNameRequest, cleanName, submitShopName } from "./shopName";
+import { cancelNameRequest, cleanName, submitShopName } from "./shopName";
 
 /** The pencil beside the shop's name, or a note while the admin has yet to answer. */
 export function RenameButton({ seller, onClick }: { seller: SellerProfile; onClick: () => void }) {
@@ -36,10 +37,9 @@ export function ShopNameSheet({ seller, onClose }: { seller: SellerProfile; onCl
           <p role="status">Customers keep seeing <strong>{current}</strong> until the admin says yes.</p>
           <button type="button" className="btn" onClick={cancelNameRequest}>Cancel my request</button>
           {mode === "mock" ? (
-            <div className="name-form__admin" role="group" aria-label="Practice: answer as the admin">
-              <p><strong>Practice only.</strong> Answer as the admin to see what happens:</p>
-              <button type="button" className="btn btn--primary" onClick={() => { answerNameRequest(true); onClose(); }}>Approve</button>
-              <button type="button" className="btn" onClick={() => answerNameRequest(false)}>Decline</button>
+            <div className="name-form__admin">
+              <p><strong>Practice only.</strong> Go to the admin's side and answer it yourself.</p>
+              <Link to="/premium/admin" className="btn btn--primary" onClick={onClose}>Open the admin screen</Link>
             </div>
           ) : null}
         </div>
@@ -53,7 +53,7 @@ export function ShopNameSheet({ seller, onClose }: { seller: SellerProfile; onCl
           else onClose();
         }}>
           <Board name={cleanName(name) || current || "Your shop"} />
-          {request?.status === "declined" ? <p className="field__error" role="status">The admin declined “{request.name}”. You can ask for a different name.</p> : null}
+          {request?.status === "declined" ? <p className="field__error" role="status">The admin declined “{request.name}”{request.reason ? `: ${request.reason}` : ""}. You can ask for a different name.</p> : null}
           <label className="field">
             <span className="field__label">{current ? "New name" : "Shop name"}</span>
             <input ref={input} className="input" maxLength={40} placeholder="e.g. Lucky Centre" value={name} onChange={(e) => { setName(e.target.value); setErr(null); }} data-testid="shop-name" />

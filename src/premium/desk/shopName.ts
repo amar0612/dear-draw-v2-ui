@@ -19,11 +19,13 @@ export function cancelNameRequest() {
   premiumStore().update((s) => ({ ...s, seller: { ...s.seller, nameRequest: null } }));
 }
 
-/** The admin's answer. In the demo it comes from the practice buttons; there is no admin service yet. */
-export function answerNameRequest(approve: boolean) {
+/** The admin's answer. In the demo it comes from the practice admin screen; there is no admin service yet. */
+export function answerNameRequest(approve: boolean, reason?: string) {
   premiumStore().update((s) => {
     const r = s.seller.nameRequest;
     if (r?.status !== "waiting") return s;
-    return { ...s, seller: approve ? { ...s.seller, name: r.name, nameRequest: null } : { ...s.seller, nameRequest: { ...r, status: "declined" } } };
+    const why = reason ? { reason } : {};
+    const nameLog = [{ from: s.seller.name, to: r.name, at: Date.now(), ok: approve, ...why }, ...(s.seller.nameLog ?? [])].slice(0, 20);
+    return { ...s, seller: approve ? { ...s.seller, nameLog, name: r.name, nameRequest: null } : { ...s.seller, nameLog, nameRequest: { ...r, ...why, status: "declined" } } };
   });
 }

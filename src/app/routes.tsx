@@ -28,6 +28,9 @@ export const routes: RouteObject[] = [
       { path: "premium/explore", lazy: async () => ({ Component: (await import("../premium/pages/ExplorePage")).ExplorePage }) },
       { path: "premium/ledger", lazy: async () => ({ Component: (await import("../pages/LedgerPage")).LedgerPage }) },
       { path: "premium/shop-ledger", lazy: async () => ({ Component: (await import("../premium/pages/ShopLedgerPage")).ShopLedgerPage }) },
+      { path: "premium/tickets", lazy: async () => ({ Component: (await import("../premium/pages/TicketsPage")).TicketsPage }) },
+      { path: "premium/on-hold", lazy: async () => ({ Component: (await import("../premium/pages/OnHoldPage")).OnHoldPage }) },
+      { path: "premium/admin", lazy: async () => ({ Component: (await import("../premium/pages/AdminPage")).AdminPage }) },
       { path: "premium/seller", lazy: async () => ({ Component: (await import("../premium/pages/SellerPage")).SellerPage }) },
       { path: "*", element: <NotFoundPage /> }
     ]

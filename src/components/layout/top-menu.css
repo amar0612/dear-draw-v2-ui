@@ -42,3 +42,7 @@ a.guide__row, button.guide__row { cursor: pointer; transition: transform 0.15s; 
 .topbar__end--seller .top-link { min-width: 50px; }
 @media (max-width: 374px) { .topbar__end--seller .top-link { min-width: 48px; } }
 @media (max-width: 345px) { .topbar:has(.topbar__end--seller) .brand { display: none; } .topbar__end--seller { flex: 1; justify-content: space-between; } }
+/* The brand steps aside when "On hold" joins the row; Home is still first. */
+@media (max-width: 430px) { .topbar:has([data-full]) .brand { display: none; } .topbar__end[data-full] { flex: 1; justify-content: space-between; } }
+@media (prefers-reduced-motion: no-preference) { .topbar__end--seller .top-link[href$="/on-hold"] { animation: hold-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); } }
+@keyframes hold-in { from { opacity: 0; transform: scale(0.3); } }

@@ -21,21 +21,23 @@ export function batchesFor(shop: Shop, slot: DrawSlot, date: string): StockBatch
 }
 
 export function availableIn(b: StockBatch): number[] {
-  const sold = new Set(b.sold);
+  const sold = new Set([...b.sold, ...(b.holds ?? []).map((h) => h.n)]);
   const out: number[] = [];
   for (let n = b.from; n <= b.to; n++) if (!sold.has(n)) out.push(n);
   return out;
 }
 
-export function stockSummary(shop: Shop, slot: DrawSlot, date: string): { available: number; soldOut: number } {
+/** `listed` counts every number for the draw; those neither available nor sold are on hold. */
+export function stockSummary(shop: Shop, slot: DrawSlot, date: string): { available: number; soldOut: number; listed: number } {
   let available = 0;
   let soldOut = 0;
+  let listed = 0;
   for (const b of batchesFor(shop, slot, date)) {
-    const a = availableIn(b).length;
-    available += a;
-    soldOut += b.to - b.from + 1 - a;
+    available += availableIn(b).length;
+    soldOut += b.sold.length;
+    listed += b.to - b.from + 1;
   }
-  return { available, soldOut };
+  return { available, soldOut, listed };
 }
 
 export interface NumberQuery {

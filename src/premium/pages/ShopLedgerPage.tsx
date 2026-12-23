@@ -34,6 +34,7 @@ import {
 } from "../../seller/domain";
 import { downloadText } from "../../seller/download";
 import { SHOP_SAMPLE_PREFIX, sampleShopLedger } from "../../seller/sample";
+import { ledgerTwin, useSettleDraws } from "../../seller/settle";
 import { shopLedgerStore, useShopLedger } from "../../seller/store";
 import { useShopResults } from "../../seller/useShopResults";
 import "../desk/desk.css";
@@ -91,6 +92,9 @@ export function ShopLedgerPage() {
     if (a === "credit") jumpTo("sl-sec-credit");
   });
 
+  // Tickets left on the desk at draw time arrive here as unsold.
+  useSettleDraws(now);
+
   // Old bundles go quietly; the page says they are kept 45 days.
   useEffect(() => void shopLedgerStore().purge(today), [today]);
 
@@ -103,7 +107,8 @@ export function ShopLedgerPage() {
   const dueNext = upcoming.filter((r) => drawAt(r.bundle) === nextAt);
   const toConfirm = rows.filter((r) => r.firstToConfirm);
   const imported = new Set(bundles.map((b) => b.deskId).filter(Boolean));
-  const deskNew = seller.batches.filter((b) => !imported.has(b.id));
+  const deskNew = seller.batches.filter((b) => !b.settled && !imported.has(b.id) && !ledgerTwin(b, bundles));
+  const noPrice = bundles.filter((b) => b.deskId && !b.buyPrice).length;
   const early = inPeriod.filter((r) => drawAt(r.bundle) > now).length;
   const lastDay = addDays(today, 7);
   const later = step(period, date, 1);
@@ -234,6 +239,7 @@ export function ShopLedgerPage() {
           {inPeriod.length ? <button type="button" onClick={exportCsv}>Save as a spreadsheet</button> : null}
           {mode === "mock" && (hasSample || bundles.length || credit.length) ? <button type="button" onClick={() => void loadSample()} data-testid="sl-sample">{hasSample ? "Reload sample" : "Try sample stock"}</button> : null}
         </div>
+        {noPrice ? <p className="sl-price" data-testid="sl-price">{noPrice} {noPrice === 1 ? "bundle" : "bundles"} from your desk {noPrice === 1 ? "has" : "have"} no buying price yet, so your profit looks too high. Open {noPrice === 1 ? "it" : "each one"} below and add the price.</p> : null}
         {note ? <p className="sl-note" role="status">{note}</p> : null}
       </section>
 

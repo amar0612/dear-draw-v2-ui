@@ -235,7 +235,7 @@ export function ExplorePage() {
                           <span className="cx-shop__name">
                             {shop.name}
                             {shop.own ? <span className="cx-badge">Your shop</span> : null}
-                            {st.soldOut && !st.available ? <span className="cx-badge cx-badge--out">Out of stock</span> : null}
+                            {st.listed && !st.available ? <span className="cx-badge cx-badge--out">Out of stock</span> : null}
                           </span>
                           <span className="cx-shop__meta">{formatKm(distKm(home, shop.loc))}{st.soldOut ? ` · ${st.soldOut} sold out` : ""}</span>
                         </span>

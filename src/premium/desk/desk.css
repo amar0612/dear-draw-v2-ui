@@ -99,8 +99,8 @@
 .feed__won ul { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
 .feed__won b { margin-right: 6px; font: 700 1.0625rem var(--font-mono); color: #ffe9b0; }
 .feed__note { text-align: center; font-size: var(--fs-sm); color: #c0c5e6; }
-.meter { display: block; height: 8px; overflow: hidden; border-radius: 8px; background: rgb(0 0 0 / 0.3); }
-.meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--p1), var(--p2)); transition: width 0.5s; }
+.meter { display: flex; height: 8px; overflow: hidden; border-radius: 8px; background: rgb(0 0 0 / 0.3); }
+.meter i { flex: none; display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--p1), var(--p2)); transition: width 0.5s; }
 
 /* A day in four pictures */
 .day-guide > summary { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgb(235 205 138 / 0.35); border-radius: 99px; color: var(--brass); font-weight: 700; cursor: pointer; list-style: none; }
@@ -135,14 +135,12 @@
 .bundle__main b i { font: 500 0.875rem var(--font-display); }
 .bundle__main small { font-size: var(--fs-sm); color: #55401c; }
 .bundle .meter { background: rgb(43 24 4 / 0.14); }
-.bundle .meter i { background: #17663f; }
+.bundle .meter i { background: #c3291d; }
+.meter i + i { border-radius: 0 8px 8px 0; }
+.meter i[data-part="hold"], .bundle .meter i[data-part="hold"] { background: #f0a03c; }
 .bundle__face > svg { width: 20px; height: 20px; transition: transform 0.2s; }
 .bundle__face[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .bundle__nums { display: grid; gap: var(--s-3); padding: var(--s-3); font-size: var(--fs-sm); text-align: center; }
-.bundle__nums > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
-.bundle__nums > div button { min-height: 44px; border: 0; border-radius: 8px; background: #fff6df; color: #2b1804; font: 700 0.9375rem var(--font-mono); cursor: pointer; transition: transform 0.15s, background 0.2s; }
-.bundle__nums > div button[aria-pressed="true"] { background: #17663f; color: #d9f5e5; text-decoration: line-through; }
-.bundle__nums > div button:active { transform: scale(0.9); }
 
 @media (min-width: 900px) {
   .day-guide ol { grid-auto-columns: minmax(0, 1fr); }
