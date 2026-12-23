@@ -60,6 +60,8 @@ export interface Bundle {
   cashed?: Record<string, number>;
   /** How many of those the agency has paid back. */
   cashBack?: Record<string, number>;
+  /** Who came with a winning ticket, by number. It stands before the name the ticket was sold under. */
+  winners?: Record<string, string>;
   /** Stock on credit: the day to be reminded of it again (YYYY-MM-DD). */
   remindAt?: string;
 }

@@ -6,6 +6,7 @@ import { SavedWatcher } from "../../saved/SavedWatcher";
 import { HealthIndicator } from "./HealthIndicator";
 import { MockBanner } from "./MockBanner";
 import { useShopOpen } from "../../premium/shopOpen";
+import { SignOutGuard } from "../../premium/components/SignOutGuard";
 import { SellerMenu } from "./SellerMenu";
 import { TopMenu } from "./TopMenu";
 import { useApiRuntime } from "../../api/context";
@@ -122,6 +123,7 @@ export function AppShell() {
       </main>
 
       <SavedWatcher />
+      <SignOutGuard />
 
       <nav className="bottom-nav" aria-label="Main">
         {BOTTOM_NAV.map(({ to, short, Icon, end }) => (

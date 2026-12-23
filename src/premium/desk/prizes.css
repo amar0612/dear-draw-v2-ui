@@ -108,3 +108,9 @@
 .wins__chart :is(th, td):first-child { text-align: left; }
 .wins__chart p { margin-top: var(--s-3); font-size: var(--fs-sm); color: #cdd1ee; }
 .wins__day { text-align: center; font-size: 1.25rem; }
+
+.wins__card :is(.name-it, .name-it__form) { margin: 0 var(--s-3); }
+.wins__card .name-it__form { grid-template-columns: minmax(0, 1fr); width: auto; }
+.wins__card .name-it { color: #6d1826; }
+.wins__card .input { width: 100%; min-width: 0; border: 1.5px solid #bb9756; background: #fffdf6; color: #2b1804; color-scheme: light; }
+.wins__card .field__label { color: #55401c; }

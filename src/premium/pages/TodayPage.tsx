@@ -5,12 +5,13 @@ import { formatDrawDate } from "../../domain/time";
 import { useNow } from "../../hooks/useNow";
 import { formatRupees, round2 } from "../../ledger/domain";
 import { customers, plural, plusMinus, prizeLines } from "../../seller/book";
-import { pad5, shopTotals, soldOf } from "../../seller/domain";
+import { ledgerTwin, pad5, shopTotals, soldOf } from "../../seller/domain";
 import { drawOf, rangeOf } from "../../seller/edits";
-import { PurchaseForm, SaleForm } from "../../seller/desks/forms";
+import { NameIt, PurchaseForm, SaleForm } from "../../seller/desks/forms";
 import { Guard } from "../../seller/desks/Guard";
 import { NumberMarks } from "../../seller/desks/NumberMarks";
-import { saleOf, type SaleOf, type Show } from "../../seller/desks/view";
+import { saleOf, useGuard, type SaleOf, type Show } from "../../seller/desks/view";
+import { shopLedgerStore } from "../../seller/store";
 import { useBook } from "../../seller/useBook";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
@@ -25,13 +26,17 @@ import "../../seller/bank.css";
 
 const TONE: Record<DrawSlot, string> = { "1pm": "sun", "6pm": "dusk", "8pm": "night" };
 const SHOWS: [Show, string][] = [["all", "All"], ["sold", "Sold"], ["returned", "Returned"], ["kept", "Not returned"], ["won", "Winners"]];
+function WinnerName({ bundle, num, who }: { bundle: string; num: string; who?: string | undefined }) {
+  const guard = useGuard();
+  return <NameIt who={who} onSave={(name, done) => guard({ kind: "winner", bundle, num, who: name }, done)} />;
+}
 type Open = { kind: "sale"; sale: SaleOf } | { kind: "purchase"; bundle: string } | null;
 
 /** Today's draws, open for corrections until midnight. After that the day is only in the ledger. */
 export function TodayPage() {
   const now = useNow(30_000).getTime();
   const today = istDate(now);
-  const { rows, sold, seller, loading, error } = useBook(now);
+  const { ledger, rows, sold, seller, loading, error } = useBook(now);
   const [params, setParams] = useSearchParams();
   const [show, setShow] = useState<Show>("all");
   const [open, setOpen] = useState<Open>(null);
@@ -55,12 +60,14 @@ export function TodayPage() {
   const coming = rows.filter((r) => drawInstant(r.bundle.date, r.bundle.slot) > now).sort((a, b) => drawInstant(a.bundle.date, a.bundle.slot) - drawInstant(b.bundle.date, b.bundle.slot));
   const buying = open?.kind === "purchase" ? rows.find((r) => r.bundle.id === open.bundle)?.bundle : undefined;
   const buyer = (id: string, nums: number[]) => {
-    const r = rows.find((x) => x.bundle.id === id);
-    if (!r) return;
+    // Read afresh: these numbers may have been marked sold a moment ago.
+    const r = { bundle: shopLedgerStore().get().bundles.find((x) => x.id === id) };
+    if (!r.bundle) return;
+    const b = r.bundle;
     const line = lines.find((l) => l.bundle.id === id && l.nums.includes(nums[0] ?? -1));
-    setOpen({ kind: "sale", sale: { bundle: r.bundle, nums, tickets: nums.reduce((s, n) => s + soldOf(r.bundle, pad5(n)), 0), price: line?.price ?? r.bundle.sellPrice, due: line?.due ?? 0, ...(line?.who ? { who: line.who } : {}) } });
+    setOpen({ kind: "sale", sale: { bundle: b, nums, tickets: nums.reduce((s, n) => s + soldOf(b, pad5(n)), 0), price: line?.price ?? b.sellPrice, due: line?.due ?? 0, ...(line?.who ? { who: line.who } : {}) } });
   };
-  const canName = new Set(lines.filter((l) => l.batchId).map((l) => l.bundle.id));
+  const canName = new Set(here.filter((r) => seller.batches.some((x) => ledgerTwin(x, ledger.bundles)?.id === r.bundle.id)).map((r) => r.bundle.id));
 
   return (
     <Guard>
@@ -112,7 +119,7 @@ export function TodayPage() {
             <section className="paper" aria-labelledby="day-wins">
               <h2 id="day-wins">Winning tickets</h2>
               {wins.length ? (
-                <ul className="day__wins">{wins.map((w) => <li key={w.key} data-testid="day-win"><b>{w.number}</b><span><strong>{w.tierLabel}, {plural(w.tickets)}</strong>{w.part === "sold" ? `${w.sale?.who ?? "Unknown customer"} won ${formatRupees(w.buyerPrize)}` : w.part === "kept" ? "You kept it, so the prize is yours" : "Returned, so no prize for you"}</span><em>{w.part === "returned" ? "–" : `+${formatRupees(w.total)}`}</em></li>)}</ul>
+                <ul className="day__wins">{wins.map((w) => <li key={w.key} data-testid="day-win"><b>{w.number}</b><span><strong>{w.tierLabel}, {plural(w.tickets)}</strong>{w.part === "sold" ? `${w.sale?.who ?? "Unknown customer"} won ${formatRupees(w.buyerPrize)}` : w.part === "kept" ? "You kept it, so the prize is yours" : "Returned, so no prize for you"}</span><em>{w.part === "returned" ? "–" : `+${formatRupees(w.total)}`}</em>{w.part === "sold" && !w.sale?.credit ? <WinnerName bundle={w.bundle.id} num={w.number} who={w.sale?.who} /> : null}</li>)}</ul>
               ) : <p>{waiting ? "Waiting for the result." : "None of your numbers won in this draw."}</p>}
               {wins.length ? <Link className="btn" to={`/premium/prizes?day=${today}`}>Collect on Prizes</Link> : null}
             </section>
@@ -124,7 +131,7 @@ export function TodayPage() {
                 <div key={r.bundle.id} className="day__bundle" data-testid="day-bundle">
                   <h3>{r.bundle.series} {rangeOf(r.bundle)}<small>{r.bundle.perNumber} of each, from {r.bundle.supplier}</small></h3>
                   <NumberMarks key={show} r={r} show={show} {...(canName.has(r.bundle.id) ? { onBuyer: (nums: number[]) => buyer(r.bundle.id, nums) } : {})} />
-                  <button type="button" className="sl-link" onClick={() => setOpen({ kind: "purchase", bundle: r.bundle.id })}>{r.bundle.buyPrice ? `Bought at ${formatRupees(r.bundle.buyPrice)}. Change` : "Add the buying price"}</button>
+                  <button type="button" className="sl-link" onClick={() => setOpen({ kind: "purchase", bundle: r.bundle.id })}>{r.bundle.buyPrice ? `Bought at ${formatRupees(r.bundle.buyPrice)}` : "Add the buying price"}, sold at {formatRupees(r.bundle.sellPrice)}. Change</button>
                 </div>
               ))}
               {show !== "all" && !(show === "won" ? wins.length : show === "sold" ? t.sold : show === "returned" ? t.returned : t.unsold) ? <p>None in this draw.</p> : null}
@@ -133,7 +140,7 @@ export function TodayPage() {
             <section className="paper" aria-labelledby="day-who">
               <h2 id="day-who">Who bought</h2>
               {buyers.length ? (
-                <ul className="day__buyers">{buyers.flatMap((c) => c.lines.map((l) => <li key={l.key}><button type="button" disabled={!l.batchId} onClick={() => setOpen({ kind: "sale", sale: saleOf(l) })} data-testid="day-buyer"><span><strong>{c.name}</strong>{l.series} {l.text}</span><span><b>{formatRupees(l.amount)}</b>{l.due > 0 ? <em>{formatRupees(l.due)} on credit</em> : "Paid"}</span></button></li>))}</ul>
+                <ul className="day__buyers">{buyers.flatMap((c) => c.lines.map((l) => <li key={l.key}><button type="button" disabled={!l.batchId} onClick={() => setOpen({ kind: "sale", sale: saleOf(l) })} data-testid="day-buyer"><span><strong>{c.name}</strong>{l.series} {l.text}</span><span><b>{formatRupees(l.amount)}</b>{l.due > 0 ? <em>{formatRupees(l.due)} on credit</em> : l.who || !l.batchId ? "Paid" : <u>Add name</u>}</span></button></li>))}</ul>
               ) : <p>Nothing was sold for this draw.</p>}
             </section>
           </>
@@ -148,7 +155,7 @@ export function TodayPage() {
         <p className="card__meta day__foot">At midnight this page empties for the next day, and today is locked in {seller.name ? `the ledger of ${seller.name}` : "your ledger"}. After that only the admin can change it.</p>
         <DemoNotice />
 
-        {open?.kind === "sale" ? <Sheet plain title={`${open.sale.bundle.series} ${open.sale.nums.length === 1 ? pad5(open.sale.nums[0] ?? 0) : `${open.sale.nums.length} numbers`}`} eyebrow="Buyer and price" onClose={() => setOpen(null)} testId="sale-sheet"><SaleForm s={open.sale} onDone={() => setOpen(null)} /></Sheet> : null}
+        {open?.kind === "sale" ? <Sheet plain title={`${open.sale.bundle.series} ${open.sale.nums.length === 1 ? pad5(open.sale.nums[0] ?? 0) : `${open.sale.nums.length} numbers`}`} eyebrow="Customer and price" onClose={() => setOpen(null)} testId="sale-sheet"><SaleForm s={open.sale} onDone={() => setOpen(null)} /></Sheet> : null}
         {buying ? <Sheet plain title={`${buying.series} ${rangeOf(buying)}`} eyebrow={drawOf(buying)} onClose={() => setOpen(null)} testId="purchase-sheet"><PurchaseForm b={buying} onDone={() => setOpen(null)} /></Sheet> : null}
       </div>
     </Guard>

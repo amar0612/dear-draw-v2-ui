@@ -4,6 +4,7 @@ import { useApiRuntime } from "../../api/context";
 import { useHealth } from "../../api/queries";
 import { LANGS, setLang, useLang, useT } from "../../i18n";
 import { Sheet } from "../../premium/components/Sheet";
+import { usePremium } from "../../premium/store";
 import { useSavedNumbers } from "../../saved/store";
 import { AlertsControl } from "../AlertsControl";
 import { BellArt, LanguageArt, SavedArt, ShopArt, StatusArt } from "./topArt";
@@ -29,11 +30,14 @@ export function TopMenu() {
   const bell = useRef<HTMLButtonElement>(null);
   const down = health.data?.status === "unavailable" || health.isError;
   const close = () => setOpen(false);
+  // Someone signed in goes back to their own dashboard, not to the sign-in page.
+  const { role } = usePremium();
+  const mine = role === "seller" ? "/premium/seller" : role === "customer" ? "/premium/explore" : "/premium";
   const status = down ? "down" : mode === "mock" ? "demo" : "ok";
 
   return (
     <div className="topbar__end">
-      <NavLink to="/premium" className="top-link" aria-label={t("shell.premiumLink")}><ShopArt /><span>{t("top.shops")}</span></NavLink>
+      <NavLink to={mine} className="top-link" aria-label={t(role === "seller" ? "nav.sellerDesk" : "shell.premiumLink")}><ShopArt /><span>{t(role === "seller" ? "top.desk" : "top.shops")}</span></NavLink>
       <NavLink to="/saved" className="top-link" aria-label={saved ? t("nav.savedCount", { n: saved }) : t("nav.saved")}>
         <SavedArt /><span>{t("top.saved")}</span>{saved ? <i>{saved}</i> : null}
       </NavLink>
@@ -52,7 +56,7 @@ export function TopMenu() {
                 </span>
               </Row>
             </li>
-            <li><Link to="/premium" className="guide__row" onClick={close}><Row art={<ShopArt />} title={t("menu.shops")} text={t("menu.shopsText")} /></Link></li>
+            <li><Link to={mine} className="guide__row" onClick={close}><Row art={<ShopArt />} title={t("menu.shops")} text={t("menu.shopsText")} /></Link></li>
             <li><Link to="/saved" className="guide__row" onClick={close}><Row art={<SavedArt />} title={t("nav.saved")} text={t("menu.savedText")} /></Link></li>
             <li><button type="button" className="guide__row" onClick={() => { close(); bell.current?.click(); }}><Row art={<BellArt />} title={t("menu.alerts")} text={t("menu.alertsText")} /></button></li>
             <li className="guide__row guide__row--status" data-status={status}>

@@ -62,7 +62,7 @@ describe("today's summary", () => {
   it("sells on credit with a name, and the credit page settles it", async () => {
     open("/premium/today?draw=1pm");
     await userEvent.click(await screen.findByRole("button", { name: /^54652, sold/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Buyer and price" }));
+    await userEvent.click(screen.getByRole("button", { name: "Customer and price" }));
     const sheet = await screen.findByTestId("sale-sheet");
     await userEvent.type(within(sheet).getByTestId("ed-who"), "Ravi");
     await userEvent.click(within(sheet).getByRole("button", { name: "On credit" }));

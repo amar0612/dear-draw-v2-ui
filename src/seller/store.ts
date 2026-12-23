@@ -68,7 +68,7 @@ export function isBundle(x: unknown): x is Bundle {
     (o.refundReceived === undefined || typeof o.refundReceived === "boolean") &&
     (o.paidSoFar === undefined || isNum(o.paidSoFar)) &&
     (o.collected === undefined || (Array.isArray(o.collected) && o.collected.every((k) => typeof k === "string"))) &&
-    isCounts(o.cashed) && isCounts(o.cashBack) && (o.remindAt === undefined || isDate(o.remindAt)) &&
+    isCounts(o.cashed) && (o.winners === undefined || (!!o.winners && typeof o.winners === "object" && Object.entries(o.winners).every(([k, v]) => /^\d{5}$/.test(k) && typeof v === "string"))) && isCounts(o.cashBack) && (o.remindAt === undefined || isDate(o.remindAt)) &&
     (o.deskId === undefined || typeof o.deskId === "string") &&
     (o.receipt === undefined || (typeof o.receipt === "object" && o.receipt !== null && Number.isInteger((o.receipt as { sn?: unknown }).sn))) &&
     (o.first === undefined || (typeof o.first === "object" && o.first !== null && typeof (o.first as { held?: unknown }).held === "boolean"))

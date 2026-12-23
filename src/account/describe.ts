@@ -32,6 +32,7 @@ const pay = (x: unknown) => (x === "credit" ? "On credit" : "Cash");
 const SAY: Record<string, [label: string, how: (x: unknown) => string]> = {
   name: ["Shop name", text], supplier: ["Agency", text], buyPrice: ["Price per ticket", money], sellPrice: ["Usual selling price", money], paid: ["Payment", pay], paidSoFar: ["Paid so far", money],
   unsold: ["Unsold, not returned", counts], refundPrice: ["Refund per ticket", money], refundReceived: ["Refund received", yes], collected: ["Prize money collected", claims],
+  winners: ["Customers with winning tickets", (x) => Object.entries((x ?? {}) as Record<string, string>).map(([n, who]) => `${n} ${who}`).join(", ") || NONE],
   cashed: ["Prizes paid to customers", claimCounts], cashBack: ["Paid back by the agency", claimCounts], sold: ["Numbers sold", list], sales: ["Who bought", sales], holds: ["On hold", sales],
   party: ["Name", text], amount: ["Amount", money], settled: ["Paid so far", money], note: ["Tickets", text], series: ["Series", text], perNumber: ["Tickets of each number", text], from: ["First number", (x) => pad5(Number(x))], to: ["Last number", (x) => pad5(Number(x))],
   buy: ["Bought from", (x) => { const b = x as { supplier?: string; price?: number; paid?: string } | undefined; return b ? `${b.supplier || "Agency not written"}, ${money(b.price)}, ${pay(b.paid)}` : NONE; }],

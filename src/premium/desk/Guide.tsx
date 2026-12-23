@@ -1,29 +1,34 @@
 import type { ReactNode } from "react";
 import { IconCheck } from "../../components/icons";
+import { Sheet } from "../components/Sheet";
 
 export interface Step { title: string; text: string; done: boolean; action: string; go: () => void }
 
-/** Four steps from an empty desk to an open shop. Only the next one has a button, so it is clear what to do. */
-export function SetupSteps({ steps, onSample }: { steps: Step[]; onSample: (() => void) | null }) {
+/**
+ * Four steps from an empty desk to an open shop. Only the next one has a
+ * button, so it is clear what to do. The first time it stays until the shop
+ * has opened; after that it is a reminder that can be closed.
+ */
+export function SetupSteps({ steps, onClose, onSample, foot }: { steps: Step[]; onClose?: () => void; onSample?: () => void; foot?: ReactNode }) {
   const next = steps.findIndex((s) => !s.done);
   const done = steps.filter((s) => s.done).length;
   return (
-    <section className="setup" aria-labelledby="setup-title" data-testid="setup">
-      <h2 id="setup-title">Open your shop in 4 steps</h2>
-      <p className="setup__count">{done} of {steps.length} done</p>
-      <ol>
-        {steps.map((s, i) => (
-          <li key={s.title} className={s.done ? "is-done" : i === next ? "is-next" : undefined} aria-current={i === next ? "step" : undefined}>
-            <span className="setup__no">{s.done ? <IconCheck aria-label="Done" /> : i + 1}</span>
-            <div>
-              <h3>{s.title}</h3>
-              {i === next ? <><p>{s.text}</p><button type="button" className="btn btn--primary" onClick={s.go}>{s.action}</button></> : null}
-            </div>
-          </li>
-        ))}
-      </ol>
-      {onSample ? <button type="button" className="btn setup__sample" onClick={onSample} data-testid="sample-shop">Show me a sample shop first</button> : null}
-    </section>
+    <Sheet title={`Open your shop in ${steps.length} steps`} eyebrow={`${done} of ${steps.length} done`} testId="setup" {...(onClose ? { onClose } : {})} foot={foot}>
+      <div className="setup">
+        <ol>
+          {steps.map((s, i) => (
+            <li key={s.title} className={s.done ? "is-done" : i === next ? "is-next" : undefined} aria-current={i === next ? "step" : undefined}>
+              <span className="setup__no">{s.done ? <IconCheck aria-label="Done" /> : i + 1}</span>
+              <div>
+                <h3>{s.title}</h3>
+                {i === next ? <><p>{s.text}</p><button type="button" className="btn btn--primary" onClick={s.go}>{s.action}</button></> : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+        {onSample ? <button type="button" className="btn setup__sample" onClick={onSample} data-testid="sample-shop">Show me a sample shop first</button> : null}
+      </div>
+    </Sheet>
   );
 }
 

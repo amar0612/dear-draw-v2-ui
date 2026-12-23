@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { IconLedger, IconMap, IconSparkle } from "../../components/icons";
-import { premiumStore } from "../store";
 import { useT } from "../../i18n";
 import "../../ledger/ledger.css";
 import "./customer.css";
@@ -21,7 +20,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
             <NavLink to="/premium/explore" className="cx-nav__link"><IconMap aria-hidden="true" /> {t("nav.findTickets")}</NavLink>
             <NavLink to="/premium/ledger" className="cx-nav__link"><IconLedger aria-hidden="true" /> {t("nav.ledger")}</NavLink>
           </nav>
-          <Link to="/premium" className="cx-role" onClick={() => premiumStore().update((s) => ({ ...s, role: null }))}>{t("cx.switchRole")}</Link>
+          <Link to="/premium" className="cx-role">{t("cx.switchRole")}</Link>
         </div>
         <p className="cx-demo" role="note">
           <IconSparkle aria-hidden="true" />

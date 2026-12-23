@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { BrandMark, IconCamera, IconCheck, IconClose, IconLock, IconPhone, IconStore } from "../../components/icons";
 import { haptic, HAPTIC_SOLD, HAPTIC_TAP } from "../haptics";
+import { greetSeller } from "../desk/drawSeen";
 import { cleanName } from "../desk/shopName";
 import { premiumStore, type Role } from "../store";
 import { useT, type Key } from "../../i18n";
@@ -140,6 +141,7 @@ export function LoginTicket({ role, onRole, onClose }: { role: Role; onRole: (r:
     setMsg({ ok: true, text: t("login.ok") });
     const shop = signup && role === "seller" ? cleanName(name) : "";
     premiumStore().update((s) => ({ ...s, role, seller: shop && !s.seller.name.trim() ? { ...s.seller, name: shop } : s.seller }));
+    if (role === "seller") greetSeller();
     haptic(HAPTIC_SOLD);
     setDone(true);
     dialog.current?.parentElement?.scrollTo?.({ top: 0, behavior: "smooth" });

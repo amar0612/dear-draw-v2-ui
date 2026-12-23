@@ -10,6 +10,7 @@ import { SLOT_LABEL, type DrawSlot } from "../../premium/receipt";
 import { plural, prizeKey, type PrizeLine } from "../book";
 import { drawIdOfBundle } from "../domain";
 import { drawOf, monthOf } from "../edits";
+import { NameIt } from "./forms";
 import { useGuard } from "./view";
 
 const TONE: Record<DrawSlot, string> = { "1pm": "sun", "6pm": "dusk", "8pm": "night" };
@@ -69,6 +70,7 @@ export function WinCard({ p }: { p: PrizeLine }) {
         </dl>
       </div>
       <div className="wins__card">
+        {p.part === "sold" && !p.sale?.credit ? <NameIt who={p.sale?.who} onSave={(name, done) => guard({ kind: "winner", bundle: p.bundle.id, num: p.number, who: name }, done)} /> : null}
         {p.part !== "sold" ? null : p.tierId === "first" ? <p className="wins__cash">Don't pay this one yourself. The customer claims it from the Director of State Lotteries within 30 days.</p> : (
           <div className="wins__cash">
             {n !== null ? (

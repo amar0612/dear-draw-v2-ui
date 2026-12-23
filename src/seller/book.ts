@@ -44,8 +44,9 @@ export function soldLines(bundles: Bundle[], batches: StockBatch[], credit: Cred
       const s: Partial<Sale> = sales.get(n) ?? {};
       const price = s.price ?? b.sellPrice;
       const entry = s.credit ? entries.get(s.credit) : undefined;
-      const key = `${b.id}|${s.who?.toLowerCase() ?? ""}|${price}|${entry?.id ?? ""}`;
-      const l = mine.get(key) ?? { key, bundle: b, ...(batch ? { batchId: batch.id } : {}), date: b.date, slot: b.slot, series: b.series, nums: [], text: "", tickets: 0, price, amount: 0, ...(s.who ? { who: s.who } : {}), ...(entry ? { credit: entry } : {}), due: 0 };
+      const who = b.winners?.[num] ?? s.who;
+      const key = `${b.id}|${who?.toLowerCase() ?? ""}|${price}|${entry?.id ?? ""}`;
+      const l = mine.get(key) ?? { key, bundle: b, ...(batch ? { batchId: batch.id } : {}), date: b.date, slot: b.slot, series: b.series, nums: [], text: "", tickets: 0, price, amount: 0, ...(who ? { who } : {}), ...(entry ? { credit: entry } : {}), due: 0 };
       l.nums.push(n);
       l.tickets += tickets;
       l.amount = round2(l.amount + tickets * price);

@@ -1,6 +1,7 @@
 import { formatRupees, round2 } from "../ledger/domain";
 import type { StockBatch } from "../premium/receipt";
 import { drawInstant } from "../premium/draws";
+import { NO_AGENCY } from "./settle";
 import { ledgerTwin, returnedCount, refundOf, ticketsIn, type Bundle, type BundleOutcome, type CreditEntry, type Edit } from "./domain";
 
 export type FeedKind = "win" | "sale" | "credit" | "paid" | "return" | "stock" | "loss" | "close";
@@ -17,7 +18,7 @@ export function ledgerFeed(rows: BundleOutcome[], bundles: Bundle[], batches: St
   for (const r of rows) {
     const b = r.bundle;
     const at = drawInstant(b.date, b.slot);
-    add({ id: `${b.id}-in`, at: Date.parse(b.addedAt), kind: "stock", text: `Stock in from ${b.supplier}`, amount: tickets(r.tickets), bundle: b.id });
+    add({ id: `${b.id}-in`, at: Date.parse(b.addedAt), kind: "stock", text: b.supplier === NO_AGENCY ? "New tickets added" : `Tickets from ${b.supplier}`, amount: tickets(r.tickets), bundle: b.id });
     if (r.returned && b.returnedAt) add({ id: `${b.id}-back`, at: Date.parse(b.returnedAt), kind: "return", text: `${tickets(returnedCount(b))} returned`, amount: `+${formatRupees(refundOf(b))}`, bundle: b.id });
     if (at <= now) drawn.set(`${b.date}|${b.slot}`, [...(drawn.get(`${b.date}|${b.slot}`) ?? []), r]);
     if (r.unsoldPrizes) add({ id: `${b.id}-win`, at: at + 2, kind: "win", text: "You won on tickets you kept", amount: `+${formatRupees(r.unsoldWinNet)}`, bundle: b.id });
@@ -40,7 +41,7 @@ export function ledgerFeed(rows: BundleOutcome[], bundles: Bundle[], batches: St
       g.money = round2(g.money + b.perNumber * (s.price ?? twin?.sellPrice ?? 7));
       sold.set(key, g);
     }
-    for (const [key, g] of sold) add({ id: `${b.id}-${key}`, at: g.at, kind: g.credit ? "credit" : "sale", text: `${g.who ?? "Someone"} ${g.credit ? "took" : "bought"} ${tickets(g.n)}${g.credit ? " on credit" : ""}`, amount: formatRupees(g.money), ...(twin ? { bundle: twin.id } : {}) });
+    for (const [key, g] of sold) add({ id: `${b.id}-${key}`, at: g.at, kind: g.credit ? "credit" : "sale", text: `${g.who ?? "Unknown customer"} ${g.credit ? "took" : "bought"} ${tickets(g.n)}${g.credit ? " on credit" : ""}`, amount: formatRupees(g.money), ...(twin ? { bundle: twin.id } : {}) });
   }
   const fromSales = new Set(batches.flatMap((b) => (b.sales ?? []).map((s) => s.credit)).filter(Boolean));
   for (const e of credit) {

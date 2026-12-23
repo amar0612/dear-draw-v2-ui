@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { formatRupees, round2 } from "../../ledger/domain";
+import { DEFAULT_PRICE, formatRupees, round2 } from "../../ledger/domain";
 import { plural } from "../book";
 import { ticketsIn, type Bundle } from "../domain";
 import { useGuard, type SaleOf } from "./view";
@@ -10,6 +10,8 @@ const money = (raw: string): number | null => {
   const n = Number(raw.replace(/[,₹\s]/g, ""));
   return raw.trim() && Number.isFinite(n) && n >= 0 && n <= 10_000_000 ? round2(n) : null;
 };
+/** A ticket sells at the usual price unless another is typed. */
+const sellAt = (raw: string) => (raw.trim() ? money(raw) : DEFAULT_PRICE);
 function Field({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return <label className={`field${wide ? " sl-wide" : ""}`}><span className="field__label">{label}</span>{children}</label>;
 }
@@ -36,7 +38,7 @@ export function PurchaseForm({ b, onDone }: { b: Bundle; onDone?: () => void }) 
   const save = (e: FormEvent) => {
     e.preventDefault();
     const name = supplier.replace(/\s+/g, " ").trim().slice(0, 40);
-    const [bp, sp] = [money(buy), money(sell)];
+    const [bp, sp] = [money(buy), sellAt(sell)];
     if (!name) return setMsg("Type the agency's name.");
     if (bp === null || sp === null) return setMsg("Type both prices, for one ticket.");
     setMsg(null);
@@ -48,7 +50,7 @@ export function PurchaseForm({ b, onDone }: { b: Bundle; onDone?: () => void }) 
       <div className="sl-form__grid">
         <Field label="Agency" wide><input className="input" value={supplier} maxLength={40} onChange={(e) => setSupplier(e.target.value)} data-testid="ed-agency" /></Field>
         <Field label="You paid, for one ₹"><Money value={buy} onChange={setBuy} placeholder="6.62" testId="ed-buy" /></Field>
-        <Field label="You sell, for one ₹"><Money value={sell} onChange={setSell} /></Field>
+        <Field label="You sell, for one ₹"><Money value={sell} onChange={setSell} placeholder={String(DEFAULT_PRICE)} testId="ed-sell" /></Field>
         <Pay credit={credit} cash="Paid cash" onChange={setCredit} />
       </div>
       <p className="bank__small">{plural(ticketsIn(b))} in all.</p>
@@ -65,7 +67,7 @@ export function SaleForm({ s, onDone }: { s: SaleOf; onDone?: () => void }) {
   const [price, setPrice] = useState(String(s.price));
   const [credit, setCredit] = useState(s.due > 0);
   const [msg, setMsg] = useState<string | null>(null);
-  const p = money(price);
+  const p = sellAt(price);
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (p === null) return setMsg("Type the price of one ticket.");
@@ -77,12 +79,25 @@ export function SaleForm({ s, onDone }: { s: SaleOf; onDone?: () => void }) {
     <form className="sl-form" onSubmit={save} noValidate>
       <div className="sl-form__grid">
         <Field label="Customer" wide><input className="input" value={who} maxLength={40} placeholder="Unknown customer" onChange={(e) => setWho(e.target.value)} data-testid="ed-who" /></Field>
-        <Field label="Price of one ticket ₹" wide><Money value={price} onChange={setPrice} testId="ed-price" /></Field>
+        <Field label="Price of one ticket ₹" wide><Money value={price} onChange={setPrice} placeholder={String(DEFAULT_PRICE)} testId="ed-price" /></Field>
         <Pay credit={credit} cash="Paid" onChange={setCredit} />
       </div>
       {p === null ? null : <p className="bank__small">{plural(s.tickets)} × {formatRupees(p)} = {formatRupees(round2(s.tickets * p))}{credit ? ". Payments are written on your Credit page." : ""}</p>}
       <Wrong msg={msg} />
       <button type="submit" className="btn btn--primary" data-testid="ed-save">Check and save</button>
+    </form>
+  );
+}
+
+/** Puts a customer's name on something sold without one, or corrects it. */
+export function NameIt({ who, onSave }: { who?: string | undefined; onSave: (who: string, done: () => void) => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  if (!open) return <button type="button" className="name-it" onClick={() => { setName(who ?? ""); setOpen(true); }} data-testid="name-it">{who ? "Change name" : "Add customer name"}</button>;
+  return (
+    <form className="name-it__form" noValidate onSubmit={(e) => { e.preventDefault(); if (name.trim()) onSave(name, () => setOpen(false)); }}>
+      <label className="field"><span className="field__label">Customer's name</span><input className="input" maxLength={40} autoComplete="off" autoFocus value={name} onChange={(e) => setName(e.target.value)} data-testid="name-it-who" /></label>
+      <button type="submit" className="btn btn--primary" disabled={!name.trim()} data-testid="name-it-save">Save</button>
     </form>
   );
 }

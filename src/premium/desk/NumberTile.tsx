@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { IconCheck, IconUndo } from "../../components/icons";
-import { formatRupees } from "../../ledger/domain";
+import { DEFAULT_PRICE, formatRupees } from "../../ledger/domain";
 import { parseAmount } from "../../seller/domain";
 import { openInRow, sellNumbers, undoSale, usualPrice } from "../../seller/sales";
 import { Sheet } from "../components/Sheet";
@@ -50,7 +50,7 @@ export function NumberSheet({ b, n, onClose }: { b: StockBatch; n: number; onClo
   const [err, setErr] = useState<string | null>(null);
   const done = (fn: () => void) => { haptic(HAPTIC_SOLD); fn(); onClose(); };
   const toggle = (p: Panel) => { setPanel(panel === p ? null : p); setErr(null); };
-  const each = parseAmount(price);
+  const each = price.trim() ? parseAmount(price) : DEFAULT_PRICE;
 
   const from = first.length === 5 ? Number(first) : NaN;
   const to = last && Number.isFinite(from) ? expandTo(from, last) : NaN;

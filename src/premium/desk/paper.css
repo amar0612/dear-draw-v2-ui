@@ -198,3 +198,11 @@
 .buybox > div button { min-height: 48px; border: 2px solid #c9a35c; border-radius: 12px; background: #fff; color: #2b1804; font: 700 1rem var(--font-ui); cursor: pointer; }
 .buybox > div button[aria-pressed="true"] { border-color: #6d1826; background: #6d1826; color: #fff; }
 .buybox > p { grid-column: 1 / -1; min-height: 1.4em; font-size: var(--fs-sm); }
+
+/* Putting a customer's name on a sale. */
+.name-it { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 600 var(--fs-sm) var(--font-ui); text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.name-it__form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s-2); width: 100%; }
+.name-it__form .btn { min-height: 48px; }
+.day__wins li :is(.name-it, .name-it__form) { grid-column: 1 / -1; }
+.day__wins li .name-it { justify-self: center; color: #6d1826; }
+.day__buyers u { color: #6d1826; font-weight: 700; }

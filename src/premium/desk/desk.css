@@ -33,8 +33,7 @@
 
 /* Setup steps on a sheet of ledger paper */
 .setup { padding: var(--s-5) var(--s-4); border-radius: 24px; background: linear-gradient(160deg, #fff6df, #f1dcae); color: #2b1804; }
-.setup__count { text-align: center; font-weight: 600; color: #6b4a16; }
-.setup ol { display: grid; gap: var(--s-2); max-width: 520px; margin: var(--s-4) auto 0; padding: 0; list-style: none; }
+.setup ol { display: grid; gap: var(--s-2); max-width: 520px; margin: 0 auto; padding: 0; list-style: none; }
 .setup li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--s-3); align-items: center; padding: var(--s-2) var(--s-3); border-radius: 16px; }
 .setup li.is-next { align-items: start; padding: var(--s-4) var(--s-3); background: #fff; box-shadow: 0 10px 24px -14px rgb(90 55 0 / 0.7); }
 .setup__no { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid #b98f3f; border-radius: 50%; font: 700 1.125rem var(--font-display); }
@@ -150,3 +149,11 @@
 @media (min-width: 900px) { .desk > * { width: min(100%, 760px); justify-self: center; } }
 @media (max-width: 359px) { .quick > * { font-size: 0.6875rem; } }
 .shopfront__themes { min-height: 44px; padding: 0 var(--s-3); border: 0; background: none; color: #ffe3a1; font: 700 var(--fs-sm) var(--font-ui); text-decoration: underline; cursor: pointer; }
+
+.setup__foot { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+.setup__foot .btn { flex: 1 1 130px; }
+.setup__foot p { order: 1; width: 100%; font-weight: 400; }
+/* What just happened, running at the top of the desk. */
+.desk-tape { --panel: #14183a; --hair: rgb(235 205 138 / 0.4); --quiet: #b9bde0; --gold-text: #ebcd8a; --ink: 255 255 255; --ivory: #fff; --up: #8fd6b1; --down: #ffb0a4; }
+.desk-tape .tape { border-radius: 24px; }
+.desk-tape .tape h2 { font-size: 1.0625rem; font-weight: 600; color: #ffe3a1; }

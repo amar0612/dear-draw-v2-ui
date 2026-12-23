@@ -5,6 +5,7 @@ import { useNow } from "../../hooks/useNow";
 import { formatRupees, round2 } from "../../ledger/domain";
 import { creditItems, REMIND_DAYS, remindLater, type CreditItem } from "../../seller/credits";
 import { Guard } from "../../seller/desks/Guard";
+import { NameIt } from "../../seller/desks/forms";
 import { useGuard } from "../../seller/desks/view";
 import { useBook } from "../../seller/useBook";
 import { DashboardTabs } from "../components/DashboardTabs";
@@ -40,9 +41,10 @@ function Card({ x, now }: { x: CreditItem; now: number }) {
   return (
     <li className="owe" data-late={x.late || undefined} data-testid="credit-item">
       <div className="owe__head">
-        <div><h3>{x.party || "No name"}</h3><p>{x.text}</p></div>
+        <div><h3>{x.party || (mine ? "Unknown customer" : "No name")}</h3><p>{x.text}</p></div>
         <strong>{formatRupees(x.due || x.amount)}</strong>
       </div>
+      {x.kind === "customer" ? <NameIt who={x.party || undefined} onSave={(who, done) => guard({ kind: "party", credit: x.id, who }, done)} /> : null}
       <p className="owe__when">
         {x.due ? <>{formatDrawDate(x.date, "short")}, {age === 0 ? "today" : age === 1 ? "1 day ago" : `${age} days ago`}{x.paid ? `. ${formatRupees(x.paid)} of ${formatRupees(x.amount)} paid` : ""}</> : <><IconCheck aria-hidden="true" /> {x.kind === "refund" ? "Refund received" : "Fully paid"}</>}
       </p>

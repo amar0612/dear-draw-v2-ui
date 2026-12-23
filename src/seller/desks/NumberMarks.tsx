@@ -27,7 +27,7 @@ export function NumberMarks({ r, show = "all", readOnly, onBuyer }: { r: BundleO
   const nums = numbersIn(b).filter((n) => { const p = parts(n); return show === "all" || (show === "won" ? won.has(p.num) : p[show] > 0); });
   const mine = picked.filter((n) => nums.includes(n));
   const count = mine.length === 1 && some !== null ? some : b.perNumber;
-  const mark = (to: Mark) => guard({ kind: "counts", bundle: b.id, set: mine.map((n) => { const p = parts(n); return { num: p.num, ...move(p, b.perNumber, to, count) }; }) }, () => { setPicked([]); setSome(null); });
+  const mark = (to: Mark) => guard({ kind: "counts", bundle: b.id, set: mine.map((n) => { const p = parts(n); return { num: p.num, ...move(p, b.perNumber, to, count) }; }) }, () => { setPicked([]); setSome(null); if (to === "sold") onBuyer?.(mine); });
   const toggle = (n: number) => { setSome(null); setPicked(mine.includes(n) ? mine.filter((x) => x !== n) : [...mine, n]); };
   const soldPicked = mine.filter((n) => parts(n).sold > 0);
   if (!nums.length) return null;
@@ -45,7 +45,7 @@ export function NumberMarks({ r, show = "all", readOnly, onBuyer }: { r: BundleO
       </ul>
       {readOnly ? <p className="marks__key">{plural(r.sold)} sold, {r.returned.toLocaleString("en-IN")} returned{r.returned ? ` (${formatRupees(r.refund)} back)` : ""}, {r.unsold.toLocaleString("en-IN")} kept.</p> : mine.length ? (
         <div className="marks__do" data-testid="marks-do">
-          <p><strong>{mine.length === 1 ? pad5(mine[0] ?? 0) : `${mine.length} numbers`}</strong>{onBuyer && soldPicked.length ? <button type="button" className="sl-link" onClick={() => onBuyer(soldPicked)}>Buyer and price</button> : null}<button type="button" className="sl-link" onClick={() => setPicked([])}>Clear</button></p>
+          <p><strong>{mine.length === 1 ? pad5(mine[0] ?? 0) : `${mine.length} numbers`}</strong>{onBuyer && soldPicked.length ? <button type="button" className="sl-link" onClick={() => onBuyer(soldPicked)}>Customer and price</button> : null}<button type="button" className="sl-link" onClick={() => setPicked([])}>Clear</button></p>
           {mine.length === 1 && b.perNumber > 1 ? (
             <div className="marks__some"><span>Tickets</span>
               <button type="button" className="btn" aria-label="One ticket fewer" disabled={count <= 1} onClick={() => setSome(count - 1)}>−</button><b aria-live="polite">{count} of {b.perNumber}</b>
