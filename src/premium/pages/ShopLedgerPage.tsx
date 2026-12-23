@@ -1,10 +1,10 @@
-import { useEffect, useId, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useApiRuntime } from "../../api/context";
-import { IconCamera, IconChevronLeft, IconChevronRight, IconLedger, IconPencil, IconStore } from "../../components/icons";
+import { IconCamera, IconChevronDown, IconChevronLeft, IconChevronRight, IconPencil } from "../../components/icons";
 import { splitDuration } from "../../domain/schedule";
 import { formatDrawDate } from "../../domain/time";
 import { useNow } from "../../hooks/useNow";
-import { DEFAULT_PRICE, formatRupees, periodRange, round2, type Period } from "../../ledger/domain";
+import { datesIn, DEFAULT_PRICE, formatRupees, periodRange, round2, type Period } from "../../ledger/domain";
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { Sheet } from "../components/Sheet";
@@ -24,6 +24,7 @@ import {
   parseAmount,
   parseBundle,
   partyHistory,
+  profitPath,
   shopTotals,
   ticketsIn,
   unsoldLoss,
@@ -33,6 +34,8 @@ import {
   type PartyBalance,
   type PartyKind
 } from "../../seller/domain";
+import { BlackCard } from "../../seller/BlackCard";
+import { ProfitLine } from "../../seller/ProfitLine";
 import { BuyersSection } from "../../seller/BuyersSection";
 import { downloadText } from "../../seller/download";
 import { LedgerFeed } from "../../seller/LedgerFeed";
@@ -42,10 +45,8 @@ import { salePrices } from "../../seller/sales";
 import { ledgerTwin, useSettleDraws } from "../../seller/settle";
 import { shopLedgerStore, useShopLedger } from "../../seller/store";
 import { useShopResults } from "../../seller/useShopResults";
-import "../desk/desk.css";
-import "../desk/paper.css";
 import "../../seller/shop-ledger.css";
-import "../../seller/khata.css";
+import "../../seller/bank.css";
 
 const newId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const drawAt = (b: Pick<Bundle, "date" | "slot">) => drawInstant(b.date, b.slot);
@@ -53,13 +54,7 @@ const signed = (n: number) => (n > 0 ? `+${formatRupees(n)}` : formatRupees(n));
 const tone = (n: number) => (n > 0 ? "sl-pos" : n < 0 ? "sl-neg" : "");
 const rangeLabel = (b: Pick<Bundle, "from" | "to">) => (b.to > b.from ? `${pad5(b.from)}–${pad5(b.to)}` : pad5(b.from));
 
-const SLOT_TONE: Record<DrawSlot, string> = { "1pm": "sun", "6pm": "dusk", "8pm": "night" };
 const PERIOD_NAME: Record<Period, string> = { day: "Day", week: "Week", month: "Month" };
-
-function goTo(id: string) {
-  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  document.getElementById(id)?.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "start" });
-}
 
 /** "5 h 20 min", for the time left before a draw. */
 function dueIn(ms: number): string {
@@ -114,6 +109,8 @@ export function ShopLedgerPage() {
   const drawn = inPeriod.filter((r) => drawAt(r.bundle) <= now);
   const t = shopTotals(drawn);
   const coming = stillToCome(inPeriod.filter((r) => drawAt(r.bundle) > now));
+  const path = profitPath(drawn, datesIn(first, last < today ? last : today), (d) => formatDrawDate(d, "short"));
+  const when = first === last ? formatDrawDate(first) : `${formatDrawDate(first, "short")} – ${formatDrawDate(last, "short")}`;
   const upcoming = rows.filter((r) => drawAt(r.bundle) > now).sort((a, b) => drawAt(a.bundle) - drawAt(b.bundle));
   const nextAt = upcoming[0] ? drawAt(upcoming[0].bundle) : null;
   const dueNext = upcoming.filter((r) => drawAt(r.bundle) === nextAt);
@@ -173,102 +170,73 @@ export function ShopLedgerPage() {
   }
 
   return (
-    <div className="premium-page desk sl">
+    <div className="premium-page sl">
       <DashboardTabs side="seller" />
 
+      <BlackCard name={seller.name || "Your shop"} profit={t.profit} when={when} sold={t.sold} />
       {feed.length ? <LedgerFeed key={feed[0]?.id} items={feed} now={now} onOpen={setOpen} /> : null}
 
-      <section className="khata" id="sl-sec-summary" aria-labelledby="sl-title" data-testid="sl-summary">
-        <header>
-          <svg viewBox="0 0 120 56" aria-hidden="true">
-            {[[24, 4], [60, 6], [96, 3]].map(([x = 0, n = 0], k) => Array.from({ length: n }, (_, i) => (
-              <g key={`${k}-${i}`} className="khata__coin" style={{ "--i": k + i } as CSSProperties}>
-                <path d={`M${x - 15} ${47 - i * 6} v4 a15 5 0 0 0 30 0 v-4z`} fill="#a86f16" />
-                <ellipse cx={x} cy={47 - i * 6} rx="15" ry="5" fill="#ffd873" />
-                {i === n - 1 ? <ellipse cx={x} cy={47 - i * 6} rx="10" ry="3" fill="none" stroke="#a86f16" /> : null}
-              </g>
-            )))}
-          </svg>
-          <h1 id="sl-title">Shop ledger</h1>
-          <p>Your stock, sales and credit in one book</p>
-        </header>
-        <div className="khata__page">
-          <div className="khata__periods" role="group" aria-label="Period">
-            {(["day", "week", "month"] as const).map((p) => (
-              <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)}>{PERIOD_NAME[p]}</button>
-            ))}
+      <section className="bank" id="sl-sec-summary" aria-labelledby="sl-statement" data-testid="sl-summary">
+        <div className="bank-tabs" role="group" aria-label="Period">
+          {(["day", "week", "month"] as const).map((p) => (
+            <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)}>{PERIOD_NAME[p]}</button>
+          ))}
+        </div>
+        <div className="bank-date">
+          <button type="button" aria-label={`Previous ${period}`} onClick={() => setDate(step(period, date, -1))}><IconChevronLeft /></button>
+          <label>
+            <span className="visually-hidden">Date</span>
+            <b>{when}</b>
+            <input type="date" value={date} max={lastDay} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          </label>
+          <button type="button" aria-label={`Next ${period}`} disabled={later > lastDay} onClick={() => setDate(later)}><IconChevronRight /></button>
+        </div>
+        {drawn.length && path.length > 1 ? <ProfitLine key={when} points={path} unit={period === "day" ? "draw" : "day"} /> : null}
+        <h2 id="sl-statement">Statement</h2>
+        <dl className="bank-lines">
+          <div><dt>Ticket sales</dt><dd>{formatRupees(t.sales)}</dd></div>
+          {t.refund ? <div><dt>Refunds for returns</dt><dd>+{formatRupees(t.refund)}</dd></div> : null}
+          {t.unsoldPrizes ? <div><dt>Prizes on tickets you kept</dt><dd>+{formatRupees(t.unsoldPrizes)}</dd></div> : null}
+          <div><dt>Paid for tickets</dt><dd>{t.cost ? "−" : ""}{formatRupees(t.cost)}</dd></div>
+          <div className="bank-lines__total"><dt>{t.profit < 0 ? "Loss" : "Profit"}</dt><dd className={tone(t.profit)}>{signed(t.profit)}</dd></div>
+        </dl>
+        {t.tickets ? (
+          <div className="bank-split">
+            <div aria-hidden="true">{[t.sold, t.returned, t.unsold].map((n, i) => n ? <i key={i} data-part={i} style={{ flexGrow: n }} /> : null)}</div>
+            <p className="visually-hidden">Of {t.tickets.toLocaleString("en-IN")} tickets received</p>
+            <ul>
+              <li data-part="0"><b>{t.sold.toLocaleString("en-IN")}</b> sold</li>
+              <li data-part="1"><b>{t.returned.toLocaleString("en-IN")}</b> returned</li>
+              <li data-part="2"><b>{t.unsold.toLocaleString("en-IN")}</b> kept unsold</li>
+            </ul>
           </div>
-          <div className="khata__date">
-            <button type="button" aria-label={`Previous ${period}`} onClick={() => setDate(step(period, date, -1))}><IconChevronLeft /></button>
-            <label>
-              <span className="visually-hidden">Date</span>
-              <b>{first === last ? formatDrawDate(first) : `${formatDrawDate(first, "short")} – ${formatDrawDate(last, "short")}`}</b>
-              <input type="date" value={date} max={lastDay} onChange={(e) => e.target.value && setDate(e.target.value)} />
-            </label>
-            <button type="button" aria-label={`Next ${period}`} disabled={later > lastDay} onClick={() => setDate(later)}><IconChevronRight /></button>
-          </div>
-          <div className={`khata__profit${t.profit < 0 ? " is-loss" : ""}`}>
-            <p>{t.profit < 0 ? "Loss" : "Profit"}</p>
-            <b key={t.profit} data-testid="sl-profit">{signed(t.profit)}</b>
-          </div>
-          <dl className="khata__lines">
-            <div><dt>Ticket sales</dt><dd>{formatRupees(t.sales)}</dd></div>
-            {t.refund ? <div><dt>Refunds for returns</dt><dd>+{formatRupees(t.refund)}</dd></div> : null}
-            {t.unsoldPrizes ? <div><dt>Prizes on tickets you kept</dt><dd>+{formatRupees(t.unsoldPrizes)}</dd></div> : null}
-            <div><dt>Paid for tickets</dt><dd>{t.cost ? "−" : ""}{formatRupees(t.cost)}</dd></div>
-          </dl>
-          {t.tickets ? (
-            <div className="khata__split">
-              <p>Of {t.tickets.toLocaleString("en-IN")} tickets received</p>
-              <div aria-hidden="true">
-                {[t.sold, t.returned, t.unsold].map((n, i) => n ? <i key={i} data-part={i} style={{ flexGrow: n }} /> : null)}
-              </div>
-              <ul>
-                <li data-part="0"><b>{t.sold.toLocaleString("en-IN")}</b> sold</li>
-                <li data-part="1"><b>{t.returned.toLocaleString("en-IN")}</b> returned</li>
-                <li data-part="2"><b>{t.unsold.toLocaleString("en-IN")}</b> kept unsold</li>
-              </ul>
-            </div>
-          ) : <p className="khata__none">Nothing written for this {period} yet.</p>}
-          {coming.tickets ? <p className="khata__note" data-testid="sl-coming">{coming.tickets.toLocaleString("en-IN")} tickets worth {formatRupees(coming.cost)} are for a draw still to come. They join your profit after the draw.</p> : null}
-          {t.unsoldWinners > 0 ? (
-            <p className="khata__note" data-testid="sl-unsold-wins">
-              {t.unsoldWinners} ticket{t.unsoldWinners === 1 ? "" : "s"} you kept won {formatRupees(t.unsoldPrizes)}. After the ticket price, that is {signed(t.unsoldWinNet)} for you.
-            </p>
-          ) : null}
-          {t.unsoldLosers > 0 ? (
-            <p className="khata__note" data-testid="sl-unsold-loss">
-              {t.unsoldLosers.toLocaleString("en-IN")} ticket{t.unsoldLosers === 1 ? "" : "s"} you kept did not win and cost you {formatRupees(unsoldLoss(drawn))}. Return tickets before the draw to get that money back.
-            </p>
-          ) : null}
-          {t.soldPrizes > 0 ? (
-            <p className="khata__note" data-testid="sl-sold-prizes">
-              Your buyers won {formatRupees(t.soldPrizes)} on {t.winningSold} ticket{t.winningSold === 1 ? "" : "s"} you sold.
-            </p>
-          ) : null}
-          {loading ? <p className="khata__note">Checking results…</p> : error ? <p className="khata__note">Results could not be loaded. Winners will show when they can.</p> : null}
+        ) : <p className="bank__none">Nothing written for this {period} yet.</p>}
+        <div className="bank-foot">
+          {coming.tickets ? <p data-testid="sl-coming">{coming.tickets.toLocaleString("en-IN")} tickets worth {formatRupees(coming.cost)} are for a draw still to come. They join your profit after the draw.</p> : null}
+          {t.unsoldWinners > 0 ? <p data-testid="sl-unsold-wins">{t.unsoldWinners.toLocaleString("en-IN")} ticket{t.unsoldWinners === 1 ? "" : "s"} you kept won {formatRupees(t.unsoldPrizes)}. After the ticket price, that is {signed(t.unsoldWinNet)} for you.</p> : null}
+          {t.unsoldLosers > 0 ? <p data-testid="sl-unsold-loss">{t.unsoldLosers.toLocaleString("en-IN")} ticket{t.unsoldLosers === 1 ? "" : "s"} you kept did not win and cost you {formatRupees(unsoldLoss(drawn))}. Return tickets before the draw to get that money back.</p> : null}
+          {t.soldPrizes > 0 ? <p data-testid="sl-sold-prizes">Your buyers won {formatRupees(t.soldPrizes)} on {t.winningSold.toLocaleString("en-IN")} ticket{t.winningSold === 1 ? "" : "s"} you sold.</p> : null}
+          {loading ? <p>Checking results…</p> : error ? <p>Results could not be loaded. Winners will show when they can.</p> : null}
         </div>
       </section>
 
-      <section className="sl-do" id="sl-sec-add" aria-label="Add to your ledger">
-        <div className="quick">
-          <button type="button" onClick={() => setUploading(true)} data-testid="sl-upload"><IconCamera aria-hidden="true" />Upload receipt</button>
-          <button type="button" onClick={() => setAdding(true)} data-testid="sl-add"><IconPencil aria-hidden="true" />Add by hand</button>
-          <button type="button" onClick={() => goTo("sl-sec-bundles")}><IconStore aria-hidden="true" />Your stock</button>
-          <button type="button" onClick={() => goTo("sl-sec-credit")}><IconLedger aria-hidden="true" />Credit book</button>
+      <section className="bank-do" id="sl-sec-add" aria-label="Add to your ledger">
+        <div className="bank-do__main">
+          <button type="button" className="btn btn--primary" onClick={() => setUploading(true)} data-testid="sl-upload"><IconCamera aria-hidden="true" />Upload receipt</button>
+          <button type="button" className="btn" onClick={() => setAdding(true)} data-testid="sl-add"><IconPencil aria-hidden="true" />Add by hand</button>
         </div>
-        <div className="sl-more">
+        <div className="bank-do__more">
           {deskNew.length ? <button type="button" onClick={importDesk} data-testid="sl-import">Bring in {deskNew.length} from Seller desk</button> : null}
           {inPeriod.length ? <button type="button" onClick={exportCsv}>Save as a spreadsheet</button> : null}
           {mode === "mock" && (hasSample || bundles.length || credit.length) ? <button type="button" onClick={() => void loadSample()} data-testid="sl-sample">{hasSample ? "Reload demo month" : "Try a demo month"}</button> : null}
           {hasSample ? <button type="button" onClick={clearSample} data-testid="sl-sample-clear">Remove demo month</button> : null}
         </div>
-        {noPrice ? <p className="sl-price" data-testid="sl-price">{noPrice} {noPrice === 1 ? "bundle" : "bundles"} from your desk {noPrice === 1 ? "has" : "have"} no buying price yet, so your profit looks too high. Open {noPrice === 1 ? "it" : "each one"} below and add the price.</p> : null}
-        {note ? <p className="sl-note" role="status">{note}</p> : null}
+        {noPrice ? <p className="bank-warn" data-testid="sl-price">{noPrice} {noPrice === 1 ? "bundle" : "bundles"} from your desk {noPrice === 1 ? "has" : "have"} no buying price yet, so your profit looks too high. Open {noPrice === 1 ? "it" : "each one"} below and add the price.</p> : null}
+        {note ? <p className="bank-warn" role="status">{note}</p> : null}
       </section>
 
       {!bundles.length && !credit.length ? (
-        <section className="setup" aria-labelledby="sl-start">
+        <section className="bank bank-steps" aria-labelledby="sl-start">
           <h2 id="sl-start">Three things to do each day</h2>
           <ol>
             {[
@@ -276,25 +244,22 @@ export function ShopLedgerPage() {
               ["Mark what came back", "Before the draw, mark the tickets you returned or could not sell."],
               ["Read your profit", "After the draw, your winners and profit are worked out for you."]
             ].map(([a, b], i) => (
-              <li key={a}><span className="setup__no">{i + 1}</span><div><h3>{a}</h3><p>{b}</p></div></li>
+              <li key={a}><span className="bank-ring" aria-hidden="true">{i + 1}</span><div><h3>{a}</h3><p>{b}</p></div></li>
             ))}
           </ol>
-          {mode === "mock" ? <button type="button" className="btn setup__sample" onClick={() => void loadSample()} data-testid="sl-sample">Show me a filled-in ledger</button> : null}
+          {mode === "mock" ? <button type="button" className="btn" onClick={() => void loadSample()} data-testid="sl-sample">Show me a filled-in ledger</button> : null}
         </section>
       ) : null}
 
       {dueNext.length ? (
-        <section className="sl-due" id="sl-sec-due" aria-labelledby="sl-due-title" data-testid="sl-due">
-          <svg viewBox="0 0 80 80" aria-hidden="true">
-            <g className="sl-due__bell"><path d="M14 22 A12 12 0 0 1 32 12 M66 22 A12 12 0 0 0 48 12" fill="none" stroke="#ffe3a1" strokeWidth="8" strokeLinecap="round" /><path d="M22 68 l-6 7 M58 68 l6 7" stroke="#ffe3a1" strokeWidth="6" strokeLinecap="round" /><circle cx="40" cy="44" r="29" fill="#fff6df" stroke="#d9ab4e" strokeWidth="6" /><path d="M40 28 V45 L51 51" fill="none" stroke="#6d1826" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></g>
-          </svg>
-          <p className="sl-due__when">{dueNext[0] ? `${SLOT_LABEL[dueNext[0].bundle.slot]} · ${formatDrawDate(dueNext[0].bundle.date, "short")}` : ""}{nextAt ? <b>{dueIn(nextAt - now)} left</b> : null}</p>
+        <section className="bank bank-due" id="sl-sec-due" aria-labelledby="sl-due-title" data-testid="sl-due">
+          <p className="bank-due__when">{dueNext[0] ? `${SLOT_LABEL[dueNext[0].bundle.slot]} · ${formatDrawDate(dueNext[0].bundle.date, "short")}` : ""}{nextAt ? <b>{dueIn(nextAt - now)} left</b> : null}</p>
           <h2 id="sl-due-title">Return what you can't sell</h2>
           <p>Returned tickets are refunded. Tickets you keep are your cost, but any prize on them is yours.</p>
           <ul className="sl-list">
             {dueNext.map((r) => (
               <li key={r.bundle.id}>
-                <BundleRow r={r} onOpen={() => setOpen(r.bundle.id)} />
+                <BundleRow r={r} coming={drawAt(r.bundle) > now} onOpen={() => setOpen(r.bundle.id)} />
               </li>
             ))}
           </ul>
@@ -302,7 +267,7 @@ export function ShopLedgerPage() {
       ) : null}
 
       {toConfirm.length ? (
-        <section className="sl-first" role="status" data-testid="sl-confirm">
+        <section className="bank bank-first" role="status" data-testid="sl-confirm">
           <h2>1st prize number in your stock</h2>
           <p>Do you hold the winning series? Tap to check.</p>
           <ul className="sl-list">
@@ -317,40 +282,38 @@ export function ShopLedgerPage() {
         </section>
       ) : null}
 
-      <section className="racks" id="sl-sec-bundles" aria-labelledby="sl-bundles-title">
+      <CreditSection bundles={bundles} credit={credit} today={today} />
+
+      <section className="bank" id="sl-sec-bundles" aria-labelledby="sl-bundles-title">
         <h2 id="sl-bundles-title">Your stock</h2>
-        {groups.size ? <p className="sec-hint">Tap a bundle to mark returns and unsold tickets, see winners or change prices.</p> : null}
+        {groups.size ? <p className="bank__small">Open a draw, then tap a bundle to mark returns and unsold tickets, see winners or change prices.</p> : null}
         {groups.size === 0 ? (
-          <div className="racks__empty" data-testid="sl-empty">
-            <div className="racks__line" aria-hidden="true"><i /><i /><i /><i /></div>
+          <div className="bank-empty" data-testid="sl-empty">
             <p>No bundles for this {period}.</p>
             <button type="button" className="btn btn--primary" onClick={() => setUploading(true)}>Upload a receipt</button>
           </div>
         ) : (
-          [...groups.entries()].map(([k, rs]) => {
+          [...groups.entries()].map(([k, rs], i) => {
             const [d = "", s = "1pm"] = k.split("|");
             const gt = shopTotals(rs);
+            const waiting = rs.every((r) => r.status === "waiting");
             return (
-              <div key={k} className="rack" data-tone={SLOT_TONE[s as DrawSlot]}>
-                <h3>
-                  {SLOT_LABEL[s as DrawSlot]} · {formatDrawDate(d, "short")}
-                  <b className={rs.every((r) => r.status === "waiting") ? "is-waiting" : tone(gt.profit)}>{rs.every((r) => r.status === "waiting") ? "Waiting for the result" : signed(gt.profit)}</b>
-                </h3>
-                <ul>
-                  {rs.map((r) => (
-                    <li key={r.bundle.id}>
-                      <BundleRow r={r} onOpen={() => setOpen(r.bundle.id)} />
-                    </li>
-                  ))}
+              <details key={k} className="bank-draw" open={i === 0}>
+                <summary>
+                  <span><b>{SLOT_LABEL[s as DrawSlot]}</b><small>{formatDrawDate(d, "short")} · {gt.tickets.toLocaleString("en-IN")} tickets</small></span>
+                  {waiting ? <em>Waiting for the result</em> : <strong className={tone(gt.profit)}>{signed(gt.profit)}</strong>}
+                  <IconChevronDown aria-hidden="true" />
+                </summary>
+                <ul className="sl-list">
+                  {rs.map((r) => <li key={r.bundle.id}><BundleRow r={r} coming={drawAt(r.bundle) > now} onOpen={() => setOpen(r.bundle.id)} /></li>)}
                 </ul>
-              </div>
+              </details>
             );
           })
         )}
       </section>
 
       <BuyersSection batches={seller.batches} bundles={bundles} first={first} last={last} period={period} />
-      <CreditSection bundles={bundles} credit={credit} today={today} />
 
       <p className="sl-keep">Kept on this phone only. Bundles are deleted 45 days after their draw.</p>
       <DemoNotice />
@@ -378,20 +341,18 @@ function Stat({ label, value, tone: tn = "" }: { label: string; value: string; t
   );
 }
 
-function BundleRow({ r, onOpen }: { r: BundleOutcome; onOpen: () => void }) {
+function BundleRow({ r, coming, onOpen }: { r: BundleOutcome; coming: boolean; onOpen: () => void }) {
   const b = r.bundle;
   const won = r.wins.length > 0;
   const wonCount = r.wins.reduce((s, w) => s + w.sold + w.unsold, 0);
   return (
-    <button type="button" className="slip" data-tone={SLOT_TONE[b.slot]} onClick={onOpen} data-testid="sl-bundle" aria-label={`${b.series} · ${rangeLabel(b)}, ${r.tickets} tickets, ${r.sold} sold, ${r.returned} returned, ${r.unsold} unsold${r.status === "waiting" ? "" : won ? `, ${wonCount} won` : ", no win"}`}>
-      <span className="slip__series"><b>{b.series}</b><small>{b.perNumber} series</small></span>
-      <span className="slip__main">
-        <b>{rangeLabel(b)}</b>
-        <span className="slip__bar" aria-hidden="true">{[r.sold, r.returned, r.unsold].map((n, i) => n ? <i key={i} data-part={i} style={{ flexGrow: n }} /> : null)}</span>
-        <small>{r.sold} sold{r.returned ? ` · ${r.returned} returned` : ""}{r.unsold ? ` · ${r.unsold} unsold` : ""}</small>
+    <button type="button" className="bank-row" onClick={onOpen} data-testid="sl-bundle" aria-label={`${b.series} · ${rangeLabel(b)}, ${r.tickets} tickets, ${r.sold} ${coming ? "to sell" : "sold"}, ${r.returned} returned, ${r.unsold} unsold${r.status === "waiting" ? "" : won ? `, ${wonCount} won` : ", no win"}`}>
+      <span>
+        <b>{b.series} <span>{rangeLabel(b)}</span></b>
+        <small>{r.sold} {coming ? "to sell" : "sold"}{r.returned ? ` · ${r.returned} returned` : ""}{r.unsold ? ` · ${r.unsold} unsold` : ""}</small>
         <small>{b.supplier}{b.paid === "credit" ? " · on credit" : ""}</small>
       </span>
-      {r.status === "waiting" ? <IconChevronRight aria-hidden="true" /> : <span className={`slip__stamp${won ? " is-won" : ""}`}>{won ? <><b>{wonCount}</b> won</> : "No win"}</span>}
+      {r.status === "waiting" ? <IconChevronRight aria-hidden="true" /> : <span className="bank-row__end"><strong className={tone(r.profit)}>{signed(r.profit)}</strong><small>{won ? `${wonCount} won` : "No win"}</small></span>}
     </button>
   );
 }
@@ -435,7 +396,7 @@ function BundleSheet({ r, now, onClose }: { r: BundleOutcome; now: number; onClo
   const pickR = pick ? (ret[pick] ?? 0) : 0;
 
   return (
-    <Sheet title={`${b.series} · ${rangeLabel(b)}`} eyebrow={`${SLOT_LABEL[b.slot]} · ${formatDrawDate(b.date, "short")}`} onClose={onClose} testId="sl-sheet">
+    <Sheet plain title={`${b.series} · ${rangeLabel(b)}`} eyebrow={`${SLOT_LABEL[b.slot]} · ${formatDrawDate(b.date, "short")}`} onClose={onClose} testId="sl-sheet">
       <div className="sl-sheet">
         <dl className="sl-stats">
           <Stat label="Tickets" value={`${r.tickets}`} />
@@ -646,7 +607,7 @@ function AddBundleSheet({ today, now, onClose, onAdded }: { today: string; now: 
   };
   const fid = useId();
   return (
-    <Sheet title="Add bundle" eyebrow="Stock received" onClose={onClose} testId="sl-add-sheet">
+    <Sheet plain title="Add bundle" eyebrow="Stock received" onClose={onClose} testId="sl-add-sheet">
       <form className="sl-form" onSubmit={submit} noValidate aria-describedby={`${fid}-err`}>
         <div className="sl-form__grid">
           <div className="field sl-wide">
@@ -717,21 +678,19 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
   const paidLabel = kind === "customer" ? "Got paid" : "Paid supplier";
 
   return (
-    <section className="udhaar paper" id="sl-sec-credit" aria-labelledby="sl-credit-title" data-testid="sl-credit">
-      <div>
-        <h2 id="sl-credit-title">Credit book <small lang="hi">उधार</small></h2>
-        <div className="intake__tabs" role="group" aria-label="Whose credit">
+    <section className="bank bank-credit" id="sl-sec-credit" aria-labelledby="sl-credit-title" data-testid="sl-credit">
+        <h2 id="sl-credit-title">Credit book</h2>
+        <div className="bank-tabs" role="group" aria-label="Whose credit">
           <button type="button" aria-pressed={kind === "customer"} onClick={() => setKind("customer")}>Customers</button>
           <button type="button" aria-pressed={kind === "supplier"} onClick={() => setKind("supplier")}>Suppliers</button>
         </div>
-      </div>
       <p className="sl-credit-total">
-        <span className="hud-label">{kind === "customer" ? "Customers owe you" : "You owe suppliers"}</span>
+        <span className="sl-total__label">{kind === "customer" ? "Customers owe you" : "You owe suppliers"}</span>
         <b className="sl-mono" data-testid="sl-credit-total">{formatRupees(total)}</b>
       </p>
       {kind === "supplier" && owedToShop > 0 ? (
         <p className="sl-credit-total" data-testid="sl-refund-due">
-          <span className="hud-label">Refunds due to you</span>
+          <span className="sl-total__label">Refunds due to you</span>
           <b className="sl-mono sl-pos">{formatRupees(owedToShop)}</b>
         </p>
       ) : null}
@@ -740,7 +699,7 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
           {list.map((p) => (
             <li key={p.party}>
               <button type="button" className="sl-row" onClick={() => setOpen(p)}>
-                <span className="udhaar__face" aria-hidden="true">{p.party.trim().charAt(0).toUpperCase()}</span>
+                <span className="bank-ring" aria-hidden="true">{p.party.trim().charAt(0).toUpperCase()}</span>
                 <span className="sl-row__main">
                   <span className="sl-row__nums sl-row__name">{p.party}</span>
                   <span className="sl-row__meta">
@@ -756,11 +715,12 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
           ))}
         </ul>
       ) : (
-        <p className="udhaar__none">{kind === "customer" ? "No customer owes you anything." : "You owe no supplier anything. Bundles marked “on credit” show here."}</p>
+        <p className="bank__none">{kind === "customer" ? "No customer owes you anything." : "You owe no supplier anything. Bundles marked “on credit” show here."}</p>
       )}
 
+      <details className="bank-entry">
+      <summary>Write a new entry<IconChevronDown aria-hidden="true" /></summary>
       <form className="sl-form" onSubmit={submit} noValidate>
-        <h3 className="sl-sub">Write a new entry</h3>
         <div className="sl-seg" role="group" aria-label="Entry type">
           <button type="button" className="chip" aria-pressed={type === "given"} onClick={() => setType("given")}>{givenLabel}</button>
           <button type="button" className="chip" aria-pressed={type === "paid"} onClick={() => setType("paid")}>{paidLabel}</button>
@@ -776,6 +736,7 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
         {err ? <p className="field__error" role="alert">{err}</p> : null}
         <button type="submit" className="btn btn--primary btn--block" data-testid="sl-c-save">Write it in</button>
       </form>
+      </details>
 
       {open ? <PartySheet p={open} entries={credit} bundles={bundles} onClose={() => setOpen(null)} /> : null}
     </section>
@@ -785,9 +746,9 @@ function CreditSection({ bundles, credit, today }: { bundles: Bundle[]; credit: 
 function PartySheet({ p, entries, bundles, onClose }: { p: PartyBalance; entries: ReturnType<typeof useShopLedger>["credit"]; bundles: Bundle[]; onClose: () => void }) {
   const rows = partyHistory(p, entries, bundles);
   return (
-    <Sheet title={p.party} eyebrow={p.kind === "customer" ? "Customer credit" : "Supplier credit"} onClose={onClose} testId="sl-party">
+    <Sheet plain title={p.party} eyebrow={p.kind === "customer" ? "Customer credit" : "Supplier credit"} onClose={onClose} testId="sl-party">
       <p className="sl-credit-total">
-        <span className="hud-label">{p.kind === "customer" || p.balance < 0 ? "Owes you" : "You owe"}</span>
+        <span className="sl-total__label">{p.kind === "customer" || p.balance < 0 ? "Owes you" : "You owe"}</span>
         <b className="sl-mono">{formatRupees(Math.abs(p.balance))}</b>
       </p>
       <ul className="sl-hist">

@@ -3,7 +3,7 @@ import { createMockClient } from "../api/mock/mockClient";
 import type { Result } from "../api/types";
 import { drawInstant } from "../premium/draws";
 import type { StockBatch } from "../premium/receipt";
-import { balances, bundleOutcome, carryForward, drawIdOfBundle, pad5, partyHistory, shopTotals, type Bundle } from "./domain";
+import { balances, bundleOutcome, carryForward, drawIdOfBundle, pad5, partyHistory, profitPath, shopTotals, type Bundle } from "./domain";
 import { ledgerFeed } from "./feed";
 import { demoMonth, type DemoMonth } from "./sample";
 import { buyers, salePrices } from "./sales";
@@ -110,6 +110,18 @@ describe("a month in the demo shop", () => {
     const after = balances(twice, demo.bundles.filter((b) => b.date >= "2026-12-15"));
     for (const p of before) expect(paise(after.find((x) => x.party === p.party && x.kind === p.kind)?.balance ?? 0)).toBe(paise(p.balance));
     expect(twice.filter((e) => e.id.startsWith("carried-") && e.party === "Sample: Agency One")).toHaveLength(2);
+  });
+
+  it("draws a profit line that ends on the profit", () => {
+    const rows = outcomes().filter((r) => drawInstant(r.bundle.date, r.bundle.slot) <= NOW);
+    const days = [...new Set(rows.map((r) => r.bundle.date))].sort();
+    const path = profitPath(rows, days, (d) => d);
+    expect(path).toHaveLength(days.length);
+    expect(path.at(-1)?.total).toBe(shopTotals(rows).profit);
+    const oneDay = rows.filter((r) => r.bundle.date === days[3]);
+    const draws = profitPath(oneDay, [days[3] ?? ""], (d) => d);
+    expect(draws.map((p) => p.label)).toEqual(["1 PM", "6 PM", "8 PM"]);
+    expect(draws.at(-1)?.total).toBe(shopTotals(oneDay).profit);
   });
 
   it("feeds the newest events first and never one from the future", () => {

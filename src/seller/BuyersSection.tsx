@@ -9,15 +9,15 @@ import { buyers, rangeText } from "./sales";
 export function BuyersSection({ batches, bundles, first, last, period }: { batches: StockBatch[]; bundles: Bundle[]; first: string; last: string; period: string }) {
   const list = buyers(batches, first, last, bundles);
   return (
-    <section className="paper buyers" aria-labelledby="buyers-title" data-testid="buyers">
+    <section className="bank bank-buyers" aria-labelledby="buyers-title" data-testid="buyers">
       <h2 id="buyers-title">Who bought</h2>
       {list.length ? (
         <ul>
           {list.map((c) => (
             <li key={c.unknown ? "?" : c.name}>
               <details>
-                <summary data-unknown={c.unknown || undefined}>
-                  <i aria-hidden="true">{c.unknown ? "?" : c.name.charAt(0).toUpperCase()}</i>
+                <summary>
+                  <i className="bank-ring" aria-hidden="true">{c.unknown ? "?" : c.name.charAt(0).toUpperCase()}</i>
                   <span><b>{c.name}</b><small>{c.tickets.toLocaleString("en-IN")} {c.tickets === 1 ? "ticket" : "tickets"}</small></span>
                   <strong>{formatRupees(c.amount)}</strong>
                   <IconChevronDown aria-hidden="true" />
@@ -34,8 +34,8 @@ export function BuyersSection({ batches, bundles, first, last, period }: { batch
             </li>
           ))}
         </ul>
-      ) : <p>No tickets marked sold for this {period}.</p>}
-      <small>From the numbers you mark sold on your Tickets page. Sold without a name shows as Unknown customer.</small>
+      ) : <p className="bank__none">No tickets marked sold for this {period}.</p>}
+      <p className="bank__small">From the numbers you mark sold on your Tickets page. Sold without a name shows as Unknown customer.</p>
     </section>
   );
 }

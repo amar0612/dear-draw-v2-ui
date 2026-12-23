@@ -1,25 +1,19 @@
-/* Shop feed: the latest lines of the book, moving up one at a time. */
-.tape { padding: var(--s-3) var(--s-3) var(--s-2); border-radius: 22px; background: linear-gradient(165deg, #1f3a4a, #10202f); box-shadow: inset 0 0 0 1.5px rgb(139 212 245 / 0.35); }
-.tape header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding-inline: 4px; }
-.tape h2 { display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; }
-.tape h2 i { width: 10px; height: 10px; border-radius: 50%; background: #6ff0ae; }
-.tape header button { min-height: 44px; padding: 0; border: 0; background: none; color: #aee3fb; font: 600 var(--fs-sm) var(--font-ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.tape ul { height: calc(var(--rows) * 60px); margin: 0; padding: 0; overflow: hidden; list-style: none; }
-.tape ul[data-all] { height: auto; max-height: 360px; overflow-y: auto; }
-.tape li { height: 60px; border-top: 1px solid rgb(255 255 255 / 0.12); }
-.tape :is(li button, li div) { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; height: 100%; padding: 0 4px; border: 0; background: none; color: #fff; font: inherit; text-align: left; }
+/* The latest line of the book, changing one at a time. */
+.tape { padding: 6px 18px; border: 1px solid var(--hair); border-radius: 16px; background: #0d1017; }
+.tape header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.tape h2 { font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: var(--quiet); }
+.tape header button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--gold-text); font: 500 var(--fs-sm) var(--font-ui); cursor: pointer; }
+.tape ul { height: calc(var(--rows) * 58px); margin: 0; padding: 0; overflow: hidden; list-style: none; }
+.tape ul[data-all] { height: auto; max-height: 348px; overflow-y: auto; }
+.tape li { height: 58px; }
+.tape ul[data-all] li { border-top: 1px solid rgb(255 255 255 / 0.08); }
+.tape :is(li button, li div) { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: var(--ivory); font: inherit; text-align: left; }
 .tape li button { cursor: pointer; }
-.tape li button:focus-visible { outline: 3px solid #aee3fb; outline-offset: -3px; border-radius: 10px; }
-.tape li svg { width: 32px; height: 32px; }
-.tape li span { min-width: 0; }
-.tape li b { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; }
-.tape li small { font-size: 0.8125rem; color: #b6cbd8; }
-.tape strong { font: 700 0.9375rem var(--font-mono); letter-spacing: -0.04em; white-space: nowrap; }
-.tape strong:is([data-kind="win"], [data-kind="sale"], [data-kind="paid"], [data-kind="close"]) { color: #8ff5c0; }
-.tape strong[data-kind="loss"] { color: #ffb3a8; }
-@media (prefers-reduced-motion: no-preference) {
-  .tape ul:not([data-all]) li { animation: tape-up 0.5s ease-out; }
-  .tape h2 i { animation: tape-live 1.6s ease-in-out infinite; }
-}
-@keyframes tape-up { from { transform: translateY(60px); } }
-@keyframes tape-live { 50% { opacity: 0.35; } }
+.tape li i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold-text); }
+.tape li b { display: block; font-size: 0.9375rem; font-weight: 500; line-height: 1.25; }
+.tape li small { font-size: 0.8125rem; color: var(--quiet); }
+.tape strong { font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tape strong[data-kind="close"] { color: var(--up); }
+.tape strong[data-kind="loss"] { color: var(--down); }
+@media (prefers-reduced-motion: no-preference) { .tape ul:not([data-all]) li { animation: tape-in 0.7s ease-out; } }
+@keyframes tape-in { from { opacity: 0; transform: translateY(14px); } }

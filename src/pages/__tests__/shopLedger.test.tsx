@@ -101,8 +101,8 @@ describe("shop ledger", () => {
     renderApp("/premium/shop-ledger", createMockClient(), "mock");
     await userEvent.click(await screen.findByTestId("sl-sample"));
     const feed = await screen.findByTestId("sl-feed");
-    expect(within(feed).getAllByRole("listitem")).toHaveLength(3);
-    await userEvent.click(within(feed).getByRole("button", { name: "Pause and see all" }));
+    expect(within(feed).getAllByRole("listitem")).toHaveLength(1);
+    await userEvent.click(within(feed).getByRole("button", { name: "See all" }));
     expect(within(feed).getAllByRole("listitem")).toHaveLength(20);
     expect(screen.getByTestId("sl-coming")).toHaveTextContent("join your profit after the draw");
     expect(shopLedgerStore().get().bundles.length).toBeGreaterThan(80);

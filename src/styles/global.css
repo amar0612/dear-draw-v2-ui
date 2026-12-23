@@ -4261,3 +4261,6 @@ a.chip {
   border-radius: 50%;
   background: linear-gradient(135deg, var(--tone-a), var(--tone-b));
 }
+
+/* Plain line icons in the header of the shop ledger */
+.topbar__end[data-fine] .top-link svg { width: 24px; height: 24px; margin: 3px; color: #dcc592; }

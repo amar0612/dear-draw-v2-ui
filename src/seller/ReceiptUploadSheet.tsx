@@ -130,7 +130,7 @@ export function ReceiptUploadSheet({
   const fid = useId();
 
   return (
-    <Sheet
+    <Sheet plain
       title={step === "confirm" ? "Add to ledger?" : step === "review" ? "Check the rows" : "Upload agency receipt"}
       eyebrow={step === "confirm" ? "Step 3 of 3 · Confirm" : step === "review" ? "Step 2 of 3 · Check" : "Step 1 of 3 · Photo"}
       onClose={onClose}

@@ -339,6 +339,24 @@ export function balances(entries: CreditEntry[], bundles: Bundle[]): PartyBalanc
   return [...map.values()].sort((a, b) => b.balance - a.balance || a.party.localeCompare(b.party));
 }
 
+export interface ProfitPoint { key: string; label: string; amount: number; total: number }
+/** Profit adding up over a period: one point a day, or one a draw when the period is a single day. */
+export function profitPath(rows: BundleOutcome[], days: string[], label: (date: string) => string): ProfitPoint[] {
+  const by = new Map<string, number>();
+  const one = days.length === 1;
+  for (const r of rows) {
+    const k = one ? r.bundle.slot : r.bundle.date;
+    by.set(k, round2((by.get(k) ?? 0) + r.profit));
+  }
+  const keys = one ? (["1pm", "6pm", "8pm"] as const).filter((s) => by.has(s)) : days;
+  let total = 0;
+  return keys.map((k) => {
+    const amount = by.get(k) ?? 0;
+    total = round2(total + amount);
+    return { key: k, label: one ? { "1pm": "1 PM", "6pm": "6 PM", "8pm": "8 PM" }[k as "1pm"] : label(k), amount, total };
+  });
+}
+
 export interface PartyLine { id: string; date: string; text: string; amount: number; removable: boolean }
 
 /** Everything behind one party's balance, newest first. The amounts add up to the balance. */
