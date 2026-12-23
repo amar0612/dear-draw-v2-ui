@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useResultsHistory } from "../api/queries";
 import type { Result } from "../api/types";
-import { RELEASE_1_DRAWS, toneOf } from "../app/release";
-import { PageHead } from "../components/PageHead";
-import { ResultRow } from "../components/ResultRow";
+import { toneOf } from "../app/release";
+import { NumberTiles } from "../components/home/NumberTiles";
+import { TimeTrain } from "../components/stage/TimeTrain";
 import { EmptyBlock, ErrorBlock } from "../components/StatusBlocks";
-import { IconChevronLeft, IconChevronRight, IconSearch } from "../components/icons";
+import { IconChevronRight, IconSearch, IconSparkle } from "../components/icons";
+import { headlineTier } from "../domain/drawView";
 import { DEFINITION_ID_RE } from "../domain/drawId";
 import { ENTRY_RE, normaliseEntry, numberPath } from "../domain/numberHistory";
 import { addDays, dayOfWeek, formatDrawDate, isCalendarDate, todayIn } from "../domain/time";
@@ -39,6 +40,7 @@ export function HistoryPage() {
   const [sp, setSp] = useSearchParams();
   const navigate = useNavigate();
   const today = todayIn(TZ);
+  const [travel, setTravel] = useState<"back" | "on" | null>(null);
 
   const defParam = sp.get("definition");
   const definition = defParam && DEFINITION_ID_RE.test(defParam) ? defParam : undefined;
@@ -47,7 +49,6 @@ export function HistoryPage() {
   const monthParam = sp.get("month");
   const month =
     monthParam && MONTH_RE.test(monthParam) && monthParam <= monthOf(today) ? monthParam : day ? monthOf(day) : monthOf(today);
-  const selected = day && monthOf(day) === month ? day : month === monthOf(today) ? today : undefined;
 
   function go(next: { definition?: string; month?: string; day?: string }) {
     const p = new URLSearchParams();
@@ -68,9 +69,13 @@ export function HistoryPage() {
   const byDate = useMemo(() => {
     const m = new Map<string, Result[]>();
     for (const r of q.data?.pages.flatMap((p) => p.data) ?? []) m.set(r.draw_date, [...(m.get(r.draw_date) ?? []), r]);
-    for (const rows of m.values()) rows.sort((a, b) => a.draw_name.localeCompare(b.draw_name, "en", { numeric: true }));
+    for (const rows of m.values()) rows.sort((a, b) => (a.scheduled_at ?? "").localeCompare(b.scheduled_at ?? "") || a.draw_name.localeCompare(b.draw_name, "en", { numeric: true }));
     return m;
   }, [q.data]);
+
+  // With no day chosen, open on the newest day that has a result: today is empty until its first draw.
+  const newest = [...byDate.keys()].sort().at(-1);
+  const selected = day && monthOf(day) === month ? day : newest ?? (month === monthOf(today) ? today : undefined);
 
   const days: (string | null)[] = [];
   const lead = (dayOfWeek(from) + 6) % 7; // Monday first
@@ -79,37 +84,24 @@ export function HistoryPage() {
 
   const dayRows = selected ? byDate.get(selected) ?? [] : [];
 
-  return (
-    <>
-      <PageHead eyebrow="Archive" title="Old results" lede="Pick a day on the calendar, jump to a date, or check a ticket number." />
+  const others = [...byDate.keys()].filter((d) => d !== selected);
 
-      <div className="chips" role="group" aria-label="Draw">
-        <button type="button" className="chip" aria-pressed={!definition} onClick={() => go({ month, day })}>
-          All
-        </button>
-        {RELEASE_1_DRAWS.map((d) => (
-          <button key={d.id} type="button" className="chip" aria-pressed={definition === d.id} onClick={() => go({ definition: d.id, month, day })}>
-            {d.short}
-          </button>
-        ))}
-      </div>
+  return (
+    <div className="archive">
+      <TimeTrain
+        month={month}
+        label={monthLabel(month)}
+        definition={definition}
+        canGoOn={month < monthOf(today)}
+        travel={travel}
+        onMonth={(by) => {
+          setTravel(by < 0 ? "back" : "on");
+          go({ definition, month: shiftMonth(month, by) });
+        }}
+        onDraw={(id) => go({ definition: id, month, day })}
+      />
 
       <section className="card card--flat calendar" aria-label="Calendar" aria-busy={q.isFetching}>
-        <div className="calendar__head">
-          <button type="button" className="btn btn--ghost calendar__nav" aria-label="Previous month" onClick={() => go({ definition, month: shiftMonth(month, -1) })}>
-            <IconChevronLeft />
-          </button>
-          <h2 className="calendar__title">{monthLabel(month)}</h2>
-          <button
-            type="button"
-            className="btn btn--ghost calendar__nav"
-            aria-label="Next month"
-            disabled={month >= monthOf(today)}
-            onClick={() => go({ definition, month: shiftMonth(month, 1) })}
-          >
-            <IconChevronRight />
-          </button>
-        </div>
         <div className="calendar__grid" role="grid" aria-label={monthLabel(month)}>
           {WEEKDAYS.map((w) => (
             <span key={w} className="calendar__wd" role="columnheader">
@@ -141,6 +133,11 @@ export function HistoryPage() {
             )
           )}
         </div>
+        {others.length ? (
+          <button type="button" className="btn archive__lucky" onClick={() => go({ definition, month, day: others[Math.floor(Math.random() * others.length)] })}>
+            <IconSparkle aria-hidden="true" /> Take me to a random day
+          </button>
+        ) : null}
       </section>
 
       <section className="section" aria-labelledby="day-results" aria-busy={q.isFetching}>
@@ -154,10 +151,10 @@ export function HistoryPage() {
             {q.isPending ? (
               <p className="card__meta">Loading…</p>
             ) : dayRows.length ? (
-              <ul className="result-list">
-                {dayRows.map((r) => (
+              <ul className="archive__day" key={selected}>
+                {dayRows.map((r, i) => (
                   <li key={r.draw_id}>
-                    <ResultRow result={r} showDate={false} />
+                    <DayPass result={r} index={i} />
                   </li>
                 ))}
               </ul>
@@ -176,7 +173,23 @@ export function HistoryPage() {
 
       <GoToDate key={selected ?? ""} today={today} value={selected ?? ""} onGo={(d) => go({ definition, month: monthOf(d), day: d })} />
       <CheckNumber onCheck={(entry) => navigate(numberPath(entry))} />
-    </>
+    </div>
+  );
+}
+
+/** One draw of the chosen day, as a ticket that opens its full sheet. */
+function DayPass({ result, index }: { result: Result; index: number }) {
+  const head = headlineTier(result);
+  return (
+    <Link to={`/draws/${encodeURIComponent(result.draw_id)}`} className="pass" data-tone={toneOf(result.definition_id)} data-testid="result-row" style={{ "--i": index } as CSSProperties}>
+      <span className="pass__top">
+        <span>
+          {result.draw_name} <small>{head?.label}{result.provenance.version > 1 ? ` · v${result.provenance.version}` : ""}</small>
+        </span>
+        <IconChevronRight aria-hidden="true" />
+      </span>
+      {head?.entries.map((e) => <NumberTiles key={e} value={e} />)}
+    </Link>
   );
 }
 
@@ -211,7 +224,7 @@ function CheckNumber({ onCheck }: { onCheck: (entry: string) => void }) {
   const valid = entry.length > 0 && ENTRY_RE.test(entry);
   return (
     <form
-      className="card card--flat filters"
+      className="card card--flat filters filters--check"
       aria-label="Check a number"
       onSubmit={(e: FormEvent) => {
         e.preventDefault();

@@ -1,0 +1,125 @@
+/* The archive: a hill train through the months, and the days it stops at. */
+.ride {
+  --r1: #1b3f86; --r2: #6fa5dc; --r3: #e9f2fb; --far: #f7fbff; --mid: #9dbad8; --near: #dfeaf5; --tree: #2f5d6b; --fall: #fff;
+  position: relative; isolation: isolate; overflow: hidden;
+  height: 356px; padding: var(--s-5); border-radius: 28px; color: #fff;
+  background: linear-gradient(180deg, var(--r1), var(--r2) 48%, var(--r3) 78%);
+  box-shadow: 0 34px 70px -36px var(--r2), inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.ride[data-season="spring"] { --r1: #2d6bb5; --r2: #8fc7e8; --r3: #ffe3ee; --far: #a9c7de; --mid: #6fb08a; --near: #3f8a5c; --tree: #d8487c; --fall: #ff86b0; }
+.ride[data-season="monsoon"] { --r1: #26354c; --r2: #56708a; --r3: #a9c0c4; --far: #6b8796; --mid: #3f7463; --near: #225a40; --tree: #123d2c; --fall: #cfe6f5; }
+.ride[data-season="autumn"] { --r1: #35508f; --r2: #dd9a6d; --r3: #ffdf9e; --far: #b98a86; --mid: #c98a3a; --near: #8f5a22; --tree: #e0801f; --fall: #ffb52e; }
+.ride__hills { position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; height: 230px; }
+.ride__far { fill: var(--far); } .ride__mid { fill: var(--mid); } .ride__near { fill: var(--near); } .ride__tree { fill: var(--tree); }
+.ride__bridge { fill: #4a3126; }
+.ride__head { text-shadow: 0 1px 12px rgb(0 0 0 / 0.4); }
+.ride h1 { font-size: clamp(2rem, 1.6rem + 2vw, 2.75rem); font-weight: 700; letter-spacing: -0.04em; }
+.ride__head p { font-size: var(--fs-md); font-weight: 500; }
+
+/* The board follows the yellow name boards on Indian station platforms. */
+.ride__station { display: flex; align-items: center; justify-content: center; gap: var(--s-2); margin-top: var(--s-4); }
+.ride__board {
+  position: relative; flex: 0 1 230px; padding: 10px 6px; border-radius: 6px; border: 3px solid #14110a; outline: 3px solid #ffcf1f;
+  background: #ffcf1f; color: #14110a; text-align: center; font-size: 1.1875rem; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap;
+}
+.ride__board::before, .ride__board::after { content: ""; position: absolute; z-index: -1; top: 100%; left: 18%; width: 7px; height: 46px; background: linear-gradient(90deg, #3a3a40, #85858f, #3a3a40); }
+.ride__board::after { left: auto; right: 18%; }
+.ride__station button { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgb(6 12 30 / 0.78); color: #fff; cursor: pointer; }
+.ride__station button:disabled { opacity: 0.35; cursor: default; }
+.ride__station button:active:not(:disabled) { transform: scale(0.93); }
+
+.train { position: absolute; left: 0; right: 0; bottom: 32px; display: flex; align-items: flex-end; justify-content: center; gap: 5px; padding-inline: var(--s-3); }
+.coach, .engine { position: relative; flex: 0 1 82px; min-width: 0; height: 62px; padding: 0; border: 0; font: inherit; cursor: pointer; }
+.coach {
+  display: grid; align-content: center; gap: 5px; border-radius: 9px 9px 5px 5px; color: #1c0f05;
+  background: linear-gradient(180deg, #fff3 0 6px, transparent 6px), linear-gradient(180deg, var(--tone-a), var(--tone-b));
+  box-shadow: inset 0 -7px 0 rgb(0 0 0 / 0.28), 0 -4px 0 -1px #2a1c16;
+}
+.coach b, .engine b { position: relative; font-size: 0.9375rem; font-weight: 800; }
+.coach__windows { display: flex; justify-content: center; gap: 5px; }
+.coach__windows i { width: 15px; height: 13px; border-radius: 3px; background: #1a2340; }
+.coach[aria-pressed="true"] .coach__windows i, .train:has(.engine[aria-pressed="true"]) .coach__windows i { background: #fff6cf; box-shadow: 0 0 9px 2px #ffe58a; }
+.train:has(.coach[aria-pressed="true"]) .coach[aria-pressed="false"] { filter: saturate(0.45) brightness(0.72); }
+.coach::after { content: ""; position: absolute; left: 100%; bottom: 8px; width: 6px; height: 4px; background: #1b1310; }
+.engine {
+  border-radius: 8px 30px 6px 6px; color: #fff;
+  background: linear-gradient(90deg, #0d2f22 0 30%, transparent 30%), linear-gradient(180deg, #2f9a6b, #14573b);
+  box-shadow: inset 0 -7px 0 #c0392b, 0 -4px 0 -1px #0d2f22;
+}
+.engine[aria-pressed="true"]::before { content: ""; position: absolute; left: 100%; top: 14px; width: 60px; height: 30px; margin-left: -4px; background: linear-gradient(90deg, rgb(255 240 170 / 0.85), transparent); clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 62%); }
+.coach:focus-visible, .engine:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.engine__stack { position: absolute; right: 20px; top: -17px; width: 13px; height: 18px; border-radius: 4px 4px 0 0; background: #14110a; }
+.engine__stack i { position: absolute; left: -2px; top: -12px; width: 17px; height: 17px; border-radius: 50%; background: #fff; opacity: 0.75; }
+.engine__stack i:nth-child(2) { left: -16px; top: -24px; scale: 1.3; opacity: 0.55; }
+.engine__stack i:nth-child(3) { left: -38px; top: -32px; scale: 1.6; opacity: 0.35; }
+.wheels { position: absolute; left: 8px; right: 8px; bottom: -9px; display: flex; justify-content: space-between; }
+.wheels i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #14110a; background: conic-gradient(#d9dbe2 0 12%, #55575f 12% 25%, #d9dbe2 25% 37%, #55575f 37% 50%, #d9dbe2 50% 62%, #55575f 62% 75%, #d9dbe2 75% 87%, #55575f 87%); }
+
+.ride__fall { position: absolute; inset: 0; pointer-events: none; }
+.ride__fall i { position: absolute; top: calc(var(--s) * 60%); width: 7px; height: 7px; scale: var(--s); border-radius: 50%; background: var(--fall); opacity: 0.9; }
+.ride[data-season="spring"] .ride__fall i, .ride[data-season="autumn"] .ride__fall i { width: 11px; height: 10px; border-radius: 70% 8% 70% 40%; }
+.ride[data-season="monsoon"] .ride__fall i { width: 1.5px; height: 20px; border-radius: 1px; opacity: 0.6; }
+
+/* ---------- Calendar ---------- */
+.archive { min-width: 0; }
+.archive .calendar { margin: var(--s-4) 0; padding: var(--s-4) var(--s-3); border-radius: 24px; }
+.archive .calendar__grid { gap: 5px; }
+.archive .calendar__wd { color: var(--text-2); }
+.archive .calendar__day { position: relative; overflow: hidden; min-height: 54px; padding: 0 0 8px; border-radius: 12px; background: linear-gradient(180deg, var(--surface-3), var(--surface-2)); transition: transform 0.18s var(--ease); }
+.archive .calendar__day:active:not(:disabled) { transform: scale(0.92); }
+.archive .calendar__num { font-size: var(--fs-md); }
+.archive .calendar__dots { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; min-height: 0; gap: 0; }
+.archive .calendar__dot { flex: 1; width: auto; height: 7px; border-radius: 0; }
+.archive .calendar__day[aria-current="date"] { border-color: rgb(235 205 138 / 0.6); }
+.archive .calendar__day[aria-pressed="true"] { border-color: transparent; background: linear-gradient(135deg, #ffeab5, #dba64a); box-shadow: 0 8px 22px -8px rgb(235 190 100 / 0.8); }
+.archive .calendar__day[aria-pressed="true"] .calendar__num { color: #2b1804; font-weight: 800; }
+.archive__lucky { width: 100%; min-height: 48px; margin-top: var(--s-4); border-radius: 14px; }
+
+.archive__day { display: grid; gap: var(--s-3); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.pass {
+  --paper-1: #ffe9b0; --paper-2: #e9a23c; --ink: #2b1804;
+  display: grid; gap: var(--s-2); padding: var(--s-4) var(--s-5); border-radius: 18px; color: var(--ink); text-decoration: none;
+  background: repeating-radial-gradient(circle at 100% 0%, transparent 0 8px, rgb(255 255 255 / 0.2) 8px 9px), linear-gradient(135deg, var(--paper-1), var(--paper-2));
+  -webkit-mask: radial-gradient(circle 10px at 0 50%, #0000 97%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 50%, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle 10px at 0 50%, #0000 97%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 50%, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.pass[data-tone="dusk"] { --paper-1: #ffd9e2; --paper-2: #e27a9e; --ink: #3a0a1c; }
+.pass[data-tone="night"] { --paper-1: #dcd8ff; --paper-2: #8b83e8; --ink: #150f3d; }
+.pass__top { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); font-weight: 700; }
+.pass__top svg { flex: none; width: 18px; height: 18px; }
+.pass__top small { font-size: var(--fs-xs); font-weight: 600; }
+.archive .filters { margin-top: var(--s-4); border-radius: 20px; }
+.archive .filters .input, .archive .filters .btn { min-height: 50px; }
+.archive .filters--check { border-color: rgb(235 205 138 / 0.4); background: radial-gradient(90% 100% at 100% 0%, rgb(235 205 138 / 0.18), transparent 60%), linear-gradient(160deg, #2a1d3f, #111a2d 70%); }
+
+@media (min-width: 760px) {
+  .ride { padding: var(--s-6); }
+  .coach, .engine { flex-basis: 118px; }
+  .archive__day { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .archive__day .pass { padding-inline: var(--s-4); }
+}
+@media (max-width: 359px) {
+  .ride { padding-inline: var(--s-3); }
+  .train { padding-inline: 6px; gap: 4px; }
+  .coach__windows { gap: 3px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ride__fall i { top: -24px; animation: ride-fall 7s var(--d) linear infinite; }
+  .ride[data-season="monsoon"] .ride__fall i { animation-duration: 0.9s; }
+  .engine__stack i { animation: ride-puff 2.4s ease-out infinite; left: -2px; top: -10px; scale: 1; opacity: 0; }
+  .engine__stack i:nth-child(2) { animation-delay: 0.8s; }
+  .engine__stack i:nth-child(3) { animation-delay: 1.6s; }
+  .train { animation: ride-in 1.5s cubic-bezier(0.16, 0.8, 0.3, 1) backwards; --from: -110%; }
+  .train[data-travel="back"] { --from: 110%; }
+  .wheels i { animation: ride-wheel 1.5s cubic-bezier(0.16, 0.8, 0.3, 1); --spin: -3turn; }
+  .train[data-travel="back"] .wheels i { --spin: 3turn; }
+  .ride__board { animation: ride-board 0.6s 0.1s var(--ease) backwards; }
+  .archive .pass { animation: ride-pass 0.5s calc(var(--i) * 0.08s) var(--ease) backwards; }
+}
+@keyframes ride-fall { to { transform: translate(-40px, 390px) rotate(300deg); } }
+.ride[data-season="monsoon"] .ride__fall { transform: rotate(7deg) scale(1.15); }
+@keyframes ride-puff { 0% { opacity: 0.9; transform: scale(0.5); } 100% { opacity: 0; transform: translate(-46px, -34px) scale(2.1); } }
+@keyframes ride-in { from { transform: translateX(var(--from)); } }
+@keyframes ride-wheel { from { transform: rotate(var(--spin)); } }
+@keyframes ride-board { from { opacity: 0; transform: perspective(400px) rotateX(-80deg); } }
+@keyframes ride-pass { from { opacity: 0; transform: translateY(18px); } }

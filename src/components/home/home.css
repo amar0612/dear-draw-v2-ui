@@ -177,21 +177,6 @@
 .tk__actions .btn { min-height: 44px; border-radius: var(--radius-sm); }
 .tk__actions .btn--primary { flex: 1; }
 
-.tiles { display: block; }
-.tiles + .tiles { margin-top: 6px; }
-.tiles__row { display: flex; gap: 4px; perspective: 500px; }
-.tiles__row b {
-  flex: 1 1 0;
-  max-width: 40px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #17213a 49%, #05080f 49% 51%, #0d1526 51%);
-  color: #ffe6a3;
-  text-align: center;
-  font: 700 clamp(1.25rem, 6vw, 1.625rem)/46px var(--font-mono);
-  box-shadow: 0 2px 0 rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.16);
-}
-.tiles__gap { flex: 0 0 5px; }
-
 /* ---------- Scratch card ---------- */
 .scratch {
   position: relative;
@@ -257,7 +242,6 @@
   .sky__windows rect { animation: sky-twinkle 7s var(--d) ease-in-out infinite; }
   .sky__body { animation: sky-rise 1.2s var(--ease) both; }
   .sky__mark.is-next i { animation: sky-pulse 1.8s ease-out infinite; }
-  .tiles__row b { animation: tile-flip 0.55s calc(0.35s + var(--i) * 0.09s) var(--ease) backwards; }
   .foil { animation: foil-in 0.35s var(--ease); }
   .scratch__burst i { animation: foil-burst 1s cubic-bezier(0.15, 0.7, 0.4, 1) both; }
 }
@@ -265,6 +249,5 @@
 @keyframes sky-drift { to { transform: translateX(-34px); } }
 @keyframes sky-rise { from { opacity: 0; transform: translateY(70px); } }
 @keyframes sky-pulse { from { box-shadow: 0 0 0 0 rgb(235 205 138 / 0.8); } to { box-shadow: 0 0 0 14px rgb(235 205 138 / 0); } }
-@keyframes tile-flip { from { transform: rotateX(-92deg); color: transparent; } }
 @keyframes foil-in { from { opacity: 0; } }
 @keyframes foil-burst { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--l) * -1)); } }

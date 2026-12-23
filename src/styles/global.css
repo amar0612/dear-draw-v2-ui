@@ -322,6 +322,17 @@ button {
   height: 20px;
   color: var(--mock);
 }
+@media (max-width: 599px) {
+  .mock-banner {
+    flex-wrap: nowrap;
+    padding: var(--s-2) var(--s-3);
+    font-size: var(--fs-xs);
+  }
+  .mock-banner p {
+    flex: 1;
+    line-height: 1.4;
+  }
+}
 .mock-banner__scenario {
   margin-left: auto;
   white-space: nowrap;
@@ -5318,39 +5329,9 @@ a.chip {
   cursor: pointer;
 }
 
-.next-draw {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  margin-bottom: var(--s-4);
-}
-.next-draw__title {
-  margin: 0;
-  font-weight: 600;
-  font-size: var(--fs-sm);
-}
-
 /* Archive calendar */
 .calendar {
   margin: var(--s-4) 0;
-}
-.calendar__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--s-3);
-}
-.calendar__title {
-  margin: 0;
-  font-size: var(--fs-lg, 1.125rem);
-}
-.calendar__nav {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  display: grid;
-  place-items: center;
 }
 .calendar__grid {
   display: grid;

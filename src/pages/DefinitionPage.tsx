@@ -27,15 +27,6 @@ export function DefinitionPage() {
   const showCountdown = upcoming && upcoming.date === today && date !== today;
 
   return (
-    <>
-      {showCountdown ? (
-        <section className="card card--flat next-draw" aria-label="Today's draw">
-          <p className="next-draw__title">
-            Today's draw at {formatTime(upcoming.at, definition.time_zone)}
-          </p>
-          <Countdown at={upcoming.at} now={now} timeZone={definition.time_zone} size="sm" />
-        </section>
-      ) : null}
       <DrawDay
         key={`${definitionId}:${date}`}
         definitionId={definitionId}
@@ -43,7 +34,12 @@ export function DefinitionPage() {
         date={date}
         eyebrow={definition.status === "paused" ? `${definition.name} · Paused` : definition.name}
         hrefFor={(d) => `/results/${encodeURIComponent(definitionId)}?date=${d}`}
+        next={showCountdown ? (
+          <section className="stage__next" aria-label="Today's draw">
+            <p>Today's draw <span>{formatTime(upcoming.at, definition.time_zone)}</span></p>
+            <Countdown at={upcoming.at} now={now} timeZone={definition.time_zone} size="sm" />
+          </section>
+        ) : undefined}
       />
-    </>
   );
 }

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import "./tiles.css";
 
 /**
  * A published number on flip tiles. Each tile turns over from blank
