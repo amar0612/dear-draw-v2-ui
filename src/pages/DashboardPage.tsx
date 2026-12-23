@@ -1,5 +1,6 @@
 import { useDefinitions, useLatestResults, useResultsHistory } from "../api/queries";
 import { RELEASE_1_DRAWS } from "../app/release";
+import { RESULTS_ONLY } from "../app/features";
 import { DrawSpotlight } from "../components/DrawSpotlight";
 import { ScratchCheck } from "../components/home/ScratchCheck";
 import { SkyHero } from "../components/home/SkyHero";
@@ -47,7 +48,7 @@ export function DashboardPage() {
         )}
       </section>
 
-      {newest.length ? <ScratchCheck results={newest} /> : null}
+      {!RESULTS_ONLY && newest.length ? <ScratchCheck results={newest} /> : null}
     </div>
   );
 }

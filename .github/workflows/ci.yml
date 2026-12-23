@@ -20,6 +20,10 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # Fails if anything outside the results-only release reaches the Android bundle.
+      - run: npm run android:web
+        env:
+          VITE_API_BASE_URL: https://results.example
 
   secrets:
     name: Secret scan (gitleaks, full history)

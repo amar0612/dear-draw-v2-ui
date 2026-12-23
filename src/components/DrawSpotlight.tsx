@@ -1,4 +1,5 @@
 import { toneOf } from "../app/release";
+import { RESULTS_ONLY } from "../app/features";
 import { useState, type ReactNode } from "react";
 import { DrawMoment } from "./DrawMoment";
 import { Link } from "react-router";
@@ -116,7 +117,7 @@ export function DrawSpotlight({ definition, latest }: { definition: DrawDefiniti
               <IconCrown aria-hidden="true" /> {head.label} · {when}
             </p>
             {head.entries.map((e) => (
-              <Link key={e} to={`${numberPath(e)}?from=${encodeURIComponent(shown.draw_id)}`} className="tk__number" title={`History of ${e}`}>
+              <Link key={e} to={RESULTS_ONLY ? `/draws/${encodeURIComponent(shown.draw_id)}` : `${numberPath(e)}?from=${encodeURIComponent(shown.draw_id)}`} className="tk__number" title={RESULTS_ONLY ? "Full result" : `History of ${e}`}>
                 <NumberTiles value={e} label={head.label} testId={publishedResult ? "headline-number" : "latest-number"} />
               </Link>
             ))}

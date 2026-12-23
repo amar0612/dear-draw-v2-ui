@@ -18,9 +18,14 @@
     "test:watch": "vitest",
     "api:types": "openapi-typescript contract/openapi-v1.json -o src/api/generated/schema.ts",
     "api:check": "openapi-typescript contract/openapi-v1.json -o src/api/generated/schema.ts --check",
+    "android:web": "vite build --config vite.android.config.ts",
+    "android:sync": "npm run android:web && capacitor sync android",
     "verify": "npm run api:check && npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
     "@fontsource-variable/noto-sans-bengali": "^5.3.1",
     "@fontsource-variable/noto-sans-devanagari": "^5.3.2",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
@@ -35,6 +40,7 @@
     "tesseract.js": "7.0.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.1",
     "@eslint/js": "9.39.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "6.9.1",

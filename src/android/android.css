@@ -1,0 +1,8 @@
+/* Reading text on the Android app's Settings and Privacy screens. */
+.about { display: grid; gap: var(--s-3); padding: var(--s-4); border-radius: 20px; background: #fff6df; color: #2b1804; line-height: 1.5; }
+.about h2 { font: 700 1.125rem var(--font-display); letter-spacing: -0.02em; }
+.about :is(p, ul) { margin: 0; }
+.about ul { display: grid; padding: 0; list-style: none; }
+.about li a { display: inline-flex; align-items: center; min-height: 48px; }
+.about a { color: #7a2a08; font-weight: 600; text-decoration: underline; overflow-wrap: anywhere; }
+.about__version { font-size: var(--fs-sm); }

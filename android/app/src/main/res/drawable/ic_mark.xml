@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Split D mark (D13), from public/favicon.svg, inside the launcher icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="26" android:translateY="25.44" android:scaleX="0.56" android:scaleY="0.56">
+        <path android:fillColor="#FFFFFF" android:pathData="M12,16H40A32,32 0,0 1,72 48H12Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M28,54H88A32,32 0,0 1,56 86H28Z" />
+    </group>
+</vector>

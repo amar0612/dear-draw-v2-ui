@@ -1,0 +1,40 @@
+import { readFileSync } from "node:fs";
+import { defineConfig, type Plugin } from "vite";
+import react from "@vitejs/plugin-react";
+
+const address = process.env.VITE_API_BASE_URL?.trim() ?? "";
+const store = process.env.ANDROID_STORE_BUILD === "1";
+if (!/^https:\/\/[^\s/]+/.test(address)) throw new Error("Set VITE_API_BASE_URL to the https address of the results API (docs/ANDROID.md).");
+if (store && /staging/.test(address)) throw new Error("A store build must not use the staging API. Set VITE_API_BASE_URL to the production address.");
+
+const version = /^versionName=(.+)$/m.exec(readFileSync(new URL("./android/version.properties", import.meta.url), "utf8"))?.[1]?.trim();
+if (!version) throw new Error("versionName is missing from android/version.properties");
+
+/** Release 1 is results only: the build fails if code for anything else reaches the bundle. */
+const NOT_IN_RELEASE_1 = /\/src\/(premium\/(?!haptics\.ts)|seller\/|account\/|push\/|saved\/|api\/mock\/|api\/config|components\/insights\/|components\/home\/Scratch|components\/HitPopup|pages\/(Insights|Number|Saved|Ledger)Page)/;
+function resultsOnly(): Plugin {
+  return {
+    name: "dear-draw-results-only",
+    generateBundle(_, bundle) {
+      const found = Object.values(bundle).flatMap((c) => (c.type === "chunk" ? Object.entries(c.modules).filter(([id, m]) => m.renderedLength > 0 && NOT_IN_RELEASE_1.test(id)).map(([id]) => id) : []));
+      if (found.length) this.error(`Not part of the results-only app:\n${found.join("\n")}`);
+    }
+  };
+}
+
+export default defineConfig({
+  root: "src/android",
+  base: "./",
+  publicDir: false,
+  define: {
+    "import.meta.env.VITE_RESULTS_ONLY": JSON.stringify("1"),
+    "import.meta.env.VITE_API_BASE_URL": JSON.stringify(address),
+    __APP_VERSION__: JSON.stringify(version)
+  },
+  plugins: [
+    react(),
+    resultsOnly(),
+    { name: "dear-draw-csp", transformIndexHtml: (html) => html.replace("%API_ORIGIN%", new URL(address).origin) }
+  ],
+  build: { target: "es2022", outDir: "../../dist-android", emptyOutDir: true, sourcemap: false }
+});

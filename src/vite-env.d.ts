@@ -15,3 +15,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Version shown in the Android app, from android/version.properties. Set only in that build. */
+declare const __APP_VERSION__: string;

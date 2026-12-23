@@ -9,6 +9,7 @@ import { endingKey } from "../domain/warmth";
 import { formatDrawDate } from "../domain/time";
 import { IconBookmark, IconChevronRight, IconCrown, IconSearch } from "./icons";
 import { toneOf } from "../app/release";
+import { RESULTS_ONLY } from "../app/features";
 import { PopupHero } from "./PopupHero";
 import { normaliseSaved } from "../domain/saved";
 
@@ -127,7 +128,7 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
               <p className="sheet-search__none">
                 <strong>{found.series ? `${found.series} ${found.number}` : found.number}</strong> is not on this result.
               </p>
-              {found.near.length > 0 ? (
+              {RESULTS_ONLY ? null : found.near.length > 0 ? (
                 <>
                   <p className="hud-label">Nearby on this result · within ±{NEAR_RANGE}</p>
                   <ol className="popup__list" data-testid="sheet-search-near">
@@ -153,7 +154,7 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
           ) : null}
         </div>
 
-        {found ? (
+        {!RESULTS_ONLY && found ? (
           <Link className="btn sheet-search__save" to={`/saved?n=${encodeURIComponent(normaliseSaved(value) ?? "")}`} onClick={onClose} data-testid="sheet-search-save">
             <IconBookmark aria-hidden="true" /> Save and check the next results
           </Link>
@@ -162,7 +163,7 @@ function SheetSearchDialog({ result, onClose }: { result: Result; onClose: () =>
         </div>
         <div className="card-up__foot">
           <p>Compares the digits printed on this result; prize rules are not applied. Always confirm with the official result.</p>
-          {ending ? (
+          {!RESULTS_ONLY && ending ? (
             <Link className="section__link" to={`${endingPath(ending)}&from=${encodeURIComponent(result.draw_id)}`} onClick={onClose}>
               Past hits of {ending} <IconChevronRight style={{ width: 14, height: 14, verticalAlign: "-2px" }} />
             </Link>

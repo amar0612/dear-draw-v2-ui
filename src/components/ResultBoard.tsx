@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import type { Result } from "../api/types";
 import { tierMetals } from "../domain/tierStyle";
 import { useApiRuntime } from "../api/context";
+import { RESULTS_ONLY } from "../app/features";
 import { MockBadge } from "./Badges";
 import { useHitIndex } from "../hooks/useHitIndex";
 import { useReading } from "../hooks/useReading";
@@ -77,7 +78,7 @@ function WarmthLegend({ scanned, oldest, loading, capped }: { scanned: number; o
  */
 export function ResultBoard({ result }: { result: Result }) {
   const { mode } = useApiRuntime();
-  const history = useHitIndex();
+  const history = useHitIndex(!RESULTS_ONLY);
   const [sp] = useSearchParams();
   const hl = sp.get("hl");
   const highlight = hl && ENDING_RE.test(hl) ? hl : null;
@@ -87,7 +88,7 @@ export function ResultBoard({ result }: { result: Result }) {
 
   const byEntry = useMemo(() => {
     const m = new Map<string, PastHit[]>();
-    if (!history.index) return m;
+    if (RESULTS_ONLY || !history.index) return m;
     for (const t of result.tiers) for (const e of t.entries) if (!m.has(e)) m.set(e, pastHits(history.index, e, result));
     return m;
   }, [history.index, result]);
@@ -128,7 +129,7 @@ export function ResultBoard({ result }: { result: Result }) {
         ) : null}
         {displayVerification(result) === "provisional" ? <p className="board__prov" data-testid="provisional">Provisional. This result may still change.</p> : null}
         <SheetSearch result={result} />
-        <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
+        {RESULTS_ONLY ? null : <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />}
       </div>
       <nav className="ribbon" ref={tabsRef} aria-label="Jump to a prize">
         {result.tiers.map((t, i) => metals[i] === "echo" ? null : (
@@ -195,12 +196,12 @@ export function ResultBoard({ result }: { result: Result }) {
         );
       })}
       <p className="board__note">
-        Tap a warm number to see when it won before.
+        {RESULTS_ONLY ? "Always check a win against the official result before you claim it." : "Tap a warm number to see when it won before."}
         <small>
           Format {result.format.id} v{result.format.version}. Entries are listed in the order published{result.tiers.some((t) => !t.ordered) ? "; in sorted tiers position carries no meaning" : ""}.
         </small>
       </p>
-      {open ? <HitPopup entry={open.entry} tierLabel={open.tierLabel} current={result} hits={open.hits} onClose={close} /> : null}
+      {!RESULTS_ONLY && open ? <HitPopup entry={open.entry} tierLabel={open.tierLabel} current={result} hits={open.hits} onClose={close} /> : null}
     </div>
   );
 }

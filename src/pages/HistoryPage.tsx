@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useResultsHistory } from "../api/queries";
 import type { Result } from "../api/types";
 import { toneOf } from "../app/release";
+import { RESULTS_ONLY } from "../app/features";
 import { NumberTiles } from "../components/home/NumberTiles";
 import { TimeTrain } from "../components/stage/TimeTrain";
 import { EmptyBlock, ErrorBlock } from "../components/StatusBlocks";
@@ -133,7 +134,7 @@ export function HistoryPage() {
             )
           )}
         </div>
-        {others.length ? (
+        {!RESULTS_ONLY && others.length ? (
           <button type="button" className="btn archive__lucky" onClick={() => go({ definition, month, day: others[Math.floor(Math.random() * others.length)] })}>
             <IconSparkle aria-hidden="true" /> Take me to a random day
           </button>
@@ -172,7 +173,7 @@ export function HistoryPage() {
       </section>
 
       <GoToDate key={selected ?? ""} today={today} value={selected ?? ""} onGo={(d) => go({ definition, month: monthOf(d), day: d })} />
-      <CheckNumber onCheck={(entry) => navigate(numberPath(entry))} />
+      {RESULTS_ONLY ? null : <CheckNumber onCheck={(entry) => navigate(numberPath(entry))} />}
     </div>
   );
 }

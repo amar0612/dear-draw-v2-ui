@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { useApiRuntime } from "../api/context";
 import type { Result, Tier } from "../api/types";
 import { toneOf } from "../app/release";
+import { RESULTS_ONLY } from "../app/features";
 import { numberPath } from "../domain/numberHistory";
 import { tierMetals, type Metal } from "../domain/tierStyle";
 import { formatDrawDate } from "../domain/time";
@@ -172,7 +173,7 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
           {final ? (
             <div className="prize-row">
               {beat.entries.map((e) => (
-                <Link key={e} to={`${numberPath(e)}?from=${encodeURIComponent(result.draw_id)}`} className="prize-row__link" onClick={(ev) => { ev.stopPropagation(); onClose(); }} data-testid="moment-headline">
+                <Link key={e} to={RESULTS_ONLY ? `/draws/${encodeURIComponent(result.draw_id)}` : `${numberPath(e)}?from=${encodeURIComponent(result.draw_id)}`} className="prize-row__link" onClick={(ev) => { ev.stopPropagation(); onClose(); }} data-testid="moment-headline">
                   <span className="visually-hidden">{e}</span>
                   <span className="prize-row__chars" aria-hidden="true">
                     {tone === "dusk" ? <svg className="cable" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M-20 -23 Q50 71 120 -23" /></svg> : null}
