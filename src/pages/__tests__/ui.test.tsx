@@ -32,16 +32,19 @@ describe("draw page", () => {
     expect(screen.queryByText(/provenance|where this result comes from|how results work/i)).toBeNull();
   });
 
-  it("says when a result is provisional, and nothing when it is verified", async () => {
+  it("says when a result is provisional, and shows the green tick only when it is verified", async () => {
     const result = makeResult({ verification: "provisional" });
     renderApp(`/draws/${result.draw_id}`, stubApi({ draw: drawOf("published"), result }));
     await screen.findByTestId("result-board");
     expect(screen.getByTestId("provisional")).toHaveTextContent("Provisional. This result may still change.");
+    expect(screen.queryByTestId("verified")).toBeNull();
     cleanup();
-    const ok = makeResult({ verification: "verified" });
+    const base = makeResult({ verification: "verified" });
+    const ok = { ...base, provenance: { ...base.provenance, verification_level: "official_document" as const } };
     renderApp(`/draws/${ok.draw_id}`, stubApi({ draw: drawOf("published"), result: ok }));
     await screen.findByTestId("result-board");
     expect(screen.queryByTestId("provisional")).toBeNull();
+    expect(screen.getByTestId("verified")).toHaveTextContent("Verified: matches the official Gazette");
   });
 
   it("shows nothing for a published draw whose result is missing", async () => {

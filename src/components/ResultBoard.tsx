@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import type { Result } from "../api/types";
 import { tierMetals } from "../domain/tierStyle";
 import { useApiRuntime } from "../api/context";
-import { MockBadge } from "./Badges";
+import { MockBadge, VerifiedTick } from "./Badges";
 import { useHitIndex } from "../hooks/useHitIndex";
 import { useReading } from "../hooks/useReading";
 import { endingKey, levelsByRank, pastHits, warmthOf, type PastHit } from "../domain/warmth";
@@ -127,6 +127,7 @@ export function ResultBoard({ result }: { result: Result }) {
           </p>
         ) : null}
         {displayVerification(result) === "provisional" ? <p className="board__prov" data-testid="provisional">Provisional. This result may still change.</p> : null}
+        <VerifiedTick result={result} />
         <SheetSearch result={result} />
         <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
       </div>

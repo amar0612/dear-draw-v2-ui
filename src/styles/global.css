@@ -446,6 +446,46 @@ button {
 }
 
 /* ---------- Badges ---------- */
+.verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 5px;
+  border-radius: 999px;
+  justify-self: center;
+  background: #e3f4ea;
+  color: #14573b;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.verified i {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  background: #1f7a55;
+  color: #fff;
+}
+.verified svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3.5;
+}
+.verified--compact {
+  padding: 0;
+  background: none;
+  vertical-align: middle;
+}
+.verified--compact i {
+  width: 17px;
+  height: 17px;
+}
+.verified--compact svg {
+  width: 11px;
+  height: 11px;
+}
 .badge-row {
   display: flex;
   flex-wrap: wrap;

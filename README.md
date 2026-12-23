@@ -68,7 +68,7 @@ Components never import a concrete client (enforced by ESLint
   renders a state panel; components have no result to render. Tested for all
   five non-published states with a result deliberately injected.
 - **Verification:** a result that is not `verified` says "Provisional. This result may
-  still change." on its page. `displayVerification` never upgrades an unknown value.
+  still change." on its page; a verified one shows a green tick on its page, its home card and in result lists. `displayVerification` never upgrades an unknown value.
 - **Provenance:** carried in the API result but not shown on the result page (owner decision, 23 Dec 2026).
 - **Tiers:** rendered in array order with API labels; positions only for
   `ordered` tiers.
