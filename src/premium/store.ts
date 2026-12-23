@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Ask } from "./asks";
+import type { PracticeCheck } from "./check/practice";
 import type { Pt } from "./geo";
 import type { Visit } from "./myPlace";
 import type { StockBatch } from "./receipt";
@@ -21,6 +22,8 @@ export interface SellerProfile {
   /** The admin's past answers, newest first. */
   nameLog?: NameAnswer[];
   loc: Pt | null;
+  /** The demo's shop check. Customers see the shop only once it is checked. */
+  check?: PracticeCheck | null;
   /** The shop is open: customers can see it and its stock. Only Go live opens it (see shopOpen.ts). */
   sharing: boolean;
   /** Why the shop closed by itself, shown to the seller. */

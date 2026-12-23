@@ -3,13 +3,14 @@ import { PRACTICE_CODE } from "../../account/practice";
 import { IconCheck, IconClose } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { useShopLedger } from "../../seller/store";
+import { CheckDecide, ShopFacts } from "../check/ShopRequest";
 import { PlaceName } from "../components/PlacePicker";
 import { Sheet } from "../components/Sheet";
 import { checkName } from "../desk/nameChecks";
 import { istDate } from "../draws";
 import { usePremium } from "../store";
 import { buildWorld } from "../world";
-import { ADMINS, answer, casesOf, deskName, DEPT_IDS, DEPTS, enter, giveDept, leave, pause, remove, seenBy, TWO_PEOPLE, undo, useOffice, type Case, type Dept, type Desk, type Entry } from "./office";
+import { ADMINS, answer, casesOf, deskName, DEPT_IDS, DEPTS, enter, OWN_CHECK, giveDept, leave, pause, remove, seenBy, TWO_PEOPLE, undo, useOffice, type Case, type Dept, type Desk, type Entry } from "./office";
 import "../desk/desk.css";
 import "../desk/paper.css";
 import "../pages/admin.css";
@@ -26,7 +27,7 @@ const REASONS: Record<Dept, string[]> = {
   help: ["We could not check who you are", "Please call us first"]
 };
 const REMOVE = ["Sent twice", "Fake or abusive", "Sent by mistake"];
-const SAY: Record<Entry["act"], string> = { approved: "Approved", declined: "Declined", checked: "Checked", removed: "Removed", undone: "Undone", team: "Team" };
+const SAY: Record<Entry["act"], string> = { approved: "Approved", declined: "Declined", checked: "Checked", removed: "Removed", undone: "Undone", team: "Team", asked: "Sent back" };
 
 /** An ID card: gold with a crown for the super admin, a numbered one for each admin. */
 function Badge({ who }: { who: Desk }) {
@@ -105,15 +106,17 @@ function Reason({ ask, reasons, button, onDone, onBack }: { ask: string; reasons
 
 function CaseCard({ c, who, now, checks }: { c: Case; who: Desk; now: number; checks: ReturnType<typeof checkName> }) {
   const [ask, setAsk] = useState<"decline" | "remove" | null>(null);
+  const { check } = usePremium().seller;
+  const facts = c.id === OWN_CHECK && check?.details ? <ShopFacts d={check.details} photos={(["owner_photo", "shop_photo"] as const).map((kind) => ({ kind, src: check.photos[kind] ?? null }))} away={check.away ?? null} /> : null;
   const top = who === "super";
   const second = !top && TWO_PEOPLE.includes(c.dept);
   return (
     <li className="paper adm__card" data-testid={c.dept === "ledger" ? "ledger-request" : c.dept === "names" ? "name-request" : "case"}>
       <p className="adm__meta">{c.sample ? <em>Sample</em> : null}{c.shop}{c.loc ? <>, <PlaceName at={c.loc} /></> : null} · asked {ago(now - c.at)}</p>
       <h3>{c.title}</h3>
-      {c.dept === "names"
+      {facts ?? (c.dept === "names"
         ? <div className="adm__names"><span className="name-board is-old">{c.lines[0]?.from}</span><i aria-hidden="true">↓</i><span className="visually-hidden">wants to be</span><span className="name-board">{c.lines[0]?.to}</span></div>
-        : <ul className="adm__diff">{c.lines.slice(0, 12).map((l) => <li key={l.field}><b>{l.field}</b><s>{l.from}</s><i aria-hidden="true">→</i><span className="visually-hidden">to</span><strong>{l.to}</strong></li>)}</ul>}
+        : <ul className="adm__diff">{c.lines.slice(0, 12).map((l) => <li key={l.field}><b>{l.field}</b><s>{l.from}</s><i aria-hidden="true">→</i><span className="visually-hidden">to</span><strong>{l.to}</strong></li>)}</ul>)}
       {c.lines.length > 12 ? <p className="adm__meta">And {c.lines.length - 12} more.</p> : null}
       {checks.length ? <ul className="adm__checks">{checks.map((x) => <li key={x.text} data-ok={x.ok || undefined}>{x.ok ? <IconCheck aria-label="Fine" /> : <b aria-label="Look at this">!</b>}{x.text}</li>)}</ul> : null}
       {c.why ? <p className="adm__said">“{c.why}”</p> : null}
@@ -121,10 +124,10 @@ function CaseCard({ c, who, now, checks }: { c: Case; who: Desk; now: number; ch
       {ask === "decline" ? <Reason ask="Tell them why:" reasons={REASONS[c.dept]} button="Decline" onDone={(why) => answer(c, false, why)} onBack={() => setAsk(null)} />
         : ask === "remove" ? <Reason ask="Why remove this request?" reasons={REMOVE} button="Remove" onDone={(why) => remove(c, why)} onBack={() => setAsk(null)} />
           : <>
-            <div className="adm__do">
+            {facts ? <CheckDecide onAnswer={(a, why) => answer(c, a === "approve", why, a === "ask")} /> : <div className="adm__do">
               <button type="button" className="btn adm__yes" onClick={() => answer(c, true)}><IconCheck aria-hidden="true" /> {second ? "Looks right" : "Approve"}</button>
               <button type="button" className="btn" onClick={() => setAsk("decline")}><IconClose aria-hidden="true" /> Decline</button>
-            </div>
+            </div>}
             {second ? <p className="adm__meta">Your yes goes to the super admin for the last word.</p> : null}
             {top ? <button type="button" className="ofc__remove" onClick={() => setAsk("remove")}>Remove this request</button> : null}
           </>}

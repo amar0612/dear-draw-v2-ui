@@ -16,6 +16,8 @@ import { DayFeed } from "../desk/DayFeed";
 import { endGreeting, useDrawCall, useGreeting } from "../desk/drawSeen";
 import { DayGuide, SetupSteps } from "../desk/Guide";
 import { clearSample, isSample, loadSample } from "../desk/sample";
+import { CheckCard, CheckSheet } from "../check/CheckSheet";
+import { hasMoved } from "../check/practice";
 import { ShopNameSheet } from "../desk/ShopName";
 import { ShopCard } from "../desk/ShopCard";
 import { Shopfront } from "../desk/Shopfront";
@@ -33,6 +35,7 @@ export function SellerPage() {
   const [naming, setNaming] = useState(false);
   const [theming, setTheming] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   const setProfile = (patch: Partial<typeof seller>) => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, ...patch } }));
 
@@ -44,6 +47,7 @@ export function SellerPage() {
   // Until the shop has opened once, the four steps come first.
   const ready = !!seller.hasOpened;
   const greeting = useGreeting();
+  const stage = seller.check?.stage === "checked" && hasMoved(seller.check.details, seller.loc) ? "none" : seller.check?.stage ?? "none";
   const call = useDrawCall(useShopLedger().bundles, now).length > 0;
   const sample = isSample(state);
   const empty = !seller.name && !seller.loc && !seller.batches.length;
@@ -59,6 +63,8 @@ export function SellerPage() {
       {sample ? (
         <p className="desk__sample">This is a made-up sample shop. <button type="button" onClick={clearSample} data-testid="clear-sample">Clear it and start mine</button></p>
       ) : null}
+
+      {ready && stage !== "checked" ? <CheckCard stage={stage} onOpen={() => setChecking(true)} /> : null}
 
       <dl className="till" aria-label="Your counter now">
         <div><dt>Numbers left</dt><dd data-testid="open-numbers">{openNumbers}</dd></div>
@@ -96,7 +102,7 @@ export function SellerPage() {
           <Link to="/premium/tickets" className="btn btn--primary">Open your tickets</Link>
         </section>
       ) : null}
-      <ShopCard seller={seller} picking={picking} onPicking={setPicking} onName={() => setNaming(true)} onChange={setProfile} />
+      <ShopCard seller={seller} picking={picking} onPicking={setPicking} onName={() => setNaming(true)} onChange={setProfile} onCheck={() => setChecking(true)} checked={stage === "checked"} />
 
       <DemoNotice />
       {call || (ready && !(greeting && !seller.sharing)) ? null : (
@@ -113,6 +119,7 @@ export function SellerPage() {
       )}
       {adding ? <AddTickets way={adding} onClose={() => setAdding(null)} /> : null}
       {theming ? <ThemeSheet seller={seller} now={now} tickets={stockNow} onPick={(theme) => setProfile({ theme })} onClose={() => setTheming(false)} /> : null}
+      {checking && !picking && !naming ? <CheckSheet seller={seller} onClose={() => setChecking(false)} onPlace={() => setPicking(true)} onName={() => setNaming(true)} /> : null}
       {naming ? <ShopNameSheet seller={seller} onClose={() => setNaming(false)} /> : null}
     </div>
   );

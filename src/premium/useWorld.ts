@@ -1,4 +1,5 @@
 import { ownTheme } from "./storefront/themes";
+import { isChecked } from "./check/practice";
 import { useMemo } from "react";
 import { addDays, istDate } from "./draws";
 import { LIVE_REFRESH_MS, liveShop } from "./live";
@@ -12,7 +13,7 @@ export interface DemoWorld {
 }
 
 /**
- * The synthetic district plus, when the seller has set a location and is
+ * The synthetic district plus, when the seller's shop is checked and
  * sharing, the seller's own shop, so both sides of the demo connect.
  */
 export function useDemoWorld(now: number): DemoWorld {
@@ -25,7 +26,7 @@ export function useDemoWorld(now: number): DemoWorld {
   const tick = Math.floor(now / LIVE_REFRESH_MS) * LIVE_REFRESH_MS;
   const live = useMemo(() => base.map((s) => liveShop(s, tick)), [base, tick]);
   const shops = useMemo(() => {
-    if (!seller.sharing || !seller.loc) return live;
+    if (!seller.sharing || !seller.loc || !isChecked(seller)) return live;
     const own: Shop = {
       id: "own",
       name: seller.name.trim() || "Your shop",

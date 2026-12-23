@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { IconPin } from "../../components/icons";
+import { IconPin, IconShieldCheck } from "../../components/icons";
 import { PlaceName, PlacePicker } from "../components/PlacePicker";
 import { Link } from "react-router";
 import type { SellerProfile } from "../store";
 import { RenameButton } from "./ShopName";
 
 /** The seller's shop as a registration card: name, phone, and where it stands. */
-export function ShopCard({ seller, picking, onPicking, onName, onChange }: { seller: SellerProfile; picking: boolean; onPicking: (open: boolean) => void; onName: () => void; onChange: (patch: Partial<SellerProfile>) => void }) {
+export function ShopCard({ seller, picking, onPicking, onName, onChange, onCheck, checked }: { seller: SellerProfile; picking: boolean; onPicking: (open: boolean) => void; onName: () => void; onChange: (patch: Partial<SellerProfile>) => void; onCheck: () => void; checked: boolean }) {
   const [note, setNote] = useState<string | null>(null);
   return (
     <section className="shopcard paper" id="desk-sec-shop" data-jump aria-labelledby="shop-title">
@@ -34,6 +34,7 @@ export function ShopCard({ seller, picking, onPicking, onName, onChange }: { sel
           <g className="shopcard__pin" opacity={seller.loc ? 1 : 0.35}><path d="M160 74 C156 62 140 56 140 41 A20 20 0 0 1 180 41 C180 56 164 62 160 74Z" fill="#c3291d" stroke="#fff" strokeWidth="3" /><path d="M150 48 V38 H170 V48Z M148 38 L151 31 H169 L172 38Z" fill="#fff" /></g>
         </svg>
         <p><IconPin aria-hidden="true" /> {seller.loc ? <strong><PlaceName at={seller.loc} /></strong> : "Not on the map yet"}</p>
+        {checked ? <p className="shopcard__checked"><IconShieldCheck aria-hidden="true" /> Shop checked. Moving it needs a new check.</p> : <button type="button" className="btn" onClick={onCheck}>Shop check</button>}
         <button type="button" className="btn btn--primary" onClick={() => onPicking(true)} data-testid="pick-location">{seller.loc ? "Move my shop" : "Open the map"}</button>
         <p className="shopcard__note" role="status">{note}</p>
       </div>

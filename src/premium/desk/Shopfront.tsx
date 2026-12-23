@@ -1,3 +1,5 @@
+import { account } from "../../account/client";
+import { isChecked } from "../check/practice";
 import { availableIn } from "../availability";
 import type { StockBatch } from "../receipt";
 import type { SellerProfile } from "../store";
@@ -20,7 +22,7 @@ export function Shopfront({ seller, now, upcoming, openNumbers, onRename, onThem
   const allSold = upcoming.length > 0 && openNumbers === 0;
   const out = !!seller.outOfStock || allSold;
   const hanging = upcoming.flatMap((b) => { const n = availableIn(b)[0]; return n === undefined ? [] : [`${b.series} ${pad(n)}`]; }).slice(0, 3);
-  const state = !sharing ? "Offline · hidden from customers" : out ? "Live · out of stock" : !loc ? "Live · set your location so customers can find you" : !upcoming.length ? "Live · add tickets for customers to find" : "Live · customers nearby can see you";
+  const state = !sharing ? "Offline · hidden from customers" : out ? "Live · out of stock" : !loc ? "Live · set your location so customers can find you" : !isChecked(seller) && account()?.practice !== false ? "Live · hidden until your shop is checked" : !upcoming.length ? "Live · add tickets for customers to find" : "Live · customers nearby can see you";
   return (
     <section className={`shopfront${sharing ? " is-open" : ""}`} data-sky={skyAt(now)} data-testid="shop-status" aria-labelledby="desk-title">
       <header>

@@ -7,6 +7,7 @@ import { SignIn } from "../../account/SignIn";
 import "../../account/account.css";
 import { IconCheck, IconClose } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
+import { RealShopCards } from "../check/RealShopCards";
 import { useOffice } from "../admin/office";
 import { AdminDoors, PracticeOffice } from "../admin/PracticeOffice";
 import "../desk/desk.css";
@@ -86,10 +87,10 @@ function RealDoor() {
   if (!signedIn) return shut("Only admins can come in. Sign in with your own number, a code and your password.", signIn);
   if (bad) return shut(bad, { label: "Try again", go: check });
   if (!me) return shut("Checking your sign-in…");
-  if (!me.can_answer) return shut("This account isn't an admin. Sign in with an admin account.", { label: "Use another account", go: () => void leave().then(() => setOpen(true)) });
+  if (!me.can_answer && !me.can_check) return shut("This account isn't an admin. Sign in with an admin account.", { label: "Use another account", go: () => void leave().then(() => setOpen(true)) });
   if (!me.ready) return shut("For safety, admins sign in again every 12 hours.", signIn);
   const out = <p className="adm__who">Signed in as admin <button type="button" className="btn" onClick={() => void leave()}>Sign out</button></p>;
-  return <RealOffice who={out} onSignIn={() => setMe({ ...me, ready: false })} />;
+  return <RealOffice who={out} me={me} onSignIn={() => setMe({ ...me, ready: false })} />;
 }
 
 const NO_REASON = "Type a short reason first.";
@@ -110,7 +111,7 @@ function RealCard({ r, now, onAnswer }: { r: AdminRequest; now: number; onAnswer
   );
 }
 
-function RealOffice({ who, onSignIn }: { who: ReactNode; onSignIn: () => void }) {
+function RealOffice({ who, me, onSignIn }: { who: ReactNode; me: AdminMe; onSignIn: () => void }) {
   const now = useNow(30_000).getTime();
   const [list, setList] = useState<AdminList | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -139,6 +140,7 @@ function RealOffice({ who, onSignIn }: { who: ReactNode; onSignIn: () => void })
       </section>
       {who}
       {note ? <p className="adm__warn" role="alert">{note}</p> : null}
+      {me.can_check ? <RealShopCards onSignIn={onSignIn} /> : null}
       <section aria-labelledby="adm-ask">
         <h2 id="adm-ask">Waiting for your answer</h2>
         {!list ? <p className="adm__none">Loading…</p> : list.waiting.length ? <ul className="adm__list">{list.waiting.map((r) => <RealCard key={r.id} r={r} now={now} onAnswer={(ok, why) => void answer(r, ok, why)} />)}</ul> : <p className="adm__none">All done. New requests show here.</p>}

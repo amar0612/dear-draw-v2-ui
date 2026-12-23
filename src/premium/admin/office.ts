@@ -2,6 +2,8 @@ import { useSyncExternalStore } from "react";
 import { answerChange, reopenChange } from "../../seller/edits";
 import type { ChangeRequest } from "../../seller/store";
 import { answerNameRequest, reopenName } from "../desk/shopName";
+import { WHY, type CheckAnswer } from "../../account/shopCheck";
+import { answerCheck, reopenCheck } from "../check/practice";
 import type { Pt } from "../geo";
 import type { SellerProfile } from "../store";
 import { TOWNS } from "../world";
@@ -35,7 +37,7 @@ export interface Case {
   /** An admin has said yes; the super admin has not yet answered. */
   checked?: { by: Desk; at: number };
 }
-export type Act = "approved" | "declined" | "checked" | "removed" | "undone" | "team";
+export type Act = "approved" | "declined" | "checked" | "removed" | "undone" | "team" | "asked";
 export interface Entry { id: string; at: number; by: Desk; act: Act; title: string; shop: string; reason?: string; /** What was answered, so it can be undone. */ item?: Case; undone?: true }
 export interface Office { who: Desk | null; holds: Record<Dept, AdminId>; off: AdminId[]; samples: Case[] | null; log: Entry[] }
 
@@ -94,11 +96,14 @@ const samples = (now: number): Case[] => [
 ];
 
 const NAME = "own-name";
+export const OWN_CHECK = "own-check";
 /** Everything waiting: what this phone's own shop asked for, then the samples. */
 export function casesOf(o: Office, seller: SellerProfile, requests: ChangeRequest[]): Case[] {
   const shop = seller.name || "Your shop";
   const ask = seller.nameRequest;
+  const check = seller.check;
   return [
+    ...(check?.stage === "waiting" ? [{ id: OWN_CHECK, dept: "verify" as const, shop: check.details?.name ?? shop, title: "Check this new shop", at: check.at, lines: [] }] : []),
     ...(ask?.status === "waiting" ? [{ id: NAME, dept: "names" as const, shop, title: "New shop name", at: ask.at, loc: seller.loc, lines: [{ field: "Shop name", from: seller.name, to: ask.name }] }] : []),
     ...requests.filter((r) => r.status === "waiting").map((r) => {
       const label = r.edits[0]?.label ?? "";
@@ -110,24 +115,25 @@ export function casesOf(o: Office, seller: SellerProfile, requests: ChangeReques
 /** The super admin sees everything; an admin sees their own departments, without what is already with the super admin. */
 export const seenBy = (o: Office, all: Case[]) => (o.who === "super" ? all : all.filter((c) => o.holds[c.dept] === o.who && !c.checked));
 
-function carry(c: Case, yes: boolean, reason?: string) {
+function carry(c: Case, yes: boolean, reason?: string, how: CheckAnswer = yes ? "approve" : "decline") {
   if (c.sample) set({ samples: (office().samples ?? []).filter((s) => s.id !== c.id) });
+  else if (c.dept === "verify") answerCheck(how, reason);
   else if (c.dept === "names") answerNameRequest(yes, reason);
   else answerChange(c.id, yes, reason);
 }
 const allowed = (c: Case) => { const o = office(); return o.who === "super" || (!!o.who && !o.off.includes(o.who) && o.holds[c.dept] === o.who); };
 
-export function answer(c: Case, yes: boolean, reason?: string) {
+export function answer(c: Case, yes: boolean, reason?: string, fix = false) {
   const o = office();
   if (!allowed(c)) return;
-  const why = reason ? { reason } : {};
+  const why = reason ? { reason: WHY[reason]?.admin ?? reason } : {};
   if (yes && o.who && o.who !== "super" && TWO_PEOPLE.includes(c.dept)) {
     const checked = { by: o.who, at: Date.now() };
     set({ samples: (o.samples ?? []).map((s) => (s.id === c.id ? { ...s, checked } : s)), log: logged(note({ act: "checked", title: c.title, shop: c.shop })) });
     return;
   }
-  carry(c, yes, reason);
-  set({ log: logged(note({ act: yes ? "approved" : "declined", title: c.title, shop: c.shop, item: c, ...why })) });
+  carry(c, yes, reason, yes ? "approve" : fix ? "ask" : "decline");
+  set({ log: logged(note({ act: yes ? "approved" : fix ? "asked" : "declined", title: c.title, shop: c.shop, item: c, ...why })) });
 }
 
 /** Super admin only: takes a request away for good reason. The seller is told, and it can be brought back. */
@@ -143,7 +149,7 @@ export function undo(id: string): string | null {
   const e = o.log.find((x) => x.id === id);
   if (o.who !== "super" || !e?.item || e.undone) return "This can't be undone.";
   const c = e.item;
-  const ok = c.sample ? true : c.dept === "names" ? reopenName(c.lines[0]?.from ?? "", c.lines[0]?.to ?? "", c.at, e.act === "approved") : reopenChange(c.id);
+  const ok = c.sample ? true : c.dept === "verify" ? reopenCheck(c.at) : c.dept === "names" ? reopenName(c.lines[0]?.from ?? "", c.lines[0]?.to ?? "", c.at, e.act === "approved") : reopenChange(c.id);
   if (!ok) return "The shop has changed this again since then, so it can't be undone here.";
   const log = logged(note({ act: "undone", title: c.title, shop: c.shop })).map((x) => (x.id === id ? { ...x, undone: true as const } : x));
   set({ log, ...(c.sample ? { samples: [c, ...(o.samples ?? [])] } : {}) });

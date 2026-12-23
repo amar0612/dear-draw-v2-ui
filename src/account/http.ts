@@ -1,4 +1,6 @@
-import { AccountError, type Account, type AdminList, type AdminMe, type Next, type Page, type Saved } from "./client";
+import { AccountError } from "./errors";
+import type { ShopCheck, ShopRequests } from "./shopCheck";
+import { type Account, type AdminList, type AdminMe, type Next, type Page, type Saved } from "./client";
 import { forget, session, setSession } from "./session";
 
 interface Tokens { access: string; refresh: string; until: number }
@@ -148,6 +150,16 @@ export function createHttpAccount({ api, auth, key, fetch: f = (u, i) => globalT
     async takeBack(id) { await own("/v1/ledger/take-back", { client_id: id }); },
     me: () => own<AdminMe>("/v1/admin/me"),
     requests: () => own<AdminList>("/v1/admin/ledger/requests"),
-    async decide(r, approve, reason) { return (await own<{ result: "approved" | "declined" | "moved_on" }>("/v1/admin/ledger/decide", { request_id: r.id, sha256: r.sha256, approve, ...(reason ? { reason } : {}) })).result; }
+    async decide(r, approve, reason) { return (await own<{ result: "approved" | "declined" | "moved_on" }>("/v1/admin/ledger/decide", { request_id: r.id, sha256: r.sha256, approve, ...(reason ? { reason } : {}) })).result; },
+    shop: {
+      mine: () => own<ShopCheck>("/v1/shop/check"),
+      save: (d) => own<ShopCheck>("/v1/shop/check/save", { ...d }),
+      photo: (kind, picture, at) => own<ShopCheck>("/v1/shop/check/photo", { kind, photo: picture.replace(/^data:image\/jpeg;base64,/, ""), ...(at ?? {}) }),
+      send: () => own<ShopCheck>("/v1/shop/check/send"),
+      takeBack: () => own<ShopCheck>("/v1/shop/check/take-back"),
+      requests: () => own<ShopRequests>("/v1/admin/shops/requests"),
+      async picture(id) { return `data:image/jpeg;base64,${(await own<{ photo: string }>("/v1/admin/shops/photo", { photo_id: id })).photo}`; },
+      async decide(r, answer, reason) { await own("/v1/admin/shops/decide", { request_id: r.id, sha256: r.sha256, answer, ...(reason ? { reason } : {}) }); }
+    }
   };
 }

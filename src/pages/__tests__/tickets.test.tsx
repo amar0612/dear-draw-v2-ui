@@ -20,6 +20,7 @@ import { openInRow, sellNumbers, undoSale } from "../../seller/sales";
 import { settleDraws, syncDesk } from "../../seller/settle";
 import { shopLedgerStore } from "../../seller/store";
 import { drawInstant } from "../../premium/draws";
+import { checkedAt } from "../../test/checkedShop";
 import { renderApp } from "../../test/render";
 
 const now = Date.now();
@@ -225,7 +226,7 @@ describe("opening the shop", () => {
 
   it("puts any look on the shop, and customers who open it on the map see that look", async () => {
     give(batch());
-    act(() => premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: DEMO_HOME }, seller: { ...s.seller, loc: DEMO_HOME, sharing: false } })));
+    act(() => premiumStore().update((s) => ({ ...s, customer: { ...s.customer, home: DEMO_HOME }, seller: { ...s.seller, loc: DEMO_HOME, check: checkedAt(DEMO_HOME), sharing: false } })));
     open("/premium/seller");
     await userEvent.click(await screen.findByTestId("open-themes"));
     const sheet = await screen.findByTestId("theme-sheet");

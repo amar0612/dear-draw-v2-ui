@@ -6,6 +6,7 @@ import { answerAsk, sendAsk } from "../../premium/asks";
 import { nextDrawDate } from "../../premium/draws";
 import { premiumStore, resetPremiumStore } from "../../premium/store";
 import { drawOf, makeResult, stubApi } from "../../test/fixtures";
+import { checkedAt } from "../../test/checkedShop";
 import { renderApp } from "../../test/render";
 
 const api = () => stubApi({ draw: drawOf("pending"), result: null });
@@ -105,7 +106,7 @@ describe("premium demo", () => {
       seller: {
         ...s.seller,
         sharing: true, name: "Test Shop",
-        loc: { x: 75.2, y: 30.6 },
+        loc: { x: 75.2, y: 30.6 }, check: checkedAt({ x: 75.2, y: 30.6 }),
         batches: (["1pm", "6pm", "8pm"] as const).flatMap((slot) =>
           ["2026-12-14", "2026-12-15", new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10), new Date(Date.now() + 29.5 * 3600_000).toISOString().slice(0, 10)].map((d, i) => ({ id: `t-${slot}-${i}`, slot, code: "M5", perNumber: 5, drawDate: d, series: "11Q", from: 99901, to: 99950, qty: 250, sold: [] }))
         )
@@ -161,12 +162,14 @@ describe("premium demo", () => {
     premiumStore().update((s) => ({
       ...s,
       role: "seller",
-      seller: { ...s.seller, name: "Test Shop", loc: { x: 75, y: 30.5 }, batches: [{ id: "o1", slot: "8pm", code: "E5", perNumber: 5, drawDate: future, series: "78G", from: 54650, to: 54651, qty: 10, sold: [] }] }
+      seller: { ...s.seller, name: "Test Shop", loc: { x: 75, y: 30.5 }, check: null, batches: [{ id: "o1", slot: "8pm", code: "E5", perNumber: 5, drawDate: future, series: "78G", from: 54650, to: 54651, qty: 10, sold: [] }] }
     }));
     renderApp("/premium/seller", api(), "mock");
     const status = await screen.findByTestId("shop-status");
     expect(status).toHaveTextContent(/Offline · hidden from customers.*closed until you tap Go live/);
     await userEvent.click(within(status).getByRole("button", { name: "Go live" }));
+    expect(status).toHaveTextContent(/Live · hidden until your shop is checked/);
+    act(() => premiumStore().update((s) => ({ ...s, seller: { ...s.seller, check: checkedAt({ x: 75, y: 30.5 }) } })));
     expect(status).toHaveTextContent(/Live · customers nearby can see you/);
     await userEvent.click(within(status).getByRole("button", { name: "Out of stock" }));
     expect(premiumStore().get().seller.outOfStock).toBe(true);

@@ -1,4 +1,6 @@
-import { AccountError, type Account, type Change, type Page } from "./client";
+import { practiceDesk } from "../premium/check/practice";
+import { AccountError } from "./errors";
+import { type Account, type Change, type Page } from "./client";
 import { forget, session, setSession } from "./session";
 
 export const PRACTICE_CODE = "123456";
@@ -18,6 +20,7 @@ export function createPracticeAccount(): Account {
   const code = (c: string) => { if (c !== PRACTICE_CODE) throw new AccountError("wrong_code"); };
   return {
     practice: true,
+    shop: practiceDesk,
     sendCode: async () => undefined,
     checkCode: async (_phone, c) => { code(c); return "password"; },
     async password(phone, password) {
