@@ -100,7 +100,8 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    css: false,
+    // Styles are skipped in tests, except when one is read as text (styleClash.test.ts).
+    css: { include: [/\.css\?raw/] },
     restoreMocks: true
   }
 });

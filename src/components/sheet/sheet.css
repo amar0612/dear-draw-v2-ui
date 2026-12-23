@@ -29,7 +29,7 @@
 [data-heat="4"] { --heat-c: #ff5340; --heat-w: 32px; }
 .key p { max-width: 46ch; margin: 0 auto var(--s-2); line-height: 1.5; }
 
-.ribbon { position: sticky; top: 72px; z-index: 5; display: flex; padding: 4px; border-radius: 16px; border: 1px solid var(--line-strong); background: rgb(10 16 32 / 0.96); box-shadow: 0 14px 28px -10px rgb(0 0 0 / 0.85); }
+.ribbon { position: sticky; top: 72px; z-index: 5; display: flex; padding: 4px; border-radius: 16px; border: 1px solid var(--line-strong); background: #0a1020; box-shadow: 0 14px 28px -10px rgb(0 0 0 / 0.85); }
 .ribbon button { position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--text-2); font: 700 var(--fs-md) var(--font-display); cursor: pointer; transition: color 0.2s, background 0.2s; }
 .ribbon button::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 5px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--m1), var(--m2)); transition: opacity 0.2s; }
 .ribbon button[aria-current] { color: var(--m-ink); background: linear-gradient(160deg, var(--m1), var(--m2)); }

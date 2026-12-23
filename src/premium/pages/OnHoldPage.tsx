@@ -28,7 +28,7 @@ export function OnHoldPage() {
   return (
     <div className="premium-page desk">
       <DashboardTabs side="seller" />
-      <section className="board" aria-labelledby="hold-title" data-testid="hold-board">
+      <section className="holds" aria-labelledby="hold-title" data-testid="hold-board">
         <header>
           <h1 id="hold-title">Tickets on hold</h1>
           <p>{held.length ? "Customers can't see these. Tap Sold when they are collected." : "Nothing is on hold now."}</p>
@@ -40,8 +40,8 @@ export function OnHoldPage() {
               {held.filter((h) => h.batch.slot === g.slot && h.batch.drawDate === g.date).map(({ batch: b, hold }) => (
                 <li key={`${b.id}-${hold.n}`} data-testid="held">
                   <p><small>{b.series}</small><b>{pad(hold.n)}</b></p>
-                  <p className="board__who"><strong>{hold.who ? `For ${hold.who}` : "No name"}</strong>since {time(hold.at)}</p>
-                  <p className="board__price"><b>{formatRupees(b.perNumber * (hold.price ?? DEFAULT_PRICE))}</b><span>{b.perNumber} {b.perNumber === 1 ? "ticket" : "tickets"} × {formatRupees(hold.price ?? DEFAULT_PRICE)}</span></p>
+                  <p className="holds__who"><strong>{hold.who ? `For ${hold.who}` : "No name"}</strong>since {time(hold.at)}</p>
+                  <p className="holds__price"><b>{formatRupees(b.perNumber * (hold.price ?? DEFAULT_PRICE))}</b><span>{b.perNumber} {b.perNumber === 1 ? "ticket" : "tickets"} × {formatRupees(hold.price ?? DEFAULT_PRICE)}</span></p>
                   <button type="button" className="btn choices__sold" aria-label={`${b.series} ${pad(hold.n)} sold`} onClick={() => { haptic(HAPTIC_SOLD); markSold(b.id, hold.n); }}><IconCheck aria-hidden="true" /> Sold</button>
                   <button type="button" className="btn" aria-label={`Take ${b.series} ${pad(hold.n)} off hold`} onClick={() => { haptic(HAPTIC_TAP); markLeft(b.id, hold.n); }}>Take off hold</button>
                 </li>

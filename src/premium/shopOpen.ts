@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { premiumStore, usePremium } from "./store";
 
 /**
@@ -40,12 +40,14 @@ export function watchOtherTabs(): () => void {
 export function useShopOpen() {
   const { sharing } = usePremium().seller;
 
-  useEffect(() => {
-    const stop = watchOtherTabs();
+  // Before the first paint, so there is no moment when the shop can be opened but not closed.
+  useLayoutEffect(() => {
     const leaving = () => { if (openedHere) closeShop(); };
     window.addEventListener("pagehide", leaving);
-    return () => { stop(); window.removeEventListener("pagehide", leaving); };
+    return () => window.removeEventListener("pagehide", leaving);
   }, []);
+
+  useEffect(() => watchOtherTabs(), []);
 
   useEffect(() => {
     // Only the page that opened the shop minds it: another tab closing must not shut it.

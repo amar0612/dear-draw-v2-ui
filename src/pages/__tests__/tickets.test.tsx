@@ -166,6 +166,8 @@ describe("opening the shop", () => {
     give(batch());
     open("/premium/tickets");
     await screen.findByTestId("draw-status");
+    // Let the page finish starting: on a busy machine it shows before it is listening.
+    await act(async () => undefined);
     act(() => goLive());
     act(() => void window.dispatchEvent(new Event("pagehide")));
     expect(premiumStore().get().seller.sharing).toBe(false);
