@@ -1,12 +1,14 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useDefinitions, useResultsHistory, type HistoryFilters } from "../api/queries";
 import { IndependenceNote } from "../components/IndependenceNote";
 import { NumberSearch } from "../components/NumberSearch";
-import { PageHead } from "../components/PageHead";
+import { DigitChart } from "../components/insights/DigitChart";
+import { Observatory } from "../components/insights/Observatory";
+import { Track } from "../components/insights/Track";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks";
-import { consecutiveRepeats, entryStats, isFiveDigit, isFourDigit, longestStreaks, topEntries } from "../domain/insights";
-import { numberPath } from "../domain/numberHistory";
+import { consecutiveRepeats, entryStats, isFiveDigit, isFourDigit, lastDigitCounts, longestStreaks, shortDraw, topEntries } from "../domain/insights";
+import { findEntryHits, numberPath } from "../domain/numberHistory";
 import { addDays, formatDrawDate, todayIn } from "../domain/time";
 import { useNow } from "../hooks/useNow";
 
@@ -14,9 +16,9 @@ const PAGE = 100;
 /** Upper bound of the automatic walk: 2,000 published results. */
 const MAX_PAGES = 20;
 const RANGES = [
-  { id: "30", label: "Last 30 days", days: 30 },
-  { id: "90", label: "Last 90 days", days: 90 },
-  { id: "all", label: "All available", days: null }
+  { id: "30", label: "30 days", days: 30 },
+  { id: "90", label: "90 days", days: 90 },
+  { id: "all", label: "All", days: null }
 ] as const;
 
 export function InsightsPage() {
@@ -46,6 +48,15 @@ export function InsightsPage() {
   const top5 = useMemo(() => topEntries(stats, isFiveDigit, 5), [stats]);
   const repeats = useMemo(() => consecutiveRepeats(results), [results]);
   const streaks = useMemo(() => longestStreaks(results, 5), [results]);
+  const digits = useMemo(() => lastDigitCounts(results), [results]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [long, setLong] = useState(false);
+  const star = top4.find((s) => s.entry === picked) ?? top4[0];
+  const starHits = useMemo(() => (star ? findEntryHits(results, star.entry) : []), [results, star]);
+  const draws = useMemo(() => [...new Map(results.map((r) => [r.definition_id, { id: r.definition_id, name: r.draw_name }])).values()].sort((a, b) => shortDraw(a.name).localeCompare(shortDraw(b.name))), [results]);
+  const first = results.at(-1)?.draw_date ?? today;
+  const latest = results[0]?.draw_date ?? today;
+  const ladder = long ? top5 : top4;
   const walking = q.hasNextPage && pages < MAX_PAGES && !q.isFetchNextPageError;
   const capped = q.hasNextPage && pages >= MAX_PAGES;
 
@@ -58,34 +69,43 @@ export function InsightsPage() {
 
   return (
     <>
-      <PageHead
-        eyebrow="Number insights"
-        title="Patterns in published results"
-        lede="Look up any number, see how often each 4-digit entry has appeared, and spot repeats across consecutive draws."
-      />
-      <NumberSearch />
-      <IndependenceNote />
-
-      <div className="card card--flat filters">
-        <div className="chips" role="group" aria-label="Date range">
-          {RANGES.map((r) => (
-            <button key={r.id} type="button" className="chip" aria-pressed={r.id === rangeId} onClick={() => set("range", r.id === "90" ? "" : r.id)}>
-              {r.label}
-            </button>
-          ))}
+      <header className="obs">
+        <div className="obs__head">
+          <h1>Number observatory</h1>
+          <p>Look up any number, or tap a star to see where it has appeared.</p>
+          <NumberSearch />
         </div>
-        <label className="field">
-          <span className="field__label">Draw</span>
-          <select className="select" value={definition} onChange={(e) => set("definition", e.target.value)}>
-            <option value="">All draws</option>
-            {defs.data?.data.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Observatory stars={top4} selected={star?.entry ?? null} onSelect={setPicked} busy={q.isPending || walking} />
+        <div className="obs__read">
+          {star ? (
+            <>
+              <p className="obs__pick" aria-live="polite" data-testid="star-readout"><b>{star.entry}</b><span>appeared {star.count} times, last on {formatDrawDate(star.lastDate, "short")}</span></p>
+              <Track hits={starHits} draws={draws} from={first} to={latest} />
+              <Link className="btn" to={numberPath(star.entry)}>See its full history</Link>
+              <p className="obs__hint">Bigger star = appeared more often. The line joins them from 1st to {top4.length}th.</p>
+            </>
+          ) : <p className="obs__hint">{q.isPending || walking ? "Reading the published results…" : "No 4-digit number appeared twice here."}</p>}
+        </div>
+      </header>
+
+      <div className="scope">
+        <div className="seg" role="group" aria-label="Date range">
+          {RANGES.map((r) => <button key={r.id} type="button" aria-pressed={r.id === rangeId} onClick={() => set("range", r.id === "90" ? "" : r.id)}>{r.label}</button>)}
+        </div>
+        <div className="seg" role="group" aria-label="Draw">
+          <button type="button" aria-pressed={!definition} onClick={() => set("definition", "")}>All draws</button>
+          {defs.data?.data.map((d) => <button key={d.id} type="button" aria-label={d.name} aria-pressed={definition === d.id} onClick={() => set("definition", d.id)}>{shortDraw(d.name)}</button>)}
+        </div>
+        {results.length ? (
+          <p className="card__meta" aria-live="polite" data-testid="insights-coverage">
+            {walking ? "Scanning… " : ""}
+            {results.length} published results from {formatDrawDate(first)} to {formatDrawDate(latest)}.
+            {capped ? ` Limited to the latest ${MAX_PAGES * PAGE}.` : ""}
+            {q.isFetchNextPageError ? " Older results could not be loaded." : ""}
+          </p>
+        ) : null}
       </div>
+      <IndependenceNote />
 
       {q.isPending ? (
         <LoadingBlock label="Scanning published results" lines={6} />
@@ -95,58 +115,49 @@ export function InsightsPage() {
         <EmptyBlock title="No published results in this range">Choose a wider range or another draw.</EmptyBlock>
       ) : (
         <>
-          <p className="card__meta" aria-live="polite" data-testid="insights-coverage">
-            {walking ? "Scanning… " : ""}
-            {results.length} published results from {formatDrawDate(results.at(-1)?.draw_date ?? today)} to {formatDrawDate(results[0]?.draw_date ?? today)}.
-            {capped ? ` Limited to the latest ${MAX_PAGES * PAGE}.` : ""}
-            {q.isFetchNextPageError ? " Older results could not be loaded." : ""}
-          </p>
+          <DigitChart counts={digits} />
 
-          <section className="grid-2">
-            <RankList title="Most frequent 4-digit entries" items={top4.map((s) => ({ entry: s.entry, count: s.count, sub: s.tiers.join(", ") }))} />
-            <RankList title="Most frequent 5-digit entries" items={top5.map((s) => ({ entry: s.entry, count: s.count, sub: s.tiers.join(", ") }))} />
+          <section className="card board-card">
+            <h2 className="card__title">{long ? "Most frequent 5-digit entries" : "Most frequent 4-digit entries"}</h2>
+            <div className="seg" role="group" aria-label="Number length">
+              <button type="button" aria-pressed={!long} onClick={() => setLong(false)}>4 digits</button>
+              <button type="button" aria-pressed={long} onClick={() => setLong(true)}>5 digits</button>
+            </div>
+            {ladder.length === 0 ? <p className="card__meta">No entry appeared more than once.</p> : (
+              <ol className="ladder">
+                {ladder.map((i) => (
+                  <li key={i.entry}>
+                    <Link to={numberPath(i.entry)} title={i.tiers.join(", ")}><b>{i.entry}</b><i style={{ width: `${(i.count / (ladder[0]?.count ?? 1)) * 100}%` }} aria-hidden="true" /><span>{i.count}×</span></Link>
+                  </li>
+                ))}
+              </ol>
+            )}
           </section>
 
           <section className="grid-2">
-            <div className="card">
-              <p className="hud-label">Back-to-back</p>
-              <h2 className="card__title">Repeated in the next draw</h2>
+            <div className="card board-card">
+              <h2 className="card__title">Back in the very next draw</h2>
               <p className="card__meta" data-testid="repeat-count">
                 {repeats.length} {repeats.length === 1 ? "time" : "times"} an entry reappeared in the next published result of the same draw.
               </p>
-              <ul className="rank">
-                {repeats.slice(0, 8).map((r) => (
+              <ul className="links">
+                {repeats.slice(0, 5).map((r) => (
                   <li key={`${r.entry}-${r.current.draw_id}`}>
-                    <Link to={numberPath(r.entry)} className="rank__row">
-                      <b className="mono">{r.entry}</b>
-                      <span>
-                        {r.drawName.replace(/^Nagaland /, "")} · {formatDrawDate(r.previous.draw_date, "short")} → {formatDrawDate(r.current.draw_date, "short")}
-                      </span>
-                    </Link>
+                    <Link to={numberPath(r.entry)}><b>{r.entry}</b><Chain n={2} /><small>{shortDraw(r.drawName)}<br />{formatDrawDate(r.previous.draw_date, "short")} → {formatDrawDate(r.current.draw_date, "short")}</small></Link>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="card">
-              <p className="hud-label">Runs</p>
-              <h2 className="card__title">Longest consecutive runs</h2>
-              <p className="card__meta">Entries that appeared in several published results of the same draw in a row.</p>
-              {streaks.length === 0 ? (
-                <p className="card__meta">No entry appeared in more than one consecutive result.</p>
-              ) : (
-                <ul className="rank">
-                  {streaks.map((s) => (
-                    <li key={`${s.entry}-${s.from}`}>
-                      <Link to={numberPath(s.entry)} className="rank__row">
-                        <b className="mono">{s.entry}</b>
-                        <span>
-                          {s.length} in a row · {s.drawName.replace(/^Nagaland /, "")} · {formatDrawDate(s.from, "short")}–{formatDrawDate(s.to, "short")}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div className="card board-card">
+              <h2 className="card__title">Longest runs in a row</h2>
+              <p className="card__meta">{streaks.length ? "Each dot is one result of the same draw, one after another." : "No entry appeared in more than one consecutive result."}</p>
+              <ul className="links">
+                {streaks.map((s) => (
+                  <li key={`${s.entry}-${s.from}`}>
+                    <Link to={numberPath(s.entry)}><b>{s.entry}</b><Chain n={s.length} /><small>{shortDraw(s.drawName)}, {s.length} in a row<br />{formatDrawDate(s.from, "short")} → {formatDrawDate(s.to, "short")}</small></Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           </section>
           <p className="card__meta">
@@ -158,26 +169,6 @@ export function InsightsPage() {
   );
 }
 
-function RankList({ title, items }: { title: string; items: { entry: string; count: number; sub: string }[] }) {
-  const max = items[0]?.count ?? 1;
-  return (
-    <div className="card">
-      <h2 className="card__title">{title}</h2>
-      {items.length === 0 ? (
-        <p className="card__meta">No entry appeared more than once.</p>
-      ) : (
-        <ol className="rank">
-          {items.map((i) => (
-            <li key={i.entry}>
-              <Link to={numberPath(i.entry)} className="rank__row" title={i.sub}>
-                <b className="mono">{i.entry}</b>
-                <span className="rank__bar" style={{ width: `${(i.count / max) * 100}%` }} aria-hidden="true" />
-                <span className="rank__count">{i.count}×</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
+function Chain({ n }: { n: number }) {
+  return <span className="chain" aria-hidden="true">{Array.from({ length: Math.min(n, 4) }, (_, i) => <i key={i} />)}</span>;
 }

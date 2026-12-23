@@ -1,4 +1,6 @@
 const KEY = "dd.sound.v1";
+/** A pentatonic scale, so any run of notes sounds settled. */
+const SCALE = [392, 440, 523, 587, 659, 784, 880, 1047];
 
 /** Sound is off until the viewer turns it on; the choice is remembered. */
 export function soundOn(): boolean {
@@ -29,24 +31,23 @@ export class ShowSound {
     o.start(when);
     o.stop(when + length + 0.05);
   }
-  /** One rising note for each ball as it lands. */
-  pops(count: number, gap: number) {
+  /** A soft bell for each lantern as it rises. */
+  bells(count: number, gap: number) {
     const ctx = this.at();
     if (!ctx) return;
-    for (let i = 0; i < count; i++) this.tone(ctx, 330 * 2 ** ((i % 12) / 12), ctx.currentTime + 0.35 + i * gap, 0.18, 0.12, "triangle");
+    for (let i = 0; i < count; i++) this.tone(ctx, SCALE[i % SCALE.length] ?? 440, ctx.currentTime + 0.3 + i * gap, 1.1, 0.07, "sine");
   }
-  /** One step of the headline number opening. */
+  /** One lantern of the headline number lighting. */
   step(i: number) {
     const ctx = this.at();
     if (!ctx) return;
-    this.tone(ctx, 70, ctx.currentTime, 0.3, 0.35, "sine");
-    this.tone(ctx, 392 * 2 ** (i / 12), ctx.currentTime, 0.25, 0.12, "triangle");
+    this.tone(ctx, SCALE[i % SCALE.length] ?? 440, ctx.currentTime, 1.6, 0.14, "sine");
+    this.tone(ctx, (SCALE[i % SCALE.length] ?? 440) * 2, ctx.currentTime, 0.9, 0.04, "sine");
   }
   fanfare() {
     const ctx = this.at();
     if (!ctx) return;
-    [523, 659, 784, 1047].forEach((f, i) => this.tone(ctx, f, ctx.currentTime + i * 0.13, i === 3 ? 1.2 : 0.3, 0.14, "sawtooth"));
-    [523, 659, 784].forEach((f) => this.tone(ctx, f, ctx.currentTime + 0.4, 1.3, 0.07, "triangle"));
+    [262, 392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(ctx, f, ctx.currentTime + i * 0.11, 2.6, 0.09, "sine"));
   }
   close() {
     void this.ctx?.close();

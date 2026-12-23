@@ -9,49 +9,48 @@ import { tierMetals, type Metal } from "../domain/tierStyle";
 import { formatDrawDate } from "../domain/time";
 import { haptic } from "../premium/haptics";
 import { IconClose, IconCrown, IconMute, IconRefresh, IconSound } from "./icons";
-import { Fireworks } from "./show/Fireworks";
-import { Machine } from "./show/Machine";
+import { Lake } from "./show/Lake";
 import { setSoundOn, ShowSound, soundOn } from "./show/sound";
-import { StageArt } from "./stage/StageArt";
-import "./stage/stage.css";
 import "./show/show.css";
 
 const calm = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 const PAGE = 25;
-const BALL_GAP = 0.2;
-const COLOURS: Record<Metal, readonly string[]> = {
-  gold: ["#ffc93c", "#ff9f1c", "#fff0b3"],
-  echo: ["#ffc93c", "#ff9f1c", "#fff0b3"],
-  silver: ["#c9d6ea", "#8fa6c9", "#f4f8ff"],
-  bronze: ["#e8935a", "#c4662f", "#ffd0ae"],
-  jade: ["#37d399", "#12a172", "#b6f7dd"],
-  sapphire: ["#5aa9ff", "#3b6fe0", "#bfe0ff"]
-};
+const GAP = 0.13;
+/** How long a set takes to float away while the next one rises. */
+const LEAVE_MS = 1100;
 
 /** One screen of the show: part of a tier, or the headline. */
 interface Beat { tier: Tier; metal: Metal; entries: string[]; from: number; ms: number }
 
-/** Rows of a pyramid with the point on top: 10 numbers stand as 1, 2, 3, 4. */
-function pyramid(entries: string[]): string[][] {
-  let width = 1;
-  while ((width * (width + 1)) / 2 < entries.length) width++;
-  const rows: string[][] = [];
-  let end = entries.length;
-  for (let w = width; end > 0; w--) {
-    const start = Math.max(0, end - Math.max(1, w));
-    rows.unshift(entries.slice(start, end));
-    end = start;
-  }
-  return rows;
+/** Balanced rows: 10 lanterns hang as 3, 4, 3; longer sets as fives. */
+function formation(entries: string[]): string[][] {
+  if (entries.length === 10) return [entries.slice(0, 3), entries.slice(3, 7), entries.slice(7)];
+  const width = entries.length > 10 ? 5 : entries.length <= 4 ? 4 : Math.ceil(entries.length / 2);
+  return Array.from({ length: Math.ceil(entries.length / width) }, (_, i) => entries.slice(i * width, (i + 1) * width));
+}
+
+/** One set of numbers, each on its own paper lantern. */
+function Lanterns({ beat, leaving = false }: { beat: Beat; leaving?: boolean }) {
+  let n = 0;
+  return (
+    <div className={`flock${leaving ? " is-leaving" : ""}${beat.entries.length > 10 ? " flock--many" : ""}`} data-metal={beat.metal} aria-hidden={leaving || undefined}>
+      {formation(beat.entries).map((row, r) => (
+        <ul key={r}>
+          {row.map((e) => { const i = n++; return <li key={i} style={{ "--d": `${(i * (beat.entries.length > 10 ? GAP / 3 : GAP)).toFixed(2)}s`, "--b": `${-(i * 0.7) % 4}s` } as CSSProperties}><span>{e}</span></li>; })}
+        </ul>
+      ))}
+    </div>
+  );
 }
 
 /**
- * The draw as a show: lowest tier first, the first tier last. Balls drop from
- * the drum, long tiers turn over on a board 25 at a time, and the headline
- * opens one character at a time. It only ever receives a published Result
- * (see toDrawView) and draws only its real entries; a character still to
- * open is a star. A tier that repeats the headline's digits is held back for
+ * The draw at a lantern lake: lowest tier first, the first tier last. Every
+ * number rises on a paper lantern, long tiers 25 at a time, and drifts off to
+ * join the sky, which fills as the draw goes on. The headline lights one
+ * character at a time. It only ever receives a published Result
+ * (see toDrawView) and draws only its real entries; a lantern still
+ * to light is blank. A tier that repeats the headline's digits is held back for
  * the end. It can be sped up, skipped or closed at any time, and with reduced
  * motion it opens on the final screen.
  */
@@ -64,8 +63,8 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
         const metal = metals[i] ?? "sapphire";
         if (metal === "echo") return [];
         if (i === 0) return [{ tier, metal, entries: tier.entries, from: 0, ms: 0 }];
-        if (tier.entries.length <= 10) return [{ tier, metal, entries: tier.entries, from: 0, ms: 2000 + tier.entries.length * BALL_GAP * 1000 }];
-        return Array.from({ length: Math.ceil(tier.entries.length / PAGE) }, (_, p) => ({ tier, metal, entries: tier.entries.slice(p * PAGE, (p + 1) * PAGE), from: p * PAGE, ms: 2300 })).reverse();
+        if (tier.entries.length <= 10) return [{ tier, metal, entries: tier.entries, from: 0, ms: 3000 + tier.entries.length * GAP * 1000 }];
+        return Array.from({ length: Math.ceil(tier.entries.length / PAGE) }, (_, p) => ({ tier, metal, entries: tier.entries.slice(p * PAGE, (p + 1) * PAGE), from: p * PAGE, ms: 3700 })).reverse();
       })
       .reverse();
   }, [result]);
@@ -80,15 +79,22 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
   const audio = useRef<ShowSound | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
+  const [gone, setGone] = useState<Beat | null>(null);
+
   const beat = beats[at];
   const final = at >= finale;
   const done = final && opened >= longest;
 
   useEffect(() => {
     if (final) return;
-    const t = setTimeout(() => setAt((a) => a + 1), beat?.ms ?? 0);
+    const t = setTimeout(() => { setGone(beat ?? null); setAt((a) => a + 1); }, beat?.ms ?? 0);
     return () => clearTimeout(t);
   }, [at, final, beat]);
+  useEffect(() => {
+    if (!gone) return;
+    const t = setTimeout(() => setGone(null), LEAVE_MS);
+    return () => clearTimeout(t);
+  }, [gone]);
 
   useEffect(() => {
     if (!final || done) return;
@@ -100,7 +106,7 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
   useEffect(() => {
     if (!sound) return;
     const s = (audio.current ??= new ShowSound());
-    if (!final && beat) s.pops(Math.min(beat.entries.length, 12), beat.entries.length > 10 ? 0.07 : BALL_GAP);
+    if (!final && beat) s.bells(Math.min(beat.entries.length, 10), GAP);
   }, [sound, at, final, beat]);
   useEffect(() => {
     if (!final || opened === 0 || calm()) return;
@@ -127,23 +133,18 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
   }, [onClose]);
 
   const faster = useCallback(() => {
-    if (!final) setAt((a) => a + 1);
+    if (!final) { setGone(beat ?? null); setAt((a) => a + 1); }
     else setOpened(longest);
-  }, [final, longest]);
+  }, [final, longest, beat]);
 
   if (!beat) return null;
   const tone = toneOf(result.definition_id) ?? "night";
-  const paged = beat.tier.entries.length > 10;
-  const rows = final || paged ? [] : pyramid(beat.entries);
   const total = beat.entries.length;
-  let n = 0;
 
   // Portalled to <body>: ancestors with backdrop-filter would otherwise confine a fixed overlay.
   return createPortal(
     <div className={`show${done ? " is-done" : ""}`} data-metal={beat.metal} role="dialog" aria-modal="true" aria-labelledby="moment-title" ref={dialogRef} tabIndex={-1} data-testid="draw-moment">
-      <div className="stage show__scene" data-tone={tone} aria-hidden="true"><StageArt tone={tone} /></div>
-      <span className="show__beams" aria-hidden="true"><i /><i /><i /></span>
-      {done ? <><span className="show__glow" aria-hidden="true"><i className="show__rays" /></span>{calm() ? null : <Fireworks />}</> : null}
+      <Lake tone={tone} fill={at / Math.max(1, finale)} finale={done} still={calm()} />
 
       <div className="show__top">
         <button type="button" className="show__round" aria-pressed={sound} aria-label="Sound" onClick={() => { setSoundOn(!sound); setSound(!sound); }}>
@@ -161,51 +162,42 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
       </ol>
 
       <div className="show__main" onClick={done ? undefined : faster}>
-        {done ? <IconCrown className="show__crown" aria-hidden="true" /> : <Machine colours={COLOURS[beat.metal]} wild={final} />}
-        <h2 id="moment-title" key={beat.tier.id}>{beat.tier.label}</h2>
+        <div className="show__title" key={beat.tier.id}>
+          {final ? <IconCrown aria-hidden="true" /> : null}
+          <h2 id="moment-title">{beat.tier.label}</h2>
+          <p>{final ? (done ? "The winning number" : "Lighting the winning number") : total < beat.tier.entries.length ? `${beat.from + 1}–${beat.from + total} of ${beat.tier.entries.length}` : `${total} ${total === 1 ? "number" : "numbers"}`}</p>
+        </div>
 
-        {final ? (
-          <>
-            <p className="show__sub">{done ? "The winning number" : "And the number is…"}</p>
-            {beat.entries.map((e) => (
-              <Link key={e} to={`${numberPath(e)}?from=${encodeURIComponent(result.draw_id)}`} className="show__prize" onClick={(ev) => { ev.stopPropagation(); onClose(); }} data-testid="moment-headline">
-                <span className="visually-hidden">{e}</span>
-                <span className="show__chars" aria-hidden="true">
-                  {[...e].map((ch, i) => ch === " " ? <i key={i} /> : <b key={`${i}-${i < opened}`} className={i < opened ? "is-open" : i === opened ? "is-next" : ""}>{i < opened ? ch : "★"}</b>)}
-                </span>
-              </Link>
-            ))}
-            {done ? echoes.map((t) => <p key={t.id} className="show__echo"><span>{t.label}</span> <b>{t.entries.join(", ")}</b></p>) : null}
-          </>
-        ) : paged ? (
-          <>
-            <p className="show__sub">{beat.from + 1}–{beat.from + total} of {beat.tier.entries.length}</p>
-            <ul className="show__board">
-              {beat.entries.map((e, i) => <li key={`${beat.from}-${i}`} style={{ "--i": (i % 5) + Math.floor(i / 5) } as CSSProperties}>{e}</li>)}
-            </ul>
-          </>
-        ) : (
-          <>
-            <p className="show__sub">{total} {total === 1 ? "number" : "numbers"}</p>
-            <div className="show__pyramid" key={beat.tier.id}>
-              {rows.map((row, r) => (
-                <ul key={r}>
-                  {row.map((e) => { const i = total - 1 - n++; return <li key={e} style={{ "--d": `${(i * BALL_GAP).toFixed(2)}s`, "--r": r } as CSSProperties}>{e}</li>; })}
-                </ul>
+        <div className="show__sky">
+          {gone ? <Lanterns key={`${gone.tier.id}-${gone.from}`} beat={gone} leaving /> : null}
+          {final ? (
+            <div className="prize-row">
+              {beat.entries.map((e) => (
+                <Link key={e} to={`${numberPath(e)}?from=${encodeURIComponent(result.draw_id)}`} className="prize-row__link" onClick={(ev) => { ev.stopPropagation(); onClose(); }} data-testid="moment-headline">
+                  <span className="visually-hidden">{e}</span>
+                  <span className="prize-row__chars" aria-hidden="true">
+                    {[...e].map((ch, i) => {
+                      if (ch === " ") return <i key={i} />;
+                      const lift = Math.sin((Math.PI * i) / Math.max(1, e.length - 1));
+                      return <b key={i} className={i < opened ? "is-lit" : i === opened ? "is-next" : ""} style={{ "--lift": lift.toFixed(3), "--b": `${-i * 0.5}s` } as CSSProperties}><span>{i < opened ? ch : ""}</span></b>;
+                    })}
+                  </span>
+                </Link>
               ))}
+              {done ? echoes.map((t) => <p key={t.id} className="show__echo"><span>{t.label}</span> <b>{t.entries.join(", ")}</b></p>) : null}
             </div>
-          </>
-        )}
+          ) : <Lanterns key={`${beat.tier.id}-${beat.from}`} beat={beat} />}
+        </div>
       </div>
 
       <div className="show__actions">
         {done ? (
           <>
             <Link className="btn btn--primary" to={`/draws/${encodeURIComponent(result.draw_id)}`} onClick={onClose}>View full result</Link>
-            {calm() ? null : <button type="button" className="btn" onClick={() => { setOpened(0); setAt(0); }}><IconRefresh aria-hidden="true" /> Watch again</button>}
+            {calm() ? null : <button type="button" className="btn" onClick={() => { setGone(null); setOpened(0); setAt(0); }}><IconRefresh aria-hidden="true" /> Watch again</button>}
           </>
         ) : (
-          <button type="button" className="btn" onClick={() => { setAt(finale); if (final) setOpened(longest); }}>{final ? "Show it now" : "Skip to 1st prize"}</button>
+          <button type="button" className="btn" onClick={() => { setGone(final ? null : beat); setAt(finale); if (final) setOpened(longest); }}>{final ? "Show it now" : "Skip to 1st prize"}</button>
         )}
       </div>
       <p className="show__note">{mode === "mock" ? "Synthetic demo data. Not a real lottery result." : done ? "" : "Tap anywhere to go faster"}</p>

@@ -1,4 +1,5 @@
 import type { Result } from "../api/types";
+import { tierMetals } from "./tierStyle";
 
 // Descriptive statistics over published results only. Nothing here predicts,
 // ranks the likelihood of, or recommends any number.
@@ -109,3 +110,25 @@ export function longestStreaks(results: Result[], n: number): Streak[] {
   }
   return streaks.sort((a, b) => b.length - a.length || (a.to < b.to ? 1 : a.to > b.to ? -1 : a.entry.localeCompare(b.entry))).slice(0, n);
 }
+
+/**
+ * How many published entries end in each digit, 0 to 9. A tier that only
+ * repeats the headline's digits is left out so no number is counted twice.
+ */
+export function lastDigitCounts(results: Result[]): number[] {
+  const counts = Array.from({ length: 10 }, () => 0);
+  for (const r of results) {
+    const metals = tierMetals(r);
+    r.tiers.forEach((t, i) => {
+      if (metals[i] === "echo") return;
+      for (const e of t.entries) {
+        const last = /[0-9]$/.exec(e);
+        if (last) counts[Number(last[0])] = (counts[Number(last[0])] ?? 0) + 1;
+      }
+    });
+  }
+  return counts;
+}
+
+/** "Nagaland Dear 1 PM" as "1 PM", where the page already says which lottery it is. */
+export const shortDraw = (name: string) => name.replace(/^(Nagaland|Sikkim) (Dear )?/, "");

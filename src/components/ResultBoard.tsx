@@ -28,15 +28,12 @@ function WarmthLegend({ scanned, oldest, loading, capped }: { scanned: number; o
   return (
     <details className="key" data-testid="warmth-legend">
       <summary>
-        <span>Won less before</span>
-        <span className="key__scale" aria-hidden="true">
-          {[0, 1, 2, 3, 4].map((h) => <i key={h} data-heat={h} />)}
-          <i className="is-hot" />
-        </span>
+        <span>Won before: less</span>
+        <span className="key__scale" aria-hidden="true">{[1, 2, 3, 4].map((h) => <i key={h} data-heat={h} />)}</span>
         <span>more</span>
       </summary>
       <p>
-        Warmer = its last four digits won more often, and in higher prizes, before this draw, compared with the other numbers on this sheet. Flames = it was a 1st prize before. Past wins do not change any future draw.
+        Longer, redder line = its last four digits won more often, and in higher prizes, before this draw, compared with the other numbers on this sheet. Flames = it was a 1st prize before. No line = no earlier win. Past wins do not change any future draw.
         {loading ? " Reading history…" : scanned > 0 && oldest ? ` Based on ${scanned} results since ${formatDrawDate(oldest, "short")}${capped ? " (latest only)" : ""}.` : ""}
       </p>
     </details>
@@ -72,6 +69,16 @@ export function ResultBoard({ result }: { result: Result }) {
     return new Map(entries.map((e, i) => [e, ranked[i] ?? 0]));
   }, [byEntry]);
 
+  // The ribbon marks the prize being read. Without an observer it simply stays on the first.
+  const [reading, setReading] = useState(result.tiers[0]?.id);
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board || typeof IntersectionObserver === "undefined") return;
+    const seen = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) setReading((e.target as HTMLElement).dataset.tier); }, { rootMargin: "-170px 0px -70% 0px" });
+    board.querySelectorAll("[data-tier]").forEach((el) => seen.observe(el));
+    return () => seen.disconnect();
+  }, [result]);
+
   // Arriving from a pop-up or history row: bring the highlighted number into view.
   useEffect(() => {
     if (!highlight) return;
@@ -96,9 +103,9 @@ export function ResultBoard({ result }: { result: Result }) {
       ) : null}
       <SheetSearch result={result} />
       <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />
-      <nav className="medals" aria-label="Jump to a prize">
+      <nav className="ribbon" aria-label="Jump to a prize">
         {result.tiers.map((t, i) => metals[i] === "echo" ? null : (
-          <button key={t.id} type="button" data-metal={metals[i]} aria-label={`Go to ${t.label}`} onClick={() => jump(t.id)}>
+          <button key={t.id} type="button" data-metal={metals[i]} aria-label={`Go to ${t.label}`} aria-current={reading === t.id || undefined} onClick={() => jump(t.id)}>
             {t.label.split(" ")[0]}
           </button>
         ))}
@@ -106,7 +113,7 @@ export function ResultBoard({ result }: { result: Result }) {
       {result.tiers.map((tier, i) => {
         const headline = i === 0;
         return (
-          <section key={tier.id} className="prize" data-metal={metals[i]} aria-labelledby={`tier-${result.draw_id}-${tier.id}`}>
+          <section key={tier.id} className="prize" data-metal={metals[i]} data-tier={metals[i] === "echo" ? result.tiers[0]?.id : tier.id} aria-labelledby={`tier-${result.draw_id}-${tier.id}`}>
             <h3 id={`tier-${result.draw_id}-${tier.id}`}>
               {headline ? <IconCrown aria-hidden="true" /> : null}
               <span>{tier.label}</span>

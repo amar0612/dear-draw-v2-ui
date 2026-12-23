@@ -1,6 +1,7 @@
 import { Link, useParams, useSearchParams } from "react-router";
 import { useResultsHistory } from "../api/queries";
-import { HitTimeline } from "../components/HitTimeline";
+import { NightSky, Telescope } from "../components/insights/Observatory";
+import { Track } from "../components/insights/Track";
 import { LiveNumber } from "../components/LiveNumber";
 import { NumberSearch } from "../components/NumberSearch";
 import { IndependenceNote } from "../components/IndependenceNote";
@@ -8,6 +9,7 @@ import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/StatusBlocks
 import { IconChevronLeft, IconChevronRight, IconCrown, IconHourglass } from "../components/icons";
 import { parseDrawId } from "../domain/drawId";
 import { countByTier, dueSummary, ENDING_RE, endingPath, ENTRY_RE, findEndingHits, findEntryHits, formatDays, hitGaps, numberPath, type HitGap } from "../domain/numberHistory";
+import { shortDraw } from "../domain/insights";
 import { endingKey } from "../domain/warmth";
 import { MatchedEntry } from "../components/HitPopup";
 import { formatDrawDate, formatTime, todayIn } from "../domain/time";
@@ -46,7 +48,8 @@ export function NumberPage() {
 
   return (
     <>
-      <header className="page-head">
+      <header className="obs obs--number">
+        <NightSky><Telescope reach={72} /></NightSky>
         {fromDraw ? (
           <Link className="section__link" to={`/draws/${encodeURIComponent(fromDraw)}`}>
             <IconChevronLeft style={{ width: 14, height: 14, verticalAlign: "-2px" }} /> Back to draw
@@ -71,6 +74,9 @@ export function NumberPage() {
             </Link>
           </div>
         ) : null}
+        {q.data ? (
+          <p className="obs__count"><b data-testid="hit-count">{hits.length}</b> {hits.length === 1 ? "appearance" : "appearances"}{byTier[0] ? `, most often ${byTier[0].label}` : ""}</p>
+        ) : null}
       </header>
       <NumberSearch key={entry} compact />
 
@@ -80,32 +86,12 @@ export function NumberPage() {
         <ErrorBlock error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <>
-          <section className="stat-grid stat-grid--3" aria-label="Summary">
-            <div className="stat hud">
-              <span className="hud-label">Appearances</span>
-              <span className="stat__value" data-testid="hit-count">{hits.length}</span>
-            </div>
-            <div className="stat hud">
-              <span className="hud-label">Last seen</span>
-              <span className="stat__value stat__value--sm">{hits[0] ? formatDrawDate(hits[0].result.draw_date) : "—"}</span>
-            </div>
-            <div className="stat hud stat--due" data-testid="due-now">
-              <span className="hud-label">Not hit for</span>
-              <span className="stat__value stat__value--sm">{due.sinceLast === null ? "—" : due.sinceLast === 0 ? "Hit today" : formatDays(due.sinceLast)}</span>
-            </div>
-            <div className="stat hud">
-              <span className="hud-label">Longest gap</span>
-              <span className="stat__value stat__value--sm">{due.longest === null ? "—" : formatDays(due.longest)}</span>
-            </div>
-            <div className="stat hud">
-              <span className="hud-label">Average gap</span>
-              <span className="stat__value stat__value--sm">{due.average === null ? "—" : formatDays(due.average)}</span>
-            </div>
-            <div className="stat hud">
-              <span className="hud-label">Most often</span>
-              <span className="stat__value stat__value--sm">{byTier[0] ? `${byTier[0].label} ×${byTier[0].count}` : "—"}</span>
-            </div>
-          </section>
+          <dl className="numfacts numfacts--2" aria-label="Summary">
+            <div><dt>Last seen</dt><dd>{hits[0] ? formatDrawDate(hits[0].result.draw_date) : "—"}</dd></div>
+            <div data-testid="due-now"><dt>Not hit for</dt><dd>{due.sinceLast === null ? "—" : due.sinceLast === 0 ? "Hit today" : formatDays(due.sinceLast)}</dd></div>
+            <div><dt>Longest gap</dt><dd>{due.longest === null ? "—" : formatDays(due.longest)}</dd></div>
+            <div><dt>Average gap</dt><dd>{due.average === null ? "—" : formatDays(due.average)}</dd></div>
+          </dl>
 
           <p className="card__meta" data-testid="scan-coverage">
             {scanned.length > 0 && oldest && newest
@@ -115,7 +101,7 @@ export function NumberPage() {
           </p>
 
           {hits.length > 1 ? <IndependenceNote /> : null}
-          {hits.length > 0 && oldest && newest ? <HitTimeline hits={hits} from={oldest} to={newest} /> : null}
+          {hits.length > 0 && oldest && newest ? <div className="track-card"><Track hits={hits} draws={[...new Map(scanned.map((x) => [x.definition_id, { id: x.definition_id, name: x.draw_name }])).values()].sort((x, y) => shortDraw(x.name).localeCompare(shortDraw(y.name)))} from={oldest} to={newest} /></div> : null}
 
           {hits.length === 0 ? (
             <EmptyBlock title="No appearances found">

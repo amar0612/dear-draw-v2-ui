@@ -29,7 +29,7 @@ describe("draw moment", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("never gives the 1st prize away early, and keeps unopened characters as stars", async () => {
+  it("never gives the 1st prize away early, and leaves unlit lanterns blank", async () => {
     const result = makeResult({
       tiers: [
         { id: "first", label: "1st prize", ordered: false, entries: ["37Y 81111"] },
@@ -44,9 +44,9 @@ describe("draw moment", () => {
     expect(show).not.toHaveTextContent("81111");
     expect(within(show).queryByText("Consolation")).toBeNull();
     await userEvent.click(within(show).getByRole("button", { name: /skip to 1st prize/i }));
-    expect(show.querySelector(".show__chars")).toHaveTextContent("★★★★★★★★");
+    expect(show.querySelector(".prize-row__chars")?.textContent).toBe("");
     await userEvent.click(within(show).getByRole("button", { name: /show it now/i }));
-    expect(show.querySelector(".show__chars")).toHaveTextContent("37Y81111");
+    expect(show.querySelector(".prize-row__chars")).toHaveTextContent("37Y81111");
     expect(show).toHaveTextContent("Consolation 81111");
   });
 
@@ -112,5 +112,13 @@ describe("insights", () => {
     expect(screen.queryByRole("img", { name: /heat grid/i })).toBeNull();
     expect(screen.getByText("Most frequent 4-digit entries")).toBeInTheDocument();
     expect(screen.getByTestId("repeat-count")).toBeInTheDocument();
+
+    // Choosing a star reads out that number's own record.
+    const star = screen.getAllByRole("button", { name: /appeared \d+ times/ })[2] as HTMLElement;
+    const [, entry, count] = /^(\d{4}), appeared (\d+) times$/.exec(star.getAttribute("aria-label") ?? "") ?? [];
+    await userEvent.click(star);
+    expect(star).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("star-readout")).toHaveTextContent(`${entry}appeared ${count} times`);
+    expect(screen.getByRole("link", { name: "See its full history" })).toHaveAttribute("href", `/numbers/${entry}`);
   });
 });

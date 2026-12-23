@@ -35,7 +35,7 @@ export function NumberSearch({ initial = "", compact = false }: { initial?: stri
           autoComplete="off"
           spellCheck={false}
           maxLength={20}
-          placeholder="Look up a number, e.g. 4485 or 67Z 98148"
+          placeholder="e.g. 4485"
           value={value}
           aria-invalid={!!error}
           aria-describedby={error ? "number-search-error" : undefined}
