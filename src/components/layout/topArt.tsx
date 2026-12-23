@@ -8,6 +8,19 @@ export const ShopArt = () => (
   </svg>
 );
 
+export const MapArt = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M3 9l8-3 10 3 8-3v18l-8 3-10-3-8 3z" fill="#bfe58f" /><path d="M11 6l10 3v18l-10-3z" fill="#8fd08a" /><path d="M3 20c6-4 9 2 14-2s6-6 12-5" stroke="#4fb9dc" strokeWidth="3" fill="none" />
+    <path d="M20 20c-2.500-4.500-6-6.500-6-10.500a6 6 0 0 1 12 0c0 4-3.500 6-6 10.500z" fill="#ff6b4a" stroke="#fff" strokeWidth="1.300" /><circle cx="20" cy="9.500" r="2.200" fill="#fff" />
+  </svg>
+);
+
+export const WalletArt = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M7 5l17-2 2 8H8z" fill="#ffd05c" /><path d="M10 8l12-1.300" stroke="#b3261c" strokeWidth="2" strokeLinecap="round" /><rect x="3" y="9" width="26" height="19" rx="4" fill="#1f9d8b" /><path d="M3 15h26" stroke="#157365" strokeWidth="2" /><rect x="20" y="16" width="11" height="7" rx="3.500" fill="#c8f560" /><circle cx="24" cy="19.500" r="1.500" fill="#0c4a45" />
+  </svg>
+);
+
 export const SavedArt = () => (
   <svg viewBox="0 0 32 32" aria-hidden="true">
     <g transform="rotate(-10 16 16)"><path d="M3 9h26v4.500a2.5 2.5 0 0 0 0 5V23H3v-4.500a2.5 2.5 0 0 0 0-5z" fill="#ffd05c" /><path d="M11 10v12" stroke="#96610f" strokeWidth="1.6" strokeDasharray="2 2" /><path d="M20 11l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#b3261c" /></g>

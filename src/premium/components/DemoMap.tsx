@@ -1,17 +1,28 @@
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { IconCrosshair, IconMinus, IconPlus } from "../../components/icons";
 import { FREE_RADIUS_KM, WORLD_KM, type Pt } from "../geo";
-import { TOWNS, type Shop } from "../world";
+import type { Shop } from "../world";
 import type { Zone } from "../zones";
+import { Mist, Scenery, TownNames } from "./mapScenery";
+import { StallPin } from "./StallPin";
+import "./drawn-map.css";
 
 export interface MapShop {
   shop: Shop;
   visible: boolean;
   /** Has the searched number. */
   hit?: boolean;
+  /** Numbers left for the draw being looked at. */
+  left?: number;
 }
 
-const ZOOMS = [1, 2, 4, 8, 16, 32];
+const MIN = 1;
+const MAX = 64;
+/** From here on shops are drawn as stalls; further out they are dots. */
+const STALLS_FROM = 13;
+/** How close the map comes when the customer turns on location. */
+const NEAR_HOME = 21;
+const TAP_MS = 280;
 
 /** A stable offset so a locked shop's dot never gives away its exact spot. */
 function blurOffset(id: string): Pt {
@@ -19,45 +30,47 @@ function blurOffset(id: string): Pt {
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return { x: ((h & 0xff) / 255 - 0.5) * 1.6, y: (((h >> 8) & 0xff) / 255 - 0.5) * 1.6 };
 }
+const calm = () => typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const townAt = (i: number): Pt => TOWNS[i]?.loc ?? { x: 0, y: 0 };
-const ROADS: [Pt, Pt][] = [
-  [townAt(0), townAt(1)],
-  [townAt(0), townAt(2)],
-  [townAt(0), townAt(7)],
-  [townAt(7), townAt(3)],
-  [townAt(3), townAt(4)],
-  [townAt(4), townAt(5)],
-  [townAt(1), townAt(6)]
-];
-
-/** A few drawn streets inside a town, so there is something to aim at. Not real streets. */
-function streets(c: Pt, r: number): string {
-  const out: string[] = [];
-  for (const k of [-0.6, -0.2, 0.25, 0.65]) {
-    const h = r * Math.sqrt(1 - k * k);
-    out.push(`M${c.x + k * r} ${c.y - h}V${c.y + h}`, `M${c.x - h} ${c.y + k * r}H${c.x + h}`);
-  }
-  return out.join("");
+interface View { z: number; c: Pt }
+/** Keeps the view inside the district and between the nearest and the furthest zoom. */
+function hold({ z, c }: View): View {
+  const zoom = Math.min(MAX, Math.max(MIN, z));
+  const half = WORLD_KM / zoom / 2;
+  const inside = (v: number) => Math.min(WORLD_KM - half, Math.max(half, v));
+  return { z: zoom, c: { x: inside(c.x), y: inside(c.y) } };
 }
 
-export function DemoMap({
-  shops,
-  zones,
-  home,
-  unlocked,
-  statePass,
-  selectedShop,
-  selectedZone,
-  picking = false,
-  showZones = true,
-  onSelectShop,
-  onSelectZone,
-  onPick,
-  label,
-  focus = null,
-  jump = null
-}: {
+const Shops = memo(function Shops({ shops, selected, onKey }: { shops: MapShop[]; selected: string | null; onKey: (e: KeyboardEvent, id: string) => void }) {
+  const lit = shops.filter((m) => m.visible).sort((a, b) => a.shop.loc.y - b.shop.loc.y);
+  // The one being looked at stands in front of its neighbours.
+  const front = lit.find((m) => m.shop.id === selected);
+  return (
+    <>
+      {shops.filter((m) => !m.visible).map(({ shop }) => {
+        const o = blurOffset(shop.id);
+        return <g key={shop.id} className="dm-hidden" style={{ transform: `translate(${shop.loc.x + o.x}px, ${shop.loc.y + o.y}px) scale(var(--px))` }}><circle r="7" /></g>;
+      })}
+      {[...lit.filter((m) => m !== front), ...(front ? [front] : [])].map(({ shop, hit, left }) => (
+        <g
+          key={shop.id} data-shop={shop.id} role="button" tabIndex={0}
+          className={`demo-map__shop${hit ? " is-hit" : ""}${shop.own ? " is-own" : ""}${selected === shop.id ? " is-selected" : ""}`}
+          aria-label={`${shop.name}${hit ? ", has your number" : ""}`}
+          style={{ transform: `translate(${shop.loc.x}px, ${shop.loc.y}px) scale(var(--px))` }}
+          onKeyDown={(e) => onKey(e, shop.id)}
+        >
+          <StallPin theme={shop.theme} own={!!shop.own} hit={!!hit} left={left} name={selected === shop.id || shop.own ? shop.name : null} />
+        </g>
+      ))}
+    </>
+  );
+});
+
+/**
+ * The drawn map. One finger or the mouse moves it, two fingers zoom it around
+ * the point between them, a double tap or the wheel zooms where it lands.
+ */
+export function DemoMap({ shops, zones, home, unlocked, statePass, selectedShop = null, selectedZone = null, picking = false, showZones = true, onSelectShop, onSelectZone, onPick, label, focus = null, jump = null, look = null, sky }: {
   shops: MapShop[];
   zones: Zone[];
   home: Pt | null;
@@ -73,214 +86,184 @@ export function DemoMap({
   label: string;
   /** Where to open when there is no customer position (the seller's shop). */
   focus?: Pt | null;
-  /** Moves the map here each time a new point is given. */
+  /** Moves the map here, close up, each time a new point is given. */
   jump?: Pt | null;
+  /** Brings this point to the middle without changing much else. */
+  look?: Pt | null;
+  sky?: "day" | "dusk" | "night";
 }) {
   const uid = useId().replace(/:/g, "");
-  const [zoom, setZoom] = useState(home ? 4 : focus ? 8 : 1);
-  const [center, setCenter] = useState<Pt>(home ?? focus ?? { x: WORLD_KM / 2, y: WORLD_KM / 2 });
-  const [jumped, setJumped] = useState(jump);
-  if (jump !== jumped) {
-    setJumped(jump);
-    if (jump) { setCenter(jump); setZoom(16); }
-  }
+  const [view, setView] = useState<View>(() => hold({ z: home ? (calm() ? NEAR_HOME : 5) : focus ? 8 : 1, c: home ?? focus ?? { x: WORLD_KM / 2, y: WORLD_KM / 2 } }));
+  const now = useRef(view);
   const svgRef = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ x: number; y: number; c: Pt; moved: boolean } | null>(null);
+  const [size, setSize] = useState({ w: 400, h: 400 });
+  const long = Math.max(size.w, size.h);
+  const anim = useRef(0);
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  /** What the fingers held when they last changed: the map point under them and how far apart they were. */
+  const grip = useRef<{ at: Pt; apart: number; z: number; x: number; y: number; moved: boolean } | null>(null);
+  const tap = useRef<{ t: number; x: number; y: number; wait: number } | null>(null);
 
-  const span = WORLD_KM / zoom;
-  const clamp = (c: Pt): Pt => ({
-    x: Math.min(WORLD_KM - span / 2, Math.max(span / 2, c.x)),
-    y: Math.min(WORLD_KM - span / 2, Math.max(span / 2, c.y))
-  });
-  const c = clamp(center);
-  const vb = { x: c.x - span / 2, y: c.y - span / 2 };
-  const s = span / 30;
+  const go = useCallback((v: View) => { now.current = hold(v); setView(now.current); }, []);
+  const glide = useCallback((to: View, ms = 420) => {
+    cancelAnimationFrame(anim.current);
+    const end = hold(to);
+    if (calm()) { go(end); return; }
+    const from = now.current;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / ms));
+      const e = 1 - Math.pow(1 - k, 3);
+      go({ z: from.z * Math.pow(end.z / from.z, e), c: { x: from.c.x + (end.c.x - from.c.x) * e, y: from.c.y + (end.c.y - from.c.y) * e } });
+      if (k < 1) anim.current = requestAnimationFrame(step);
+    };
+    anim.current = requestAnimationFrame(step);
+  }, [go]);
+  useEffect(() => () => { cancelAnimationFrame(anim.current); clearTimeout(tap.current?.wait); }, []);
 
-  const toWorld = (clientX: number, clientY: number): Pt | null => {
-    const svg = svgRef.current;
-    const m = svg?.getScreenCTM();
-    if (!svg || !m) return null;
-    const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
-    return { x: p.x, y: p.y };
+  useLayoutEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const read = () => { const r = el.getBoundingClientRect(); if (r.width && r.height) setSize({ w: r.width, h: r.height }); };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Arriving: the map comes down from the sky to where the customer stands.
+  const opened = useRef(home);
+  useEffect(() => { if (opened.current) glide({ z: NEAR_HOME, c: opened.current }, 1500); }, [glide]);
+  useEffect(() => { if (jump) glide({ z: 24, c: jump }, 700); }, [jump, glide]);
+  useEffect(() => { if (look) glide({ z: Math.max(now.current.z, NEAR_HOME), c: look }, 500); }, [look, glide]);
+
+  /** The point on the map under a point on the screen, and the reverse sum used while zooming. */
+  const box = () => svgRef.current?.getBoundingClientRect() ?? new DOMRect(0, 0, 400, 400);
+  const kmPerPx = (z: number, r: DOMRect) => WORLD_KM / z / (Math.max(r.width, r.height) || 400);
+  const under = (x: number, y: number): Pt => {
+    const r = box();
+    const k = kmPerPx(now.current.z, r);
+    return { x: now.current.c.x + (x - r.left - r.width / 2) * k, y: now.current.c.y + (y - r.top - r.height / 2) * k };
+  };
+  /** The view that puts a map point under a screen point at a zoom. */
+  const keep = (at: Pt, x: number, y: number, zoom: number): View => {
+    const z = Math.min(MAX, Math.max(MIN, zoom));
+    const r = box();
+    const k = kmPerPx(z, r);
+    return { z, c: { x: at.x - (x - r.left - r.width / 2) * k, y: at.y - (y - r.top - r.height / 2) * k } };
+  };
+
+  const hands = () => {
+    const f = [...fingers.current.values()];
+    const [a, b] = f;
+    if (!a) return null;
+    return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(a.x - b.x, a.y - b.y) } : { ...a, apart: 0 };
+  };
+  const take = (moved: boolean) => {
+    const h = hands();
+    grip.current = h ? { at: under(h.x, h.y), apart: h.apart, z: now.current.z, x: h.x, y: h.y, moved } : null;
   };
 
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
-    drag.current = { x: e.clientX, y: e.clientY, c, moved: false };
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    cancelAnimationFrame(anim.current);
+    if (fingers.current.size >= 2) return;
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    take(fingers.current.size > 1);
+    if (fingers.current.size > 1) for (const id of fingers.current.keys()) svgRef.current?.setPointerCapture?.(id);
   };
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
-    const d = drag.current;
-    const svg = svgRef.current;
-    if (!d || !svg) return;
-    const dx = e.clientX - d.x;
-    const dy = e.clientY - d.y;
-    if (!d.moved && Math.hypot(dx, dy) < 6) return;
-    if (!d.moved) svg.setPointerCapture?.(e.pointerId);
-    d.moved = true;
-    const kmPerPx = span / svg.getBoundingClientRect().width;
-    setCenter(clamp({ x: d.c.x - dx * kmPerPx, y: d.c.y - dy * kmPerPx }));
+    const g = grip.current;
+    if (!g || !fingers.current.has(e.pointerId)) return;
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const h = hands();
+    if (!h) return;
+    if (!g.moved) {
+      if (Math.hypot(h.x - g.x, h.y - g.y) < 7) return;
+      g.moved = true;
+      svgRef.current?.setPointerCapture?.(e.pointerId);
+    }
+    go(keep(g.at, h.x, h.y, g.apart > 10 && h.apart ? g.z * (h.apart / g.apart) : g.z));
   };
   const onUp = (e: PointerEvent<SVGSVGElement>) => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d || d.moved) return;
+    const g = grip.current;
+    if (!fingers.current.delete(e.pointerId)) return;
+    take(true);
+    if (!g || g.moved || fingers.current.size) return;
     const target = e.target as Element;
     const shopEl = target.closest<SVGElement>("[data-shop]");
-    if (shopEl && !picking) {
-      onSelectShop?.(shopEl.dataset.shop ?? "");
+    if (shopEl && !picking) { onSelectShop?.(shopEl.dataset.shop ?? ""); return; }
+    const at = under(e.clientX, e.clientY);
+    if (picking) { onPick?.({ x: Math.min(WORLD_KM, Math.max(0, at.x)), y: Math.min(WORLD_KM, Math.max(0, at.y)) }); return; }
+    const last = tap.current;
+    clearTimeout(last?.wait);
+    if (last && e.timeStamp - last.t < TAP_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 30) {
+      tap.current = null;
+      glide(keep(at, e.clientX, e.clientY, now.current.z * 2.2));
       return;
     }
-    const p = toWorld(e.clientX, e.clientY);
-    if (!p) return;
-    if (picking) {
-      onPick?.({ x: Math.min(WORLD_KM, Math.max(0, p.x)), y: Math.min(WORLD_KM, Math.max(0, p.y)) });
-      return;
-    }
-    const zoneEl = target.closest<SVGElement>("[data-zone]");
-    if (zoneEl) onSelectZone?.(zoneEl.dataset.zone ?? "");
+    // A zone waits a moment, in case this is the first half of a double tap.
+    const zone = target.closest<SVGElement>("[data-zone]")?.dataset.zone;
+    tap.current = { t: e.timeStamp, x: e.clientX, y: e.clientY, wait: zone ? window.setTimeout(() => onSelectZone?.(zone), TAP_MS) : 0 };
   };
+  const onCancel = (e: PointerEvent<SVGSVGElement>) => { fingers.current.delete(e.pointerId); take(true); };
 
-  const zoomTo = (z: number, at?: Pt) => {
-    setZoom(z);
-    if (at) setCenter(at);
-  };
-
-  const onShopKey = (e: KeyboardEvent, id: string) => {
-    if (e.key === "Enter" || e.key === " ") {
+  // React listens to the wheel passively, which would scroll the page as well.
+  const wheel = useRef<(e: WheelEvent) => void>(() => undefined);
+  useEffect(() => {
+    wheel.current = (e) => {
       e.preventDefault();
-      onSelectShop?.(id);
-    }
-  };
+      cancelAnimationFrame(anim.current);
+      const by = Math.max(-60, Math.min(60, e.deltaMode ? e.deltaY * 18 : e.deltaY));
+      go(keep(under(e.clientX, e.clientY), e.clientX, e.clientY, now.current.z * Math.exp(-by * (e.ctrlKey ? 0.012 : 0.0045))));
+    };
+  });
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const on = (e: WheelEvent) => wheel.current(e);
+    el.addEventListener("wheel", on, { passive: false });
+    return () => el.removeEventListener("wheel", on);
+  }, []);
 
-  const zi = ZOOMS.indexOf(zoom);
+  const select = useRef(onSelectShop);
+  useEffect(() => { select.current = onSelectShop; });
+  const onKey = useCallback((e: KeyboardEvent, id: string) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select.current?.(id); }
+  }, []);
 
+  const span = WORLD_KM / view.z;
+  const px = span / long;
+  const names = useMemo(() => zones.filter((z) => !statePass && !unlocked.has(z.id)), [zones, statePass, unlocked]);
   return (
-    <div className={`demo-map${picking ? " is-picking" : ""}`}>
+    <div className={`demo-map dm${picking ? " is-picking" : ""}`} data-sky={sky} data-close={view.z >= STALLS_FROM || undefined} data-far={view.z < 5 || undefined}>
       <svg
-        ref={svgRef}
-        className="demo-map__svg"
-        viewBox={`${vb.x} ${vb.y} ${span} ${span}`}
-        preserveAspectRatio="xMidYMid slice"
-        role="img"
-        aria-label={label}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={() => (drag.current = null)}
+        ref={svgRef} className="demo-map__svg" role="img" aria-label={label}
+        viewBox={`${view.c.x - span / 2} ${view.c.y - span / 2} ${span} ${span}`} preserveAspectRatio="xMidYMid slice"
+        style={{ "--px": px } as CSSProperties}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
       >
-        <defs>
-          <pattern id={`${uid}-grid`} width="5" height="5" patternUnits="userSpaceOnUse">
-            <path d="M5 0H0V5" fill="none" stroke="rgb(60 90 70 / 0.12)" strokeWidth={0.05 * s} />
-          </pattern>
-          <pattern id={`${uid}-hatch`} width={1.2 * s} height={1.2 * s} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <path d={`M0 0V${1.2 * s}`} stroke="rgb(60 70 90 / 0.22)" strokeWidth={0.35 * s} />
-          </pattern>
-          <radialGradient id={`${uid}-fog`}>
-            <stop offset="0" stopColor="rgb(214 180 108 / 0.55)" />
-            <stop offset="1" stopColor="rgb(214 180 108 / 0)" />
-          </radialGradient>
-          <radialGradient id={`${uid}-free`}>
-            <stop offset="0.7" stopColor="rgb(98 211 230 / 0.02)" />
-            <stop offset="1" stopColor="rgb(98 211 230 / 0.14)" />
-          </radialGradient>
-        </defs>
-
-        <rect x="0" y="0" width={WORLD_KM} height={WORLD_KM} fill="#e9eedd" />
-        <rect x="0" y="0" width={WORLD_KM} height={WORLD_KM} fill={`url(#${uid}-grid)`} />
-        <path className="demo-map__river" d="M68 -2 C 72 12, 73 22, 73.5 30 S 77 46, 74 62" strokeWidth={0.9} />
-        {ROADS.map(([a, b], i) => (
-          <line key={i} className="demo-map__road" x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={0.16 * s} />
-        ))}
-
-        {TOWNS.map((t) => (
-          <g key={t.name} className="demo-map__streets">
-            <circle cx={t.loc.x} cy={t.loc.y} r={t.radius} />
-            <path d={streets(t.loc, t.radius)} />
+        <Scenery />
+        {showZones ? <Mist id={uid} zones={zones} unlocked={unlocked} statePass={statePass} selected={selectedZone} home={home} radius={FREE_RADIUS_KM} /> : null}
+        {showZones ? names.filter((z) => z.size / px > 92).map((z) => (
+          <g key={z.id} className="dm-lock" style={{ transform: `translate(${z.x + z.size / 2}px, ${z.y + z.size / 2}px) scale(var(--px))` }}>
+            <path d="M-5-9v-3a5 5 0 0 1 10 0v3" fill="none" strokeWidth="2.200" /><rect x="-8" y="-9" width="16" height="12" rx="3" /><text y="18" textAnchor="middle" fontSize="11">{z.shopCount} {z.shopCount === 1 ? "shop" : "shops"}</text>
           </g>
-        ))}
-
-        {showZones
-          ? zones.map((z) => {
-              const open = statePass || unlocked.has(z.id);
-              return (
-                <g key={z.id} data-zone={z.id} className={`demo-map__zone${open ? " is-open" : ""}${selectedZone === z.id ? " is-selected" : ""}`}>
-                  <rect x={z.x} y={z.y} width={z.size} height={z.size} fill={open ? "rgb(98 211 230 / 0.05)" : `url(#${uid}-hatch)`} strokeWidth={(selectedZone === z.id ? 0.16 : 0.06) * s} />
-                  {z.size / span > 0.1 ? (
-                    <text x={z.x + 0.5 * s} y={z.y + 1.2 * s} fontSize={0.9 * s} className="demo-map__zone-label">
-                      {z.id}
-                    </text>
-                  ) : null}
-                </g>
-              );
-            })
-          : null}
-
-        {TOWNS.map((t) => (
-          <text key={t.name} x={t.loc.x} y={t.loc.y - t.radius - 0.6 * s} fontSize={1.05 * s} textAnchor="middle" className="demo-map__town">
-            {t.name}
-          </text>
-        ))}
-
+        )) : null}
+        <TownNames />
+        <Shops shops={shops} selected={selectedShop} onKey={onKey} />
         {home ? (
-          <g className="demo-map__free">
-            <circle cx={home.x} cy={home.y} r={FREE_RADIUS_KM} fill={`url(#${uid}-free)`} stroke="rgb(14 143 166 / 0.85)" strokeWidth={0.08 * s} strokeDasharray={`${0.5 * s} ${0.35 * s}`} />
-          </g>
-        ) : null}
-
-        {shops
-          .filter((m) => !m.visible)
-          .map(({ shop }) => {
-            const o = blurOffset(shop.id);
-            return <circle key={shop.id} className="demo-map__fog" cx={shop.loc.x + o.x} cy={shop.loc.y + o.y} r={0.9 * s} fill={`url(#${uid}-fog)`} />;
-          })}
-
-        {shops
-          .filter((m) => m.visible)
-          .map(({ shop, hit }) => (
-            <g
-              key={shop.id}
-              data-shop={shop.id}
-              className={`demo-map__shop${hit ? " is-hit" : ""}${shop.own ? " is-own" : ""}${selectedShop === shop.id ? " is-selected" : ""}`}
-              role="button"
-              tabIndex={0}
-              aria-label={`${shop.name}${hit ? ", has your number" : ""}`}
-              onKeyDown={(e) => onShopKey(e, shop.id)}
-            >
-              <circle cx={shop.loc.x} cy={shop.loc.y} r={0.9 * s} fill="transparent" />
-              {hit ? <circle className="demo-map__hit-ring" cx={shop.loc.x} cy={shop.loc.y} r={0.75 * s} strokeWidth={0.1 * s} /> : null}
-              {shop.own ? (
-                <g transform={`translate(${shop.loc.x} ${shop.loc.y}) scale(${0.11 * s})`} className="demo-map__flag">
-                  <ellipse rx="7" ry="2.6" fill="#000" opacity="0.3" />
-                  <path d="M0 0 C-4 -10 -13 -15 -13 -26 A13 13 0 0 1 13 -26 C13 -15 4 -10 0 0Z" fill="#c3291d" stroke="#fff" strokeWidth="2" />
-                  <path d="M-7 -21 V-28 H7 V-21Z M-8 -28 L-6 -33 H6 L8 -28Z" fill="#fff" />
-                </g>
-              ) : <circle className="demo-map__pin" cx={shop.loc.x} cy={shop.loc.y} r={0.34 * s} strokeWidth={0.1 * s} />}
-            </g>
-          ))}
-
-        {home ? (
-          <g className="demo-map__me">
-            <circle className="demo-map__me-pulse" cx={home.x} cy={home.y} r={0.9 * s} />
-            <circle cx={home.x} cy={home.y} r={0.42 * s} fill="#62d3e6" stroke="#fff" strokeWidth={0.12 * s} />
+          <g className="dm-me" style={{ transform: `translate(${home.x}px, ${home.y}px) scale(var(--px))` }}>
+            <circle className="dm-me__ring" r="22" /><circle r="9" fill="#fff" /><circle r="6" className="dm-me__dot" />
           </g>
         ) : null}
       </svg>
-
       <div className="demo-map__tools">
-        <button type="button" className="demo-map__btn" aria-label="Zoom in" disabled={zi >= ZOOMS.length - 1} onClick={() => zoomTo(ZOOMS[zi + 1] ?? zoom)}>
-          <IconPlus />
-        </button>
-        <button type="button" className="demo-map__btn" aria-label="Zoom out" disabled={zi <= 0} onClick={() => zoomTo(ZOOMS[zi - 1] ?? zoom)}>
-          <IconMinus />
-        </button>
-        {home ? (
-          <button type="button" className="demo-map__btn" aria-label="Centre on my location" onClick={() => zoomTo(Math.max(zoom, 2), home)}>
-            <IconCrosshair />
-          </button>
-        ) : null}
+        <button type="button" className="demo-map__btn" aria-label="Zoom in" disabled={view.z >= MAX * 0.99} onClick={() => glide({ z: now.current.z * 2, c: now.current.c })}><IconPlus /></button>
+        <button type="button" className="demo-map__btn" aria-label="Zoom out" disabled={view.z <= MIN * 1.01} onClick={() => glide({ z: now.current.z / 2, c: now.current.c })}><IconMinus /></button>
+        {home ? <button type="button" className="demo-map__btn" aria-label="Centre on my location" onClick={() => glide({ z: NEAR_HOME, c: home }, 700)}><IconCrosshair /></button> : null}
       </div>
-      <p className="demo-map__scale" aria-hidden="true">
-        {Math.round(span)} km across
-      </p>
     </div>
   );
 }

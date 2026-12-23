@@ -31,7 +31,7 @@ export function ShopSheet({ shop, slot, date, home, highlight, onClose }: { shop
   const { calls } = usePremium();
   const asked = (calls ?? []).some((c) => c.shopId === shop.id);
   return (
-    <Sheet title={shop.name} eyebrow={`${SLOT_LABEL[slot]} · ${formatDrawDate(date, "short")}${shop.own ? " · your shop" : ""}${batches.length && batches.every((b) => availableIn(b).length === 0) ? " · out of stock" : ""}`} onClose={onClose} testId="shop-sheet">
+    <Sheet title={shop.name} eyebrow={`${SLOT_LABEL[slot]} · ${formatDrawDate(date, "short")}${shop.own ? " · your shop" : ""}${batches.length && batches.every((b) => availableIn(b).length === 0) ? " · out of stock" : ""}`} onClose={onClose} testId="shop-sheet" green>
       <div className="sf-stage" data-sky={skyAt(now)}>
         <StoreFront name={shop.name} theme={shop.theme} open soldOut={batches.length > 0 && !hanging.length} tickets={hanging} />
       </div>

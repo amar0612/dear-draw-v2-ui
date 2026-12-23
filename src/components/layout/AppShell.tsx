@@ -25,6 +25,7 @@ const NAV: NavItem[] = [
   { to: "/saved", label: "nav.saved", short: "nav.saved", Icon: IconBookmark, end: false }
 ];
 const isSellerPage = (path: string) => /^\/premium\/(seller|tickets|today|prizes|credit|calls|on-hold|shop-ledger)/.test(path);
+const isCustomerPage = (path: string) => /^\/premium\/(explore|ledger)/.test(path);
 const isKey = (x: string): x is Key => x.includes(".");
 /** Dashboard plus one link per draw. */
 const RESULTS_LINKS = 1 + RELEASE_1_DRAWS.length;
@@ -113,13 +114,13 @@ export function AppShell() {
 
       <header className="topbar">
         <Brand />
-        {isSellerPage(location.pathname) ? <SellerMenu path={location.pathname} /> : <TopMenu />}
+        {isSellerPage(location.pathname) ? <SellerMenu path={location.pathname} /> : <TopMenu customer={isCustomerPage(location.pathname)} />}
       </header>
 
       <main className="main" id="main" ref={mainRef} tabIndex={-1} style={{ outline: "none" }}>
         <div className="main__inner">
-          {/* In the ledger the page puts it under its tabs. */}
-          {location.pathname.startsWith("/premium/shop-ledger") ? null : <MockBanner />}
+          {/* The ledger and the customer pages place it themselves. */}
+          {location.pathname.startsWith("/premium/shop-ledger") || isCustomerPage(location.pathname) ? null : <MockBanner />}
           <Outlet />
         </div>
       </main>

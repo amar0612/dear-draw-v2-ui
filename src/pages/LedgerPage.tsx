@@ -329,8 +329,8 @@ function TrendLine({ days, rows }: { days: string[]; rows: EntryOutcome[] }) {
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="lx-area" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#5b4cf0" stopOpacity="0.22" />
-              <stop offset="1" stopColor="#5b4cf0" stopOpacity="0" />
+              <stop offset="0" stopColor="#0b7566" stopOpacity="0.22" />
+              <stop offset="1" stopColor="#0b7566" stopOpacity="0" />
             </linearGradient>
           </defs>
           <line className="lx-trend__zero" x1="0" x2="100" y1={y(0)} y2={y(0)} vectorEffect="non-scaling-stroke" />
@@ -836,7 +836,13 @@ export function LedgerPage() {
 
         {!entries.length ? (
           <section className="lx-card cx-empty">
-            <span className="lx-ico lx-ico--violet"><IconLedger aria-hidden="true" /></span>
+            <svg className="bz-wallet" viewBox="0 0 240 150" aria-hidden="true">
+              <ellipse cx="120" cy="140" rx="92" ry="8" fill="#0d302c" opacity="0.14" />
+              {([[-13, "#ffd05c", "1 PM", 0], [2, "#ff8f70", "6 PM", -1], [15, "#8fd8ee", "8 PM", -2]] as const).map(([deg, c, name, d]) => (
+                <g key={name} transform={`rotate(${deg} 120 130)`}><g className="bz-wallet__t" style={{ animationDelay: `${d}s` }}><rect x="62" y="16" width="116" height="66" rx="10" fill={c} /><path d="M86 18v62" stroke="#0d302c" strokeOpacity="0.4" strokeWidth="2" strokeDasharray="4 5" /><text x="132" y="45" textAnchor="middle" fontSize="17" fontWeight="700" fill="#0d302c">{name}</text></g></g>
+              ))}
+              <rect x="34" y="66" width="172" height="74" rx="18" fill="#0f8372" /><path d="M34 86h172" stroke="#0a5a50" strokeWidth="4" /><path d="M44 130h152" stroke="#5cc7b0" strokeWidth="2" strokeDasharray="6 6" /><rect x="162" y="90" width="58" height="30" rx="15" fill="#c8f560" /><circle cx="180" cy="105" r="6" fill="#0a5a50" />
+            </svg>
             <h2>{tr("lg.emptyTitle")}</h2>
             <p>{tr("lg.emptyBody")}</p>
             <div className="cx-empty__acts">
