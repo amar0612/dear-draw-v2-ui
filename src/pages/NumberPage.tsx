@@ -1,6 +1,9 @@
+import type { CSSProperties } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useResultsHistory } from "../api/queries";
 import { NightSky, Telescope } from "../components/insights/Observatory";
+import { Nightfall } from "../components/insights/Nightfall";
+import { Reveal } from "../components/insights/Reveal";
 import { Track } from "../components/insights/Track";
 import { LiveNumber } from "../components/LiveNumber";
 import { NumberSearch } from "../components/NumberSearch";
@@ -19,6 +22,11 @@ function gapText(g: HitGap): string {
   if (g.kind === "same-draw") return "Same draw, another prize";
   if (g.kind === "first") return "First hit in the searched results";
   return g.days === 0 ? "Same day as the previous hit" : `Came after ${formatDays(g.days)} without a hit`;
+}
+
+/** Space on the trail for a wait: grows with the days, within reason. */
+function waitSpace(g: HitGap | undefined): number {
+  return g?.kind === "days" ? Math.round(14 + Math.min(80, Math.sqrt(g.days) * 11)) : 12;
 }
 
 /** Published results scanned per request (the contract's maximum page size). */
@@ -101,6 +109,10 @@ export function NumberPage() {
           </p>
 
           {hits.length > 1 ? <IndependenceNote /> : null}
+          <Nightfall>
+          <Reveal className="journey">
+          <h2>{hits.length ? "Its journey so far" : "A quiet sky"}</h2>
+          <p>{hits.length > 1 ? "Newest first. The longer the trail between two stars, the longer the wait." : hits.length ? "One star for its one appearance." : "No star for this number yet."}</p>
           {hits.length > 0 && oldest && newest ? <div className="track-card"><Track hits={hits} draws={[...new Map(scanned.map((x) => [x.definition_id, { id: x.definition_id, name: x.draw_name }])).values()].sort((x, y) => shortDraw(x.name).localeCompare(shortDraw(y.name)))} from={oldest} to={newest} /></div> : null}
 
           {hits.length === 0 ? (
@@ -108,9 +120,9 @@ export function NumberPage() {
               This entry does not appear in the published results searched{q.hasNextPage ? " so far" : ""}.
             </EmptyBlock>
           ) : (
-            <ul className="result-list" aria-label="Appearances">
+            <ul className="trail-stars" aria-label="Appearances">
               {hits.map((h, i) => (
-                <li key={`${h.result.draw_id}-${h.tierId}-${i}`}>
+                <li key={`${h.result.draw_id}-${h.tierId}-${i}`} className={h.tierIndex === 0 ? "is-top" : undefined} style={{ "--gap": `${waitSpace(gaps[i - 1])}px` } as CSSProperties}>
                   <Link to={`/draws/${encodeURIComponent(h.result.draw_id)}${ending ? `?hl=${ending}` : ""}`} className="result-row hit-row" data-testid="hit-row">
                     <span className="result-row__when">
                       <span className="result-row__date">{formatDrawDate(h.result.draw_date)}</span>
@@ -151,6 +163,8 @@ export function NumberPage() {
               {q.isFetchingNextPage ? "Searching…" : `Search ${SCAN_PAGE} older results`}
             </button>
           ) : null}
+          </Reveal>
+          </Nightfall>
         </>
       )}
     </>

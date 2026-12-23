@@ -9,7 +9,7 @@ import { tierMetals, type Metal } from "../domain/tierStyle";
 import { formatDrawDate } from "../domain/time";
 import { haptic } from "../premium/haptics";
 import { IconClose, IconCrown, IconMute, IconRefresh, IconSound } from "./icons";
-import { Lake } from "./show/Lake";
+import { Scene } from "./show/Scene";
 import { setSoundOn, ShowSound, soundOn } from "./show/sound";
 import "./show/show.css";
 
@@ -19,6 +19,14 @@ const PAGE = 25;
 const GAP = 0.13;
 /** How long a set takes to float away while the next one rises. */
 const LEAVE_MS = 1100;
+/** Time to take in the place before the first numbers arrive. */
+const ARRIVE_MS = 1700;
+/** Each draw happens somewhere of its own. */
+const PLACE = {
+  sun: { name: "Kite day", where: "above a Nagaland village", opening: "Raising the winning number" },
+  dusk: { name: "Ropeway ride", where: "through the Sikkim peaks", opening: "Bringing in the winning number" },
+  night: { name: "Lantern night", where: "out on the lake", opening: "Lighting the winning number" }
+} as const;
 
 /** One screen of the show: part of a tier, or the headline. */
 interface Beat { tier: Tier; metal: Metal; entries: string[]; from: number; ms: number }
@@ -30,14 +38,14 @@ function formation(entries: string[]): string[][] {
   return Array.from({ length: Math.ceil(entries.length / width) }, (_, i) => entries.slice(i * width, (i + 1) * width));
 }
 
-/** One set of numbers, each on its own paper lantern. */
-function Lanterns({ beat, leaving = false }: { beat: Beat; leaving?: boolean }) {
+/** One set of numbers: on kites, in cable cars or on lanterns, depending on the draw. */
+function Flock({ beat, leaving = false, wait = 0 }: { beat: Beat; leaving?: boolean; wait?: number }) {
   let n = 0;
   return (
     <div className={`flock${leaving ? " is-leaving" : ""}${beat.entries.length > 10 ? " flock--many" : ""}`} data-metal={beat.metal} aria-hidden={leaving || undefined}>
       {formation(beat.entries).map((row, r) => (
         <ul key={r}>
-          {row.map((e) => { const i = n++; return <li key={i} style={{ "--d": `${(i * (beat.entries.length > 10 ? GAP / 3 : GAP)).toFixed(2)}s`, "--b": `${-(i * 0.7) % 4}s` } as CSSProperties}><span>{e}</span></li>; })}
+          {row.map((e) => { const i = n++; return <li key={i} style={{ "--d": `${(wait + i * (beat.entries.length > 10 ? GAP / 3 : GAP)).toFixed(2)}s`, "--b": `${-(i * 0.7) % 4}s` } as CSSProperties}><span>{e}</span></li>; })}
         </ul>
       ))}
     </div>
@@ -45,12 +53,12 @@ function Lanterns({ beat, leaving = false }: { beat: Beat; leaving?: boolean }) 
 }
 
 /**
- * The draw at a lantern lake: lowest tier first, the first tier last. Every
- * number rises on a paper lantern, long tiers 25 at a time, and drifts off to
- * join the sky, which fills as the draw goes on. The headline lights one
- * character at a time. It only ever receives a published Result
- * (see toDrawView) and draws only its real entries; a lantern still
- * to light is blank. A tier that repeats the headline's digits is held back for
+ * The draw as a journey, lowest tier first and the first tier last: a kite
+ * day at 1 PM, a cable-car ride at 6 PM, a lantern lake at 8 PM. Numbers
+ * arrive a set at a time, long tiers 25 at a time, and the place changes as
+ * the draw goes on. The headline opens one character at a time. It only ever receives a published Result
+ * (see toDrawView) and draws only its real entries; one still
+ * to open is blank. A tier that repeats the headline's digits is held back for
  * the end. It can be sped up, skipped or closed at any time, and with reduced
  * motion it opens on the final screen.
  */
@@ -82,12 +90,13 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
   const [gone, setGone] = useState<Beat | null>(null);
 
   const beat = beats[at];
+  const tone = toneOf(result.definition_id) ?? "night";
   const final = at >= finale;
   const done = final && opened >= longest;
 
   useEffect(() => {
     if (final) return;
-    const t = setTimeout(() => { setGone(beat ?? null); setAt((a) => a + 1); }, beat?.ms ?? 0);
+    const t = setTimeout(() => { setGone(beat ?? null); setAt((a) => a + 1); }, (beat?.ms ?? 0) + (at === 0 ? ARRIVE_MS : 0));
     return () => clearTimeout(t);
   }, [at, final, beat]);
   useEffect(() => {
@@ -104,15 +113,15 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
 
   // Sound and vibration follow the show; both are extras.
   useEffect(() => {
-    if (!sound) return;
-    const s = (audio.current ??= new ShowSound());
+    if (!sound) { audio.current?.close(); audio.current = null; return; }
+    const s = (audio.current ??= new ShowSound(tone));
     if (!final && beat) s.bells(Math.min(beat.entries.length, 10), GAP);
-  }, [sound, at, final, beat]);
+  }, [sound, at, final, beat, tone]);
   useEffect(() => {
     if (!final || opened === 0 || calm()) return;
     haptic(done ? [60, 60, 60, 60, 220] : 18);
     if (!sound) return;
-    const s = (audio.current ??= new ShowSound());
+    const s = (audio.current ??= new ShowSound(tone));
     if (done) s.fanfare(); else s.step(opened);
     // Turning sound on later should not replay a step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,13 +147,13 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
   }, [final, longest, beat]);
 
   if (!beat) return null;
-  const tone = toneOf(result.definition_id) ?? "night";
   const total = beat.entries.length;
 
   // Portalled to <body>: ancestors with backdrop-filter would otherwise confine a fixed overlay.
   return createPortal(
-    <div className={`show${done ? " is-done" : ""}`} data-metal={beat.metal} role="dialog" aria-modal="true" aria-labelledby="moment-title" ref={dialogRef} tabIndex={-1} data-testid="draw-moment">
-      <Lake tone={tone} fill={at / Math.max(1, finale)} finale={done} still={calm()} />
+    <div className={`show${done ? " is-done" : ""}`} data-tone={tone} data-metal={beat.metal} role="dialog" aria-modal="true" aria-labelledby="moment-title" ref={dialogRef} tabIndex={-1} data-testid="draw-moment">
+      <Scene tone={tone} fill={at / Math.max(1, finale)} finale={done} still={calm()} />
+      {at === 0 && !final ? <p className="show__place" aria-hidden="true"><b>{PLACE[tone].name}</b>{PLACE[tone].where}</p> : null}
 
       <div className="show__top">
         <button type="button" className="show__round" aria-pressed={sound} aria-label="Sound" onClick={() => { setSoundOn(!sound); setSound(!sound); }}>
@@ -165,17 +174,18 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
         <div className="show__title" key={beat.tier.id}>
           {final ? <IconCrown aria-hidden="true" /> : null}
           <h2 id="moment-title">{beat.tier.label}</h2>
-          <p>{final ? (done ? "The winning number" : "Lighting the winning number") : total < beat.tier.entries.length ? `${beat.from + 1}–${beat.from + total} of ${beat.tier.entries.length}` : `${total} ${total === 1 ? "number" : "numbers"}`}</p>
+          <p>{final ? (done ? "The winning number" : PLACE[tone].opening) : total < beat.tier.entries.length ? `${beat.from + 1}–${beat.from + total} of ${beat.tier.entries.length}` : `${total} ${total === 1 ? "number" : "numbers"}`}</p>
         </div>
 
         <div className="show__sky">
-          {gone ? <Lanterns key={`${gone.tier.id}-${gone.from}`} beat={gone} leaving /> : null}
+          {gone ? <Flock key={`${gone.tier.id}-${gone.from}`} beat={gone} leaving /> : null}
           {final ? (
             <div className="prize-row">
               {beat.entries.map((e) => (
                 <Link key={e} to={`${numberPath(e)}?from=${encodeURIComponent(result.draw_id)}`} className="prize-row__link" onClick={(ev) => { ev.stopPropagation(); onClose(); }} data-testid="moment-headline">
                   <span className="visually-hidden">{e}</span>
                   <span className="prize-row__chars" aria-hidden="true">
+                    {tone === "dusk" ? <svg className="cable" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M-20 -23 Q50 71 120 -23" /></svg> : null}
                     {[...e].map((ch, i) => {
                       if (ch === " ") return <i key={i} />;
                       const lift = Math.sin((Math.PI * i) / Math.max(1, e.length - 1));
@@ -186,7 +196,7 @@ export function DrawMoment({ result, onClose }: { result: Result; onClose: () =>
               ))}
               {done ? echoes.map((t) => <p key={t.id} className="show__echo"><span>{t.label}</span> <b>{t.entries.join(", ")}</b></p>) : null}
             </div>
-          ) : <Lanterns key={`${beat.tier.id}-${beat.from}`} beat={beat} />}
+          ) : <Flock key={`${beat.tier.id}-${beat.from}`} beat={beat} wait={at === 0 ? ARRIVE_MS / 1000 : 0} />}
         </div>
       </div>
 

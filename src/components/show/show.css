@@ -1,4 +1,4 @@
-/* The draw at a lantern lake. */
+/* The draw moment. Shared layout first, then lanterns (8 PM), kites (1 PM) and cable cars (6 PM). */
 body:has(.show) { overflow: hidden; }
 body:has(.show) #root * { animation-play-state: paused !important; }
 .show {
@@ -7,7 +7,7 @@ body:has(.show) #root * { animation-play-state: paused !important; }
   padding: max(var(--s-3), env(safe-area-inset-top)) var(--s-4) max(var(--s-3), env(safe-area-inset-bottom));
   color: #fff; text-align: center; background: #070817;
 }
-.lake { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.scene { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; }
 
 .show__top { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: var(--s-2); }
 .show__top p { display: grid; font-size: var(--fs-xs); color: #e2e6f4; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }
@@ -52,14 +52,64 @@ body:has(.show) #root * { animation-play-state: paused !important; }
 .prize-row__chars b { flex: 1 1 0; max-width: 66px; height: clamp(62px, 17vw, 92px); font-size: clamp(1.5rem, 7.4vw, 2.5rem); translate: 0 calc(var(--lift) * -24px); transition: background 0.4s, box-shadow 0.6s; }
 .prize-row__chars b:not(.is-lit) { background: linear-gradient(180deg, #4b3b52, #6b5560); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); }
 .prize-row__chars .is-lit { box-shadow: 0 0 40px 8px rgb(255 180 80 / 0.75), inset 0 -12px 20px rgb(255 250 220 / 0.8), inset 0 8px 12px rgb(190 70 10 / 0.25); }
-.prize-row__chars .is-next { box-shadow: inset 0 0 0 1.5px #ffd98f, 0 0 18px rgb(255 200 120 / 0.5) !important; }
+.show[data-tone="night"] .prize-row__chars .is-next { box-shadow: inset 0 0 0 1.5px #ffd98f, 0 0 18px rgb(255 200 120 / 0.5) !important; }
 .show__echo { padding: 9px 22px; border-radius: 99px; border: 1px solid rgb(255 217 143 / 0.7); background: rgb(20 10 30 / 0.6); font-size: var(--fs-sm); }
 .show__echo b { margin-left: 8px; font: 700 1.125rem var(--font-mono); color: #ffe3ac; }
+
+.show__place { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; font-size: var(--fs-lg); text-shadow: 0 2px 18px rgb(0 0 0 / 0.75); pointer-events: none; opacity: 0; }
+.show__place b { font: 700 clamp(2.75rem, 13vw, 5rem)/1.05 var(--font-display); letter-spacing: -0.045em; }
+
+/* 1 PM: diamond kites with tails. */
+.show[data-tone="sun"] { background: #0a4797; }
+.show[data-tone="sun"] :is(h2, .show__title p, .show__top p) { text-shadow: 0 1px 12px rgb(3 32 80 / 0.85); }
+.show[data-tone="sun"] :is(.show__title p, .show__top p) { color: #fff; }
+.show[data-tone="sun"] :is(.flock li > span, .prize-row__chars b) { isolation: isolate; padding: 0 0 12%; background: none; box-shadow: none; color: #2a1204; }
+.show[data-tone="sun"] :is(.flock li > span, .prize-row__chars b)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; clip-path: polygon(50% 0, 100% 42%, 50% 100%, 0 42%);
+  background: linear-gradient(90deg, transparent 49%, rgb(60 20 0 / 0.35) 49% 51%, transparent 51%), linear-gradient(90deg, rgb(255 255 255 / 0.32) 50%, transparent 50%), linear-gradient(180deg, transparent 42%, rgb(120 30 0 / 0.16) 42%), var(--kite, #ffd24a);
+}
+.show[data-tone="sun"] :is(.flock li > span, .prize-row__chars b)::after { left: calc(50% - 5px); right: auto; bottom: -13px; width: 10px; height: 15px; border-radius: 0; background: radial-gradient(circle at 0 50%, transparent 3.5px, #fff 4px 5px, transparent 5.5px) 0 0 / 10px 8px; }
+.show[data-tone="sun"] .flock li:nth-child(5n + 2) { --kite: #ff8a68; }
+.show[data-tone="sun"] .flock li:nth-child(5n + 3) { --kite: #fff3df; }
+.show[data-tone="sun"] .flock li:nth-child(5n + 4) { --kite: #63d9bb; }
+.show[data-tone="sun"] .flock li:nth-child(5n + 5) { --kite: #ffa6c6; }
+.show[data-tone="sun"] .flock ul:nth-child(even) li { --kite: #ffb43d; }
+.show[data-tone="sun"] .flock ul:nth-child(even) li:nth-child(even) { --kite: #7cc8ff; }
+.show[data-tone="sun"] .flock:not(.flock--many) ul { gap: 5px; }
+.show[data-tone="sun"] .flock:not(.flock--many) li > span { width: clamp(66px, 21.2vw, 108px); height: clamp(76px, min(24vw, 13vh), 124px); }
+.show[data-tone="sun"] .flock--many ul { gap: 4px; }
+.show[data-tone="sun"] .flock--many li > span { width: clamp(54px, 17.6vw, 92px); height: clamp(54px, min(18vw, 9.6vh), 94px); }
+.show[data-tone="sun"] .prize-row__chars { gap: 2px; }
+.show[data-tone="sun"] .prize-row__chars b { max-width: 78px; height: clamp(72px, 20vw, 112px); }
+.show[data-tone="sun"] .prize-row__chars b:not(.is-lit) { --kite: #8fb6d6; opacity: 0.75; }
+
+/* 6 PM: cabins on a cable; the number is on a cream panel. */
+.show[data-tone="dusk"] { background: #2d1c62; }
+.show[data-tone="dusk"] .flock ul { position: relative; }
+.show[data-tone="dusk"] .flock ul::before { content: ""; position: absolute; left: -50vw; right: -50vw; top: -11px; height: 2px; background: rgb(20 10 45 / 0.85); }
+.show[data-tone="dusk"] .flock { gap: clamp(17px, 3.4vh, 34px); }
+.show[data-tone="dusk"] .flock--many { gap: clamp(17px, 2.7vh, 26px); }
+.show[data-tone="dusk"] :is(.flock li > span, .prize-row__chars b) { padding: 0; color: #2a0f2c; border: solid var(--cabin, #e5483f); border-width: 8px 4px 11px; border-radius: 13px 13px 10px 10px; background: linear-gradient(180deg, #fff8e6, #ffe6b8); box-shadow: 0 9px 18px -6px rgb(15 5 40 / 0.8), inset 0 0 0 1px rgb(40 10 40 / 0.25); }
+.show[data-tone="dusk"] :is(.flock li > span, .prize-row__chars b)::before { content: ""; position: absolute; left: calc(50% - 1.5px); top: -20px; width: 3px; height: 12px; background: #1c0e38; box-shadow: 0 -2px 0 2px #1c0e38; }
+.show[data-tone="dusk"] :is(.flock li > span, .prize-row__chars b)::after { left: 14%; right: 14%; bottom: -8px; height: 3px; background: rgb(255 255 255 / 0.6); }
+.show[data-tone="dusk"] .flock li:nth-child(3n + 2) { --cabin: #f0a02f; }
+.show[data-tone="dusk"] .flock li:nth-child(3n + 3) { --cabin: #1f9d96; }
+.show[data-tone="dusk"] .flock:not(.flock--many) li > span { height: clamp(62px, min(18vw, 9.5vh), 92px); }
+.show[data-tone="dusk"] .flock--many li > span { height: clamp(42px, min(13.5vw, 7.4vh), 68px); border-width: 6px 3px 8px; }
+.show[data-tone="dusk"] .flock--many li > span::after { bottom: -6px; }
+.show[data-tone="dusk"] .prize-row__chars { position: relative; }
+.show[data-tone="dusk"] .prize-row__chars b { height: clamp(66px, 18vw, 96px); translate: 0 calc(var(--lift) * 24px); }
+.show[data-tone="dusk"] .prize-row__chars b:not(.is-lit) { --cabin: #57406f; background: #2b1d4b; }
+.show[data-tone="dusk"] .prize-row__chars .is-lit { box-shadow: 0 0 34px 5px rgb(255 205 120 / 0.75); }
+.show[data-tone="dusk"] .prize-row { gap: 46px; }
+.cable { position: absolute; left: 0; width: 100%; top: -21px; height: 24px; overflow: visible; fill: none; stroke: #1c0e38; stroke-width: 2.5; }
+.cable path { vector-effect: non-scaling-stroke; }
 
 .show__actions { position: relative; z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
 .show__actions .btn { min-height: 48px; padding-inline: var(--s-5); border-radius: 99px; }
 .show__actions .btn:not(.btn--primary) { background: rgb(8 10 30 / 0.6); border-color: rgb(255 255 255 / 0.28); color: #fff; }
-.show__note { min-height: 1.4em; font-size: var(--fs-xs); color: #d6dbee; text-shadow: 0 1px 4px #000; }
+.show__note:empty { visibility: hidden; }
+.show__note { align-self: center; padding: 2px 12px; border-radius: 99px; background: rgb(8 10 30 / 0.5); min-height: 1.8em; font-size: var(--fs-xs); color: #d6dbee; text-shadow: 0 1px 4px #000; }
 
 @media (max-height: 620px) { .show { gap: 4px; padding-block: 8px; } .show h2 { font-size: 1.625rem; } .show__title svg { width: 28px; height: 28px; } .show__sky { padding-block: 6px 2vh; } .show__actions .btn { min-height: 44px; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -72,6 +122,18 @@ body:has(.show) #root * { animation-play-state: paused !important; }
   .prize-row__chars b { animation: lamp-bob 4.4s var(--b) ease-in-out infinite alternate, lamp-hang 1.2s ease-out backwards; }
   .prize-row__chars .is-next { animation: lamp-next 0.6s ease-in-out infinite alternate; }
   .prize-row__chars .is-lit span { animation: lamp-light 0.7s ease-out; }
+  .scene { animation: scene-in 2.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .show__place { animation: show-place 2s ease-in-out both; }
+  .show[data-tone="sun"] .flock li { animation: kite-in 1.7s calc(var(--d) + 0.45s) cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .show[data-tone="sun"] :is(.flock li > span, .prize-row__chars b) { animation: kite-sway 2.8s var(--b) ease-in-out infinite alternate; transform-origin: 50% 130%; }
+  .show[data-tone="sun"] .flock.is-leaving li { animation: kite-out 1.1s ease-in forwards; }
+  .show[data-tone="sun"] .flock.is-leaving { animation: none; }
+  .show[data-tone="sun"] .prize-row__chars .is-lit::before { animation: kite-open 0.7s ease-out; }
+  .show[data-tone="dusk"] .flock li { animation: cabin-in 1.9s calc(var(--d) + 0.35s) cubic-bezier(0.15, 0.75, 0.25, 1) backwards; }
+  .show[data-tone="dusk"] :is(.flock li > span, .prize-row__chars b) { animation: cabin-swing 2.4s var(--b) ease-in-out infinite alternate; transform-origin: 50% -18px; }
+  .show[data-tone="dusk"] .flock.is-leaving { animation: cabin-out 1.1s ease-in forwards; }
+  .show[data-tone="dusk"] .flock.is-leaving li { animation: none; }
+  .show[data-tone="dusk"] .prize-row__link { animation: cabin-in 1.5s cubic-bezier(0.15, 0.75, 0.25, 1) backwards; }
   .show__echo { animation: show-title 0.9s 0.8s ease-out both; }
 }
 @keyframes show-in { from { opacity: 0; } }
@@ -82,3 +144,12 @@ body:has(.show) #root * { animation-play-state: paused !important; }
 @keyframes lamp-hang { from { opacity: 0; } }
 @keyframes lamp-next { to { filter: brightness(1.5); } }
 @keyframes lamp-light { from { opacity: 0; transform: scale(1.7); filter: blur(6px); } }
+@keyframes scene-in { from { transform: scale(1.35); } }
+@keyframes show-place { 0%, 100% { opacity: 0; } 25%, 72% { opacity: 1; } 0% { transform: scale(0.94); } 100% { transform: scale(1.06); } }
+@keyframes kite-in { from { opacity: 0; transform: translate(-30vw, 62vh) rotate(-38deg) scale(0.3); } 60% { opacity: 1; transform: translate(9px, -16px) rotate(9deg); } }
+@keyframes kite-sway { from { transform: translateX(-3px) rotate(-4deg); } to { transform: translate(3px, 3px) rotate(4deg); } }
+@keyframes kite-out { to { opacity: 0; transform: translate(26vw, -52vh) rotate(26deg) scale(0.35); } }
+@keyframes kite-open { from { transform: scaleX(0.05); } 60% { transform: scaleX(1.12); } }
+@keyframes cabin-in { from { transform: translateX(105vw); } }
+@keyframes cabin-out { to { transform: translateX(-110vw); } }
+@keyframes cabin-swing { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }

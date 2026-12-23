@@ -25,7 +25,7 @@
 .obs__read .btn { min-height: 46px; margin-top: var(--s-3); border-radius: 99px; }
 .obs__hint { margin-top: var(--s-3); font-size: var(--fs-xs); color: #b4bce0; }
 
-.track { margin: var(--s-3) 0 0; text-align: left; }
+.track { position: relative; overflow: clip; overflow-clip-margin: 14px; margin: var(--s-3) 0 0; text-align: left; }
 .track__row { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; height: 34px; font-size: var(--fs-xs); color: #c6cdea; }
 .track__row > div { position: relative; height: 1px; margin-inline: 12px; background: rgb(255 255 255 / 0.2); }
 .track__dot { position: absolute; top: 0; width: 28px; height: 28px; margin: -14px; }
@@ -52,33 +52,6 @@
 .numfacts dd { margin: 0; font: 700 1.5rem/1.3 var(--font-display); }
 .numfacts--2 dd { font-size: clamp(0.875rem, 4vw, 1.125rem); white-space: nowrap; }
 
-.digits, .board-card { text-align: center; }
-.digits__plot { position: relative; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); height: 170px; margin-top: var(--s-4); border-bottom: 1px solid var(--line-strong); }
-.digits__plot button { display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; background: none; cursor: pointer; }
-.digits__plot i { width: 62%; max-width: 24px; border-radius: 4px 4px 0 0; background: #ffc766; transform-origin: bottom; }
-.digits__plot button:hover i, .digits__plot button[aria-pressed="true"] i { background: #fff0cc; }
-.digits__even { position: absolute; z-index: 1; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--text-2); pointer-events: none; }
-.digits__axis { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin-top: 6px; font-family: var(--font-mono); }
-.digits__read { min-height: 1.6em; margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--text-2); }
-
-.ladder { display: grid; gap: 2px; margin: var(--s-4) 0 0; padding: 0; list-style: none; }
-.ladder a { display: grid; grid-template-columns: 58px minmax(0, 1fr) 34px; align-items: center; gap: var(--s-2); min-height: 44px; padding-inline: var(--s-2); border-radius: 12px; text-decoration: none; text-align: left; }
-.ladder a:hover { background: rgb(255 255 255 / 0.05); }
-.ladder b { font: 700 1rem var(--font-mono); }
-.ladder i { height: 12px; border-radius: 0 4px 4px 0; background: #ffc766; transform-origin: left; }
-.ladder span { text-align: right; font-variant-numeric: tabular-nums; }
-.board-card .seg { max-width: 320px; margin: var(--s-3) auto 0; }
-
-.links { display: grid; gap: 2px; margin: var(--s-3) 0 0; padding: 0; list-style: none; }
-.links a { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: var(--s-3); min-height: 48px; padding-inline: var(--s-2); border-radius: 12px; text-decoration: none; text-align: left; }
-.links a:hover { background: rgb(255 255 255 / 0.05); }
-.links b { font: 700 1rem var(--font-mono); }
-.links small { font-size: var(--fs-xs); color: var(--text-2); text-align: right; }
-.chain { display: flex; align-items: center; }
-.chain i { width: 11px; height: 11px; border-radius: 50%; background: #ffc766; }
-.chain i + i { margin-left: 18px; position: relative; }
-.chain i + i::before { content: ""; position: absolute; right: 11px; top: 4.5px; width: 18px; height: 2px; background: #ffc766; }
-
 .obs--number { padding: var(--s-5) var(--s-4) 132px; background: linear-gradient(180deg, #070a24, #1b2160 75%, #0b0f2b); }
 .obs--number .obs__art { z-index: -1; top: auto; bottom: 0; height: 330px; }
 .obs--number .number-title { margin: var(--s-2) 0; }
@@ -87,7 +60,7 @@
 .obs__count { margin-top: var(--s-3); font-size: var(--fs-md); }
 .obs__count b { font: 700 2.5rem/1.1 var(--font-display); color: #ffe2a0; }
 .track-card { padding: var(--s-4); border-radius: 20px; background: #0b0f2b; border: 1px solid var(--line-strong); }
-.track-card .track { margin: 0; }
+.track-card .track { position: relative; overflow: clip; overflow-clip-margin: 14px; margin: 0; }
 
 @media (min-width: 760px) { .obs .search { max-width: 520px; margin-inline: auto; } .scope .seg { max-width: 520px; width: 100%; margin-inline: auto; } }
 @media (max-width: 359px) { .star b { font-size: 0.8125rem; } .seg button { font-size: var(--fs-xs); } }
@@ -96,15 +69,14 @@
   .obs__dust { animation: obs-twinkle 3.4s ease-in-out infinite alternate; }
   .obs__comet { stroke-dasharray: 50; animation: obs-comet 9s 2s linear infinite; }
   .obs__line { stroke-dasharray: 1; animation: obs-draw 2.2s 0.4s ease-out backwards; }
+  .track__dot::before { animation: obs-star 0.6s ease-out backwards; }
+  .track::after { content: ""; position: absolute; top: 0; bottom: 24px; left: 56px; width: 60px; background: linear-gradient(90deg, transparent, rgb(255 226 160 / 0.22)); border-right: 1px solid rgb(255 226 160 / 0.7); animation: track-scan 6s linear infinite; pointer-events: none; }
   .star { animation: obs-star 0.7s calc(var(--i) * 0.11s) ease-out backwards; }
   .star[aria-pressed="true"] svg { animation: obs-pulse 1.4s ease-in-out infinite alternate; }
-  .digits__plot i { animation: obs-grow-y 0.8s ease-out backwards; }
-  .ladder i { animation: obs-grow-x 0.8s ease-out backwards; }
 }
 @keyframes obs-twinkle { from { opacity: 0.15; } to { opacity: 0.9; } }
 @keyframes obs-comet { 0% { opacity: 0; transform: translate(0, 0); } 1% { opacity: 1; } 8%, 100% { opacity: 0; transform: translate(-230px, 90px); } }
 @keyframes obs-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes obs-star { from { opacity: 0; transform: scale(0.2); } }
 @keyframes obs-pulse { to { transform: scale(1.18) rotate(8deg); } }
-@keyframes obs-grow-y { from { transform: scaleY(0); } }
-@keyframes obs-grow-x { from { transform: scaleX(0); } }
+@keyframes track-scan { 0% { translate: -60px 0; opacity: 0; } 8%, 60% { opacity: 1; } 70%, 100% { translate: min(100vw, 560px) 0; opacity: 0; } }
