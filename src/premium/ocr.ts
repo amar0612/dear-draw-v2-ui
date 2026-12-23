@@ -9,6 +9,18 @@ export interface OcrProgress {
   share: number;
 }
 
+const MAX_WIDTH = 3000;
+const LOAD_LIMIT_MS = 90_000;
+const NOT_READY = "The receipt reader could not start. Check your internet and try again, or tap Type it in.";
+
+/** Gives up on a reader that neither starts nor fails, such as on a dropped connection. */
+function started<T>(work: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(NOT_READY)), LOAD_LIMIT_MS);
+    work.then(resolve, () => reject(new Error(NOT_READY))).finally(() => clearTimeout(timer));
+  });
+}
+
 function asset(path: string): string {
   return new URL(`${import.meta.env.BASE_URL}${path}`, window.location.href).href;
 }
@@ -16,7 +28,8 @@ function asset(path: string): string {
 /** Scale the photo up and convert it to high-contrast greyscale for the thermal print. */
 async function prepare(file: Blob): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(2, Math.max(1, 1200 / bitmap.width));
+  // Small photos are enlarged; very large ones are reduced, or phones run out of memory.
+  const scale = bitmap.width > MAX_WIDTH ? MAX_WIDTH / bitmap.width : Math.min(2, Math.max(1, 1200 / bitmap.width));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
@@ -30,7 +43,7 @@ async function prepare(file: Blob): Promise<HTMLCanvasElement> {
 
 async function loadModel(): Promise<Uint8Array> {
   const r = await fetch(asset("ocr/eng.traineddata.b64.txt"));
-  if (!r.ok) throw new Error(`Could not load the reading model (${r.status})`);
+  if (!r.ok) throw new Error(NOT_READY);
   const text = (await r.text()).trim();
   const bin = atob(text);
   const bytes = new Uint8Array(bin.length);
@@ -59,8 +72,9 @@ function modelLang(bytes: Uint8Array): { code: string; data: Uint8Array | string
 
 export async function readReceiptImage(file: Blob, onProgress: (p: OcrProgress) => void): Promise<string> {
   onProgress({ stage: "loading", share: 0 });
-  const [{ createWorker }, canvas, model] = await Promise.all([import("tesseract.js"), prepare(file), loadModel()]);
-  const worker = await createWorker([modelLang(model)] as unknown as string, 1, {
+  const canvas = await prepare(file).catch(() => { throw new Error("This photo could not be opened. Take a new one, or choose a JPG or PNG."); });
+  const [{ createWorker }, model] = await started(Promise.all([import("tesseract.js"), loadModel()]));
+  const worker = await started(createWorker([modelLang(model)] as unknown as string, 1, {
     workerPath: asset("ocr/worker.min.js"),
     corePath: asset("ocr/tesseract-core-simd-lstm.wasm.js"),
     workerBlobURL: false,
@@ -69,7 +83,7 @@ export async function readReceiptImage(file: Blob, onProgress: (p: OcrProgress) 
       if (m.status === "recognizing text") onProgress({ stage: "reading", share: m.progress });
     },
     errorHandler: () => undefined
-  });
+  }));
   try {
     await worker.setParameters({ tessedit_pageseg_mode: "6" as never, preserve_interword_spaces: "1" });
     const { data } = await worker.recognize(canvas);

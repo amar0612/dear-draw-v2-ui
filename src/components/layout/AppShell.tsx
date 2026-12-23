@@ -5,6 +5,7 @@ import { BrandMark, IconBookmark, IconHistory, IconHome, IconLedger, IconMap, Ic
 import { SavedWatcher } from "../../saved/SavedWatcher";
 import { HealthIndicator } from "./HealthIndicator";
 import { MockBanner } from "./MockBanner";
+import { SellerMenu } from "./SellerMenu";
 import { TopMenu } from "./TopMenu";
 import { useApiRuntime } from "../../api/context";
 import { useRealtimeSync } from "../../api/realtimeSync";
@@ -21,6 +22,7 @@ const NAV: NavItem[] = [
   { to: "/insights", label: "nav.insights", short: "nav.insightsShort", Icon: IconPulse, end: false },
   { to: "/saved", label: "nav.saved", short: "nav.saved", Icon: IconBookmark, end: false }
 ];
+const isSellerPage = (path: string) => /^\/premium\/(seller|shop-ledger)/.test(path);
 const isKey = (x: string): x is Key => x.includes(".");
 /** Dashboard plus one link per draw. */
 const RESULTS_LINKS = 1 + RELEASE_1_DRAWS.length;
@@ -107,7 +109,7 @@ export function AppShell() {
 
       <header className="topbar">
         <Brand />
-        <TopMenu />
+        {isSellerPage(location.pathname) ? <SellerMenu path={location.pathname} /> : <TopMenu />}
       </header>
 
       <main className="main" id="main" ref={mainRef} tabIndex={-1} style={{ outline: "none" }}>

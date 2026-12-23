@@ -80,12 +80,15 @@ describe("premium demo", () => {
     await userEvent.type(screen.getByTestId("login-user"), "DD-1024");
     await userEvent.type(screen.getByTestId("login-pass"), "secret123");
     await userEvent.click(screen.getByTestId("login-submit"));
-    await userEvent.click(await screen.findByTestId("sample-receipt", {}, { timeout: 4000 }));
+    await userEvent.click(await screen.findByTestId("add-scan", {}, { timeout: 4000 }));
+    await userEvent.click(await screen.findByTestId("sample-receipt"));
     const review = await screen.findByTestId("receipt-review");
     expect(within(review).getAllByTestId("review-row")).toHaveLength(10);
     await userEvent.click(within(review).getByTestId("review-save"));
     expect(premiumStore().get().seller.batches).toHaveLength(10);
     expect(premiumStore().get().role).toBe("seller");
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByTestId("add-tickets")).toBeNull();
     expect(screen.getAllByTestId("stock-item").length).toBeGreaterThan(0);
     expect(screen.getByText(/made up/)).toBeInTheDocument();
   });
@@ -136,7 +139,7 @@ describe("premium demo", () => {
     renderApp("/premium/seller", api(), "mock");
     await userEvent.type(await screen.findByTestId("voice-input"), "five four six six zero");
     const hit = await screen.findByTestId("voice-hit");
-    expect(hit).toHaveTextContent(/In stock · 5 series/);
+    expect(hit).toHaveTextContent(/In stock · 5 tickets/);
     await userEvent.click(within(hit).getByTestId("mark-sold"));
     expect(vibrate).toHaveBeenCalled();
     expect(premiumStore().get().seller.batches[0]?.sold).toEqual([54660]);
@@ -171,6 +174,7 @@ describe("premium demo", () => {
     expect(setup).toHaveTextContent("0 of 4 done");
     await userEvent.click(within(setup).getByRole("button", { name: "Type the name" }));
     expect(screen.getByTestId("shop-name")).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(within(setup).getByTestId("sample-shop"));
     expect(screen.queryByTestId("setup")).toBeNull();
     expect(screen.getByTestId("call-requests")).toBeInTheDocument();

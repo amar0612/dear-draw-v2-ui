@@ -13,7 +13,7 @@ export const isSample = (s: PremiumState) => s.seller.batches.some((b) => b.id.s
 export function loadSample() {
   const { rows } = parseReceipt(sampleReceipt((slot) => nextDrawDate(slot, Date.now())));
   const batches = rows.flatMap(({ batch: b }, i) => (b ? [{ ...b, id: `${PREFIX}${i}`, sold: Array.from({ length: Math.floor((b.to - b.from + 1) * (i % 3 ? 0.3 : 0.45)) }, (_, k) => b.from + k * 2).filter((n) => n <= b.to) }] : []));
-  premiumStore().update((s) => ({ ...s, seller: { ...s.seller, name: NAME, loc: LOC, sharing: true, outOfStock: false, batches } }));
+  premiumStore().update((s) => ({ ...s, seller: { ...s.seller, name: NAME, loc: LOC, nameRequest: null, sharing: true, outOfStock: false, batches } }));
   requestCallBack("own", NAME);
 }
 
@@ -25,6 +25,7 @@ export function clearSample() {
     seller: {
       ...s.seller,
       name: s.seller.name === NAME ? "" : s.seller.name,
+      nameRequest: s.seller.name === NAME ? null : s.seller.nameRequest ?? null,
       loc: s.seller.loc?.x === LOC.x && s.seller.loc.y === LOC.y ? null : s.seller.loc,
       batches: s.seller.batches.filter((b) => !b.id.startsWith(PREFIX))
     }

@@ -27,7 +27,7 @@ describe("shop ledger", () => {
     await userEvent.type(within(sheet).getByTestId("sl-f-to"), "659");
     await userEvent.type(within(sheet).getByTestId("sl-f-buy"), "6");
     await userEvent.type(within(sheet).getByTestId("sl-f-supplier"), "Agency One");
-    expect(sheet).toHaveTextContent("10 numbers × 5 series = 50 tickets");
+    expect(sheet).toHaveTextContent("10 numbers × 5 of each = 50 tickets");
     await userEvent.click(within(sheet).getByTestId("sl-f-save"));
     expect(shopLedgerStore().get().bundles).toHaveLength(1);
 

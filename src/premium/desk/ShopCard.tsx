@@ -1,19 +1,24 @@
 import { useState } from "react";
 import { IconPin } from "../../components/icons";
 import { PlaceName, PlacePicker } from "../components/PlacePicker";
+import { Link } from "react-router";
 import type { SellerProfile } from "../store";
+import { RenameButton } from "./ShopName";
 
 /** The seller's shop as a registration card: name, phone, and where it stands. */
-export function ShopCard({ seller, picking, onPicking, onChange }: { seller: SellerProfile; picking: boolean; onPicking: (open: boolean) => void; onChange: (patch: Partial<SellerProfile>) => void }) {
+export function ShopCard({ seller, picking, onPicking, onName, onChange }: { seller: SellerProfile; picking: boolean; onPicking: (open: boolean) => void; onName: () => void; onChange: (patch: Partial<SellerProfile>) => void }) {
   const [note, setNote] = useState<string | null>(null);
   return (
     <section className="shopcard paper" id="desk-sec-shop" data-jump aria-labelledby="shop-title">
       <h2 id="shop-title">Your shop</h2>
       <div className="shopcard__form">
-        <label className="field">
+        <div className="field">
           <span className="field__label">Shop name</span>
-          <input className="input" maxLength={40} id="shop-name" placeholder="e.g. Lucky Centre" value={seller.name} onChange={(e) => onChange({ name: e.target.value })} data-testid="shop-name" />
-        </label>
+          {seller.name.trim() ? (
+            <p className="shopcard__name"><strong>{seller.name}</strong><RenameButton seller={seller} onClick={onName} /></p>
+          ) : <button type="button" className="btn btn--primary" onClick={onName}>Name your shop</button>}
+          <small>{seller.nameRequest?.status === "waiting" ? `“${seller.nameRequest.name}” is waiting for the admin.` : "The admin approves any change of name."}</small>
+        </div>
         <label className="field">
           <span className="field__label">Phone for calls</span>
           <input className="input" inputMode="tel" maxLength={15} placeholder="Your shop number" value={seller.phone} onChange={(e) => onChange({ phone: e.target.value.replace(/[^\d +]/g, "") })} />
@@ -32,6 +37,7 @@ export function ShopCard({ seller, picking, onPicking, onChange }: { seller: Sel
         <button type="button" className="btn btn--primary" onClick={() => onPicking(true)} data-testid="pick-location">{seller.loc ? "Move my shop" : "Open the map"}</button>
         <p className="shopcard__note" role="status">{note}</p>
       </div>
+      <Link to="/premium/explore" className="btn">See my shop as a customer</Link>
       {picking ? (
         <PlacePicker start={seller.loc} name={seller.name.trim()} onClose={() => onPicking(false)} onSave={(loc) => { onChange({ loc }); setNote("Your shop is on the map."); onPicking(false); }} />
       ) : null}

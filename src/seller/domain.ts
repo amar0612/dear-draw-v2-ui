@@ -241,7 +241,7 @@ export function parseBundle(i: BundleInput): Omit<Bundle, "id" | "unsold" | "add
   const series = i.series.trim().toUpperCase();
   if (!SERIES_RE.test(series)) return "Series looks like 78G: up to three digits and a letter.";
   const per = Number(i.perNumber);
-  if (!Number.isInteger(per) || per < 1 || per > 200) return "Series per number must be between 1 and 200.";
+  if (!Number.isInteger(per) || per < 1 || per > 200) return "Tickets of each number must be between 1 and 200.";
   const fromS = i.from.trim();
   const toS = i.to.trim() || fromS;
   if (!/^\d{5}$/.test(fromS)) return "First number must have 5 digits.";

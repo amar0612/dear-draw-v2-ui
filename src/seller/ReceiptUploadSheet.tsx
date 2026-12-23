@@ -144,7 +144,7 @@ export function ReceiptUploadSheet({
           </p>
           <ul className="sl-rc-legend">
             <li><b>M</b> = 1 PM · <b>D</b> = 6 PM · <b>E</b> = 8 PM</li>
-            <li><b>5, 10, 30</b> series · <b>501</b> = 50 · <b>502</b> = 100 · <b>504</b> = 200 series</li>
+            <li><b>5, 10, 30</b> tickets of each number · <b>501</b> = 50 · <b>502</b> = 100 · <b>504</b> = 200</li>
             <li>Cost per ticket from the <b>Rate</b> line; each row's amount is checked against qty × rate.</li>
           </ul>
           <label className="btn btn--primary btn--block sl-rc-file">
@@ -306,8 +306,8 @@ function RowItem({ r, rate, open, onToggle, onPatch, onRemove }: { r: ReviewRow;
           <label className="field"><span className="field__label">First number</span><input className="input sl-mono" inputMode="numeric" maxLength={5} value={r.from ? pad5(r.from) : ""} onChange={(e) => { const v = Number(e.target.value.replace(/\D/g, "")); onPatch({ from: v, to: Math.max(v, r.to) }); }} /></label>
           <label className="field"><span className="field__label">Last number</span><input className="input sl-mono" inputMode="numeric" maxLength={5} value={r.to ? pad5(r.to) : ""} onChange={(e) => onPatch({ to: Number(e.target.value.replace(/\D/g, "")) })} /></label>
           <div className="field sl-wide">
-            <span className="field__label">Series per number</span>
-            <div className="sl-seg" role="group" aria-label="Series per number">
+            <span className="field__label">Tickets of each number</span>
+            <div className="sl-seg" role="group" aria-label="Tickets of each number">
               {SERIES_COUNTS.map((n) => (
                 <button key={n} type="button" className="chip" aria-pressed={r.perNumber === n} onClick={() => onPatch({ perNumber: n, qty: rowNumbers(r) * n })}>{n}</button>
               ))}

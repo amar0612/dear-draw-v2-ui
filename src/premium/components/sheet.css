@@ -25,3 +25,9 @@
 }
 @media (prefers-reduced-motion: reduce) { .popup.signed { animation: none; } }
 @keyframes sheet-rise { from { transform: translateY(100%); } }
+.popup-scrim--top { align-items: start; }
+@media (max-width: 640px) { .popup-scrim--top .popup.signed { border-width: 0 0 1px; border-radius: 0 0 26px 26px; } }
+@media (prefers-reduced-motion: no-preference) { .popup-scrim--top .popup.signed { animation-name: sheet-drop; } }
+@keyframes sheet-drop { from { transform: translateY(-100%); } }
+.leave { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.leave p { grid-column: 1 / -1; color: #ffe3a1; }

@@ -24,7 +24,7 @@ function BundleCard({ b }: { b: StockBatch }) {
         <span className="bundle__main">
           <b>{pad(b.from)}{b.to > b.from ? <> <i>to</i> {pad(b.to)}</> : null}</b>
           <span className="meter" aria-hidden="true"><i style={{ width: `${((all - left) / all) * 100}%` }} /></span>
-          <small>{left ? `${left} of ${all} left` : "All sold"} · {b.perNumber} series each</small>
+          <small>{left ? `${left} of ${all} left` : "All sold"} · {b.perNumber} of each</small>
         </span>
         <IconChevronDown aria-hidden="true" />
       </button>

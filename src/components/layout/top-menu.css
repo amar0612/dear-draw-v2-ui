@@ -39,3 +39,6 @@ a.guide__row, button.guide__row { cursor: pointer; transition: transform 0.15s; 
 [data-testid="alerts-panel"] .signed__body > svg { justify-self: center; width: 84px; height: 84px; }
 [data-testid="alerts-panel"] .popup__summary { text-align: center; font-size: var(--fs-md); color: #e6e8fa; }
 [data-testid="alerts-panel"] .alerts__actions { justify-content: center; }
+.topbar__end--seller .top-link { min-width: 50px; }
+@media (max-width: 374px) { .topbar__end--seller .top-link { min-width: 48px; } }
+@media (max-width: 345px) { .topbar:has(.topbar__end--seller) .brand { display: none; } .topbar__end--seller { flex: 1; justify-content: space-between; } }

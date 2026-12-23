@@ -15,7 +15,6 @@ export function CallRequests() {
   const now = useNow(30_000).getTime();
   const [calling, setCalling] = useState<CallRequest | null>(null);
   const mine = (calls ?? []).filter((c) => c.shopId === "own");
-  if (!mine.length) return null;
   return (
     <section className="card hud" id="desk-sec-calls" data-jump aria-labelledby="calls-title" data-testid="call-requests">
       <p className="hud-label">Calls</p>
@@ -23,7 +22,8 @@ export function CallRequests() {
         <h2 className="card__title" id="calls-title">Customers asking for a call</h2>
         <span className="card__meta">You call back in the app. Neither side sees the other's number.</span>
       </div>
-      <ul className="call-list">
+      {mine.length ? null : <p className="sec-hint">No one is waiting. When a customer asks for a call, it shows here.</p>}
+      <ul className="call-list" hidden={!mine.length}>
         {mine.map((c) => (
           <li key={c.id} className="call-list__row">
             <span>

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { BrandMark, IconCamera, IconCheck, IconClose, IconLock, IconPhone, IconStore } from "../../components/icons";
 import { haptic, HAPTIC_SOLD, HAPTIC_TAP } from "../haptics";
+import { cleanName } from "../desk/shopName";
 import { premiumStore, type Role } from "../store";
 import { useT, type Key } from "../../i18n";
 import "./login.css";
@@ -11,7 +12,8 @@ import "./login.css";
  * Login popup for buyers and sellers, drawn as a ticket: a printed face on
  * top, a tear line, and the form as the stub. Sign-in is not connected yet:
  * the form checks what was typed, then continues into the demo for that role.
- * Nothing typed here is sent anywhere or saved; passwords never are.
+ * Nothing typed here is sent anywhere. Only a new shop's name is kept, on this
+ * phone, to put on its board; passwords never are.
  */
 
 type CopyKey = "title" | "lede" | "id" | "signupTitle" | "signupLede";
@@ -136,7 +138,8 @@ export function LoginTicket({ role, onRole, onClose }: { role: Role; onRole: (r:
     setPass("");
     setPass2("");
     setMsg({ ok: true, text: t("login.ok") });
-    premiumStore().update((s) => ({ ...s, role }));
+    const shop = signup && role === "seller" ? cleanName(name) : "";
+    premiumStore().update((s) => ({ ...s, role, seller: shop && !s.seller.name.trim() ? { ...s.seller, name: shop } : s.seller }));
     haptic(HAPTIC_SOLD);
     setDone(true);
     dialog.current?.parentElement?.scrollTo?.({ top: 0, behavior: "smooth" });

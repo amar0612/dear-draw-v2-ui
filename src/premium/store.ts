@@ -12,6 +12,8 @@ export type Role = "seller" | "customer";
 export interface SellerProfile {
   name: string;
   phone: string;
+  /** A new name the seller has asked for. Customers see `name` until an admin approves it. */
+  nameRequest?: { name: string; at: number; status: "waiting" | "declined" } | null;
   loc: Pt | null;
   /** Whether customers can see the shop and its stock. */
   sharing: boolean;

@@ -4,13 +4,13 @@ import { createPortal } from "react-dom";
 import { IconClose } from "../../components/icons";
 import "./sheet.css";
 
-/** A pop-up under a painted shop sign. `foot` stays in view while the rest scrolls. */
-export function Sheet({ title, eyebrow, onClose, children, foot, testId }: { title: ReactNode; eyebrow?: ReactNode; onClose: () => void; children: ReactNode; foot?: ReactNode; testId?: string }) {
+/** A pop-up under a painted shop sign. `foot` stays in view while the rest scrolls; `top` keeps typing boxes above a phone keyboard. */
+export function Sheet({ title, eyebrow, onClose, children, foot, top, testId }: { title: ReactNode; eyebrow?: ReactNode; onClose: () => void; children: ReactNode; foot?: ReactNode; top?: boolean; testId?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useId();
   useDialogFocus(ref, onClose);
   return createPortal(
-    <div className="popup-scrim" onClick={onClose}>
+    <div className={`popup-scrim${top ? " popup-scrim--top" : ""}`} onClick={onClose}>
       <div className="popup signed" role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} ref={ref} onClick={(e) => e.stopPropagation()} data-testid={testId}>
         <header className="signed__sign">
           {eyebrow ? <p>{eyebrow}</p> : null}

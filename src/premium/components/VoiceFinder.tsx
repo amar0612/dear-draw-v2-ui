@@ -67,7 +67,7 @@ function Spotlight({ hit, now }: { hit: Hit; now: number }) {
       <BigNumber hit={hit} sold={sold} />
       <div className="spotlight-num__side">
         <p className="hud-label">{SLOT_LABEL[hit.batch.slot]} · {hit.batch.drawDate}</p>
-        <p className="spotlight-num__state">{sold ? "Marked sold" : `In stock · ${hit.batch.perNumber} series`}</p>
+        <p className="spotlight-num__state">{sold ? "Marked sold" : `In stock · ${hit.batch.perNumber} ${hit.batch.perNumber === 1 ? "ticket" : "tickets"}`}</p>
         <p className="card__meta">From your {hit.batch.code} row {hit.batch.series} {pad(hit.batch.from)}–{pad(hit.batch.to)}</p>
         <button
           type="button"

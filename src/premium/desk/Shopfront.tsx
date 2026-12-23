@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { availableIn } from "../availability";
 import type { StockBatch } from "../receipt";
 import type { SellerProfile } from "../store";
+import { RenameButton } from "./ShopName";
 import { formatDrawDate } from "../../domain/time";
 import { istDate } from "../draws";
 
@@ -53,7 +54,7 @@ function Inside() {
 }
 
 /** Top of the seller desk: the seller's own shop. The shutter follows the live switch, and real stock hangs on the line. */
-export function Shopfront({ seller, now, upcoming, openNumbers, note, onChange }: { seller: SellerProfile; now: number; upcoming: StockBatch[]; openNumbers: number; note: string | null; onChange: (patch: Partial<SellerProfile>) => void }) {
+export function Shopfront({ seller, now, upcoming, openNumbers, note, onRename, onChange }: { seller: SellerProfile; now: number; upcoming: StockBatch[]; openNumbers: number; note: string | null; onRename: () => void; onChange: (patch: Partial<SellerProfile>) => void }) {
   const { sharing, loc } = seller;
   const h = istHour(now);
   const name = seller.name.trim();
@@ -65,7 +66,8 @@ export function Shopfront({ seller, now, upcoming, openNumbers, note, onChange }
     <section className={`shopfront${sharing ? " is-open" : ""}`} data-sky={h >= 18 || h < 5 ? "night" : h >= 16 || h < 7 ? "dusk" : "day"} data-testid="shop-status" aria-labelledby="desk-title">
       <header>
         <p>Seller desk · {formatDrawDate(istDate(now), "short")}</p>
-        <h1 id="desk-title">{greeting(h)}{name ? "," : ""} {name || "and welcome"}</h1>
+        <h1 id="desk-title">{greeting(h)}{name ? "," : ""} {name || "and welcome"}{name ? <RenameButton seller={seller} onClick={onRename} /> : null}</h1>
+        {seller.nameRequest?.status === "waiting" ? <p className="shopfront__wait">New name “{seller.nameRequest.name}” is waiting for the admin</p> : seller.nameRequest ? <p className="shopfront__wait">The admin declined “{seller.nameRequest.name}”</p> : null}
       </header>
       <div className="sf" aria-hidden="true">
         <div className="sf__sign"><span style={{ fontSize: `clamp(0.9375rem, ${Math.max(3.6, Math.min(7, 90 / Math.max(8, name.length || 9)))}vw, 1.75rem)` }}>{name || "Your shop"}</span></div>

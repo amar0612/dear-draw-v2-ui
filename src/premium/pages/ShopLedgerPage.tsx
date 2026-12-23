@@ -8,6 +8,7 @@ import { DEFAULT_PRICE, formatRupees, periodRange, round2, type Period } from ".
 import { DashboardTabs } from "../components/DashboardTabs";
 import { DemoNotice } from "../components/DemoNotice";
 import { Sheet } from "../components/Sheet";
+import { goTo as jumpTo, usePageAction } from "../pageAction";
 import { addDays, drawInstant, istDate, nextSlot, nextDrawDate, SLOTS } from "../draws";
 import { SERIES_COUNTS, SLOT_LABEL, batchCount, sampleReceipt, type DrawSlot } from "../receipt";
 import { ReceiptUploadSheet } from "../../seller/ReceiptUploadSheet";
@@ -83,6 +84,12 @@ export function ShopLedgerPage() {
   const [adding, setAdding] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+
+  usePageAction((a) => {
+    if (a === "receipt") setUploading(true);
+    if (a === "stock") jumpTo("sl-sec-bundles");
+    if (a === "credit") jumpTo("sl-sec-credit");
+  });
 
   // Old bundles go quietly; the page says they are kept 45 days.
   useEffect(() => void shopLedgerStore().purge(today), [today]);
@@ -620,24 +627,24 @@ function AddBundleSheet({ today, now, onClose, onAdded }: { today: string; now: 
             </div>
           </div>
           <Field label="Draw date"><input className="input" type="date" value={f.date} min={addDays(today, -2)} max={addDays(today, 7)} onChange={(e) => set({ date: e.target.value })} /></Field>
-          <Field label="First series"><input className="input sl-mono" value={f.series} placeholder="78G" maxLength={4} autoCapitalize="characters" onChange={(e) => set({ series: e.target.value })} data-testid="sl-f-series" /></Field>
+          <Field label="Series, like 78G"><input className="input sl-mono" value={f.series} placeholder="78G" maxLength={4} autoCapitalize="characters" onChange={(e) => set({ series: e.target.value })} data-testid="sl-f-series" /></Field>
           <div className="field sl-wide">
-            <span className="field__label">Series per number</span>
-            <div className="sl-seg" role="group" aria-label="Series per number">
+            <span className="field__label">Tickets of each number</span>
+            <div className="sl-seg" role="group" aria-label="Tickets of each number">
               {SERIES_COUNTS.map((n) => (
                 <button key={n} type="button" className="chip" aria-pressed={f.perNumber === String(n)} onClick={() => set({ perNumber: String(n) })}>{n}</button>
               ))}
             </div>
           </div>
           <Field label="First number"><input className="input sl-mono" inputMode="numeric" value={f.from} placeholder="54650" maxLength={5} onChange={(e) => set({ from: e.target.value })} data-testid="sl-f-from" /></Field>
-          <Field label="Last number"><input className="input sl-mono" inputMode="numeric" value={f.to} placeholder="54699 or 699" maxLength={5} onChange={(e) => set({ to: e.target.value })} data-testid="sl-f-to" /></Field>
+          <Field label="Last number (if a row)"><input className="input sl-mono" inputMode="numeric" value={f.to} placeholder="54699 or 699" maxLength={5} onChange={(e) => set({ to: e.target.value })} data-testid="sl-f-to" /></Field>
           <Field label="Buy ₹/ticket"><input className="input" inputMode="decimal" value={f.buyPrice} onChange={(e) => set({ buyPrice: e.target.value })} data-testid="sl-f-buy" /></Field>
           <Field label="Sell ₹/ticket"><input className="input" inputMode="decimal" value={f.sellPrice} onChange={(e) => set({ sellPrice: e.target.value })} /></Field>
           <Field label="Supplier" wide><input className="input" value={f.supplier} maxLength={40} onChange={(e) => set({ supplier: e.target.value })} data-testid="sl-f-supplier" /></Field>
           <PaidSwitch value={f.paid} onChange={(paid) => set({ paid })} />
         </div>
         <p className="card__meta" aria-live="polite">
-          {preview ? `${preview.to - preview.from + 1} numbers × ${preview.perNumber} series = ${ticketsIn(preview)} tickets · cost ${formatRupees(ticketsIn(preview) * preview.buyPrice)}` : "Fill in the bundle as it is printed on the agency receipt."}
+          {preview ? `${preview.to - preview.from + 1} numbers × ${preview.perNumber} of each = ${ticketsIn(preview)} tickets · cost ${formatRupees(ticketsIn(preview) * preview.buyPrice)}` : "Fill in the bundle as it is printed on the agency receipt."}
         </p>
         {err ? <p className="field__error" id={`${fid}-err`} role="alert">{err}</p> : null}
         <button type="submit" className="btn btn--primary btn--block" data-testid="sl-f-save">Add bundle</button>
