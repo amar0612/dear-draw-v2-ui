@@ -6,6 +6,7 @@ import { DefinitionPage } from "../pages/DefinitionPage";
 import { DrawPage } from "../pages/DrawPage";
 import { HistoryPage } from "../pages/HistoryPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { PrivacyPage } from "../pages/PrivacyPage";
 import { SettingsPage } from "../pages/SettingsPage";
 import { NumberPage } from "../pages/NumberPage";
 import { InsightsPage } from "../pages/InsightsPage";
@@ -38,6 +39,7 @@ export const routes: RouteObject[] = [
       // The admin side has its own login, apart from the shops: Settings, Regulation, Administration.
       { path: "settings/administration", lazy: async () => ({ Component: (await import("../premium/pages/AdminPage")).AdminPage }) },
       { path: "settings/:part?", element: <SettingsPage /> },
+      { path: "privacy", element: <PrivacyPage /> },
       { path: "premium/admin", element: <Navigate to="/settings/administration" replace /> },
       { path: "premium/seller", lazy: async () => ({ Component: (await import("../premium/pages/SellerPage")).SellerPage }) },
       { path: "*", element: <NotFoundPage /> }

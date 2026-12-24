@@ -46,6 +46,7 @@ export const en = {
   "set.menuText": "Language, alerts and regulation.",
   "set.regulation": "Regulation",
   "set.regulationText": "The rules this app follows, and administration.",
+  "set.privacyText": "What this website does and does not collect.",
   "set.rule1": "Dear Draw does not sell tickets. Customers buy at the shop.",
   "set.rule2": "Always check a win against the official result before you claim it.",
   "set.rule3": "Dear Draw never predicts winning numbers.",

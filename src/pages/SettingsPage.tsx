@@ -32,6 +32,9 @@ export function SettingsPage() {
         <div role="group" aria-label={t("lang.title")}>{LANGS.map((l) => <button type="button" key={l.id} lang={l.id} aria-pressed={l.id === lang} onClick={() => setLang(l.id)}>{l.label}</button>)}</div></section>
       <AlertsControl variant="side" />
       <Row to="/settings/regulation" art={<LawArt />} title={t("set.regulation")} text={t("set.regulationText")} />
+      <Row to="/privacy" art={<LawArt />} title={t("an.privacy")} text={t("set.privacyText")} />
+      {/* Sambad's own wording. It must not suggest that Dear Draw is official, a partner or endorsed. */}
+      <p className="prefs__credit" lang="en"><a href="https://sambad.com" target="_blank" rel="noreferrer">Results data: Sambad.com API</a></p>
     </div>
   );
 }
