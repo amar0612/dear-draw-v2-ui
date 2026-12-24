@@ -31,6 +31,11 @@ export function AboutPage() {
         <p>{t("an.questions")} <a href="mailto:hello@evalixon.com">hello@evalixon.com</a></p>
         <p className="about__version">{t("an.version", { v: __APP_VERSION__ })}{baseUrl?.includes("staging") ? " · test build" : ""}</p>
       </section>
+      <section className="about" aria-labelledby="thanks-title">
+        <h2 id="thanks-title">{t("an.thanks")}</h2>
+        <p>{t("an.thanksText")}</p>
+        <ul><li><a href="https://sambad.com" target="_blank" rel="noreferrer">sambad.com</a></li></ul>
+      </section>
       <Link to="/privacy" className="prefs__row"><LawArt /><span><b>{t("an.privacy")}</b>{t("an.privacyText")}</span><IconArrow aria-hidden="true" /></Link>
     </div>
   );

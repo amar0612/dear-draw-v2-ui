@@ -92,8 +92,11 @@ describe("results-only Android app", () => {
     expect(await screen.findByText(/not run by, approved by or connected to any government/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Nagaland State Lotteries" })).toHaveAttribute("href", "https://www.nagalandlotteries.com");
     expect(screen.getByRole("link", { name: "Sikkim State Lotteries" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Thank you, Sambad" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "sambad.com" })).toHaveAttribute("href", "https://sambad.com");
     await userEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
     expect(document.documentElement.lang).toBe("hi-IN");
+    expect(screen.getByRole("heading", { name: "धन्यवाद, Sambad" })).toBeInTheDocument();
   });
 });
 

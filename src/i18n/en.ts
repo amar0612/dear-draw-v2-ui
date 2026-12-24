@@ -407,6 +407,8 @@ export const en = {
   "an.independent": "Dear Draw is an independent app. It is not run by, approved by or connected to any government, state lottery or lottery organiser.",
   "an.source": "It shows published results of the Nagaland Dear 1 PM and 8 PM draws and the Sikkim Dear 6 PM draw. Results come from a third-party results provider and can be late or wrong. \"Provisional\" means a result has not been confirmed yet.",
   "an.official": "Official results are published by the state lotteries. Always check there before you claim a prize:",
+  "an.thanks": "Thank you, Sambad",
+  "an.thanksText": "Our thanks to Sambad.com for providing the live results shown in this app. Sambad does not run Dear Draw and is not responsible for it.",
   "an.noSales": "Dear Draw does not sell tickets, take bets or pay prizes, and it never predicts winning numbers. For adults aged 18 and over.",
   "an.questions": "Questions:",
   "an.version": "Version {v}",
