@@ -13,11 +13,11 @@ Interface languages: **English** (default), **हिन्दी Hindi**, **ব�
 - Sign-in chooser and both login screens
 - Customer dashboard frame and My ledger (header, Today card, summary, tickets panel, insights and report headings, alerts and limits, ticket form)
 
-- Results pages: home, draw pages, result sheet and its search, draw moment, history (`r.*`, with dates and prize names from `src/i18n/format.ts`)
+- Results pages: home, draw pages, result sheet and its search, draw moment, warm numbers and past wins, history (`r.*`, with dates and prize names from `src/i18n/format.ts`)
 - Android app: settings and about (`an.*`)
 
 ## Still in English
 - Android privacy page
-- Website only: number check, warm numbers and past wins, near numbers, number history, insights, saved numbers
+- Website only: number check, near numbers, number history, insights, saved numbers
 - Find tickets, seller desk, shop ledger
 - Ledger details: ticket detail card, charts, export, validation messages

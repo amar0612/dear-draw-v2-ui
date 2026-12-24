@@ -21,9 +21,17 @@ interface Feed {
 const FEED_FRESH_MS = 20_000;
 /** The publisher signs the feed at least every 5 minutes. Older than this, it has stopped. */
 const FEED_STALE_MS = 20 * 60_000;
-const MONTHS_KEPT = 8;
+/** Past wins read every month; parsed months are shared with that history, so keeping them costs little. */
+const MONTHS_KEPT = 120;
 
-export function createFilesClient(baseUrl: string, fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis), clock: () => number = Date.now): DearDrawApi {
+/** Where downloaded months are kept between visits. Losing it only means downloading again. */
+export interface MonthStore {
+  get(key: string): Promise<string | null>;
+  /** Also drops older versions of the same month. */
+  put(key: string, body: string): Promise<void>;
+}
+
+export function createFilesClient(baseUrl: string, fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis), clock: () => number = Date.now, store: MonthStore | null = null): DearDrawApi {
   const root = baseUrl.replace(/\/+$/, "");
   let feed: { at: number; value: Promise<Feed> } | null = null;
   const months = new Map<string, Promise<DrawDetail[]>>();
@@ -39,10 +47,20 @@ export function createFilesClient(baseUrl: string, fetchImpl: typeof fetch = glo
     if (!res.ok) throw new ApiError("unavailable", res.status, null, `HTTP ${res.status} for ${path}`);
     let body: unknown;
     try { body = await res.json(); } catch { throw new ApiError("internal", res.status, null, `non-JSON response for ${path}`); }
-    if (typeof body !== "object" || body === null || (body as Feed).schema !== 1 || !Array.isArray((body as Feed).draws)) {
-      throw new ApiError("internal", res.status, null, `unexpected contents in ${path}`);
-    }
-    return body as Record<string, unknown>;
+    if (!isFile(body)) throw new ApiError("internal", res.status, null, `unexpected contents in ${path}`);
+    return body;
+  }
+
+  /** The kept copy of this exact version, or a download that is then kept. */
+  async function keptOrDownloaded(key: string): Promise<Record<string, unknown>> {
+    if (!store) return download(key);
+    try {
+      const body: unknown = JSON.parse((await store.get(key)) ?? "null");
+      if (isFile(body)) return body;
+    } catch { /* unreadable: download it again */ }
+    const file = await download(key);
+    void store.put(key, JSON.stringify(file)).catch(() => undefined);
+    return file;
   }
 
   function getFeed(): Promise<Feed> {
@@ -60,7 +78,7 @@ export function createFilesClient(baseUrl: string, fetchImpl: typeof fetch = glo
     const key = `/v1/months/${month}.json?v=${v}`;
     const held = months.get(key);
     if (held) return held;
-    const value = download(key).then((f) => f.draws as DrawDetail[]);
+    const value = keptOrDownloaded(key).then((f) => f.draws as DrawDetail[]);
     months.set(key, value);
     value.catch(() => months.delete(key));
     for (const old of months.keys()) { if (months.size <= MONTHS_KEPT) break; months.delete(old); }
@@ -119,6 +137,9 @@ export function createFilesClient(baseUrl: string, fetchImpl: typeof fetch = glo
     })(), signal)
   };
 }
+
+const isFile = (body: unknown): body is Record<string, unknown> =>
+  typeof body === "object" && body !== null && (body as Feed).schema === 1 && Array.isArray((body as Feed).draws);
 
 const position = (r: Result) => `${r.draw_date}|${r.draw_id}`;
 

@@ -13,7 +13,6 @@ import { displayVerification } from "../domain/drawView";
 import { HitPopup } from "./HitPopup";
 import type { Key } from "../i18n";
 import { useResultText } from "../i18n/format";
-import { formatDrawDate } from "../domain/time";
 import { Flames } from "./Flames";
 import { SheetSearch } from "./SheetSearch";
 import { NumberTiles } from "./home/NumberTiles";
@@ -56,17 +55,18 @@ const Bunting = () => (
 );
 
 /** Key to the colours; the swatches use the same styles as the numbers. The full rule opens on request. */
-function WarmthLegend({ scanned, oldest, loading, capped }: { scanned: number; oldest: string | null; loading: boolean; capped: boolean }) {
+function WarmthLegend({ scanned, oldest, loading }: { scanned: number; oldest: string | null; loading: boolean }) {
+  const { t, month } = useResultText();
   return (
     <details className="key" data-testid="warmth-legend">
       <summary>
-        <span>Won before: less</span>
+        <span>{t("r.wonLess")}</span>
         <span className="key__scale" aria-hidden="true">{[1, 2, 3, 4].map((h) => <i key={h} data-heat={h} />)}</span>
-        <span>more</span>
+        <span>{t("r.wonMore")}</span>
       </summary>
       <p>
-        Longer, redder line = its last four digits won more often, and in higher prizes, before this draw, compared with the other numbers on this sheet. Flames = it was a 1st prize before. No line = no earlier win. Past wins do not change any future draw.
-        {loading ? " Reading history…" : scanned > 0 && oldest ? ` Based on ${scanned} results since ${formatDrawDate(oldest, "short")}${capped ? " (latest only)" : ""}.` : ""}
+        {t("r.wonRule")}{" "}
+        {loading ? t("r.wonReading") : scanned > 0 && oldest ? t("r.wonBasis", { n: scanned, month: month(oldest.slice(0, 7)) }) : ""}
       </p>
     </details>
   );
@@ -82,7 +82,7 @@ export function ResultBoard({ result }: { result: Result }) {
   const { mode } = useApiRuntime();
   const { t: say, tier: name } = useResultText();
   const [beforeDigit = "", afterDigit = ""] = say("r.startsWith").split("{d}");
-  const history = useHitIndex(!RESULTS_ONLY);
+  const history = useHitIndex();
   const [sp] = useSearchParams();
   const hl = sp.get("hl");
   const highlight = hl && ENDING_RE.test(hl) ? hl : null;
@@ -92,7 +92,7 @@ export function ResultBoard({ result }: { result: Result }) {
 
   const byEntry = useMemo(() => {
     const m = new Map<string, PastHit[]>();
-    if (RESULTS_ONLY || !history.index) return m;
+    if (!history.index) return m;
     for (const t of result.tiers) for (const e of t.entries) if (!m.has(e)) m.set(e, pastHits(history.index, e, result));
     return m;
   }, [history.index, result]);
@@ -133,7 +133,7 @@ export function ResultBoard({ result }: { result: Result }) {
         ) : null}
         {displayVerification(result) === "provisional" ? <p className="board__prov" data-testid="provisional">{say("r.provisional")}</p> : null}
         <SheetSearch result={result} />
-        {RESULTS_ONLY ? null : <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} capped={history.capped} />}
+        <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} />
       </div>
       <nav className="ribbon" ref={tabsRef} aria-label={say("r.jump")}>
         {result.tiers.map((t, i) => metals[i] === "echo" ? null : (
@@ -179,7 +179,7 @@ export function ResultBoard({ result }: { result: Result }) {
                         className={cls}
                         onClick={onPick(entry, tier.label, hits)}
                         aria-haspopup="dialog"
-                        aria-label={`${entry}: won ${hits.length} ${hits.length === 1 ? "time" : "times"} before${w.fire ? ", including 1st prize" : ""}. Show past wins`}
+                        aria-label={say(w.fire ? (hits.length === 1 ? "r.wonOpenFirstOne" : "r.wonOpenFirst") : hits.length === 1 ? "r.wonOpenOne" : "r.wonOpen", { number: entry, n: hits.length })}
                         data-heat={w.level}
                         data-fire={w.fire || undefined}
                       >
@@ -200,12 +200,12 @@ export function ResultBoard({ result }: { result: Result }) {
         );
       })}
       <p className="board__note">
-        {RESULTS_ONLY ? say("r.checkOfficial") : "Tap a warm number to see when it won before."}
+        {say("r.wonTap")}{RESULTS_ONLY ? ` ${say("r.checkOfficial")}` : ""}
         <small>
           {say(result.tiers.some((t) => !t.ordered) ? "r.formatSorted" : "r.format", { id: result.format.id, v: result.format.version })}
         </small>
       </p>
-      {!RESULTS_ONLY && open ? <HitPopup entry={open.entry} tierLabel={open.tierLabel} current={result} hits={open.hits} onClose={close} /> : null}
+      {open ? <HitPopup entry={open.entry} tierLabel={open.tierLabel} current={result} hits={open.hits} onClose={close} /> : null}
     </div>
   );
 }

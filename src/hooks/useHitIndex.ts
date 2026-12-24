@@ -1,9 +1,11 @@
 import { useEffect, useMemo } from "react";
 import { useResultsHistory } from "../api/queries";
-import { buildHitIndex, type HitIndex } from "../domain/warmth";
+import { RESULTS_ONLY } from "../app/features";
+import { indexPages, type HitIndex } from "../domain/warmth";
 
-/** Contract maximum page size, and the most pages walked for number history. */
-export const HIT_SCAN_PAGE = 100;
+/** Contract maximum page size, and the most pages walked for number history. The app
+ * reads files kept on the phone, so it takes larger pages: fewer redraws, and years more history. */
+export const HIT_SCAN_PAGE = RESULTS_ONLY ? 400 : 100;
 export const HIT_SCAN_MAX_PAGES = 20;
 
 export interface HitIndexState {
@@ -29,7 +31,7 @@ export function useHitIndex(enabled = true): HitIndexState {
   }, [q, pages]);
   const data = q.data;
   const results = useMemo(() => data?.pages.flatMap((p) => p.data) ?? [], [data]);
-  const index = useMemo(() => (data ? buildHitIndex(results) : null), [data, results]);
+  const index = useMemo(() => (data ? indexPages(data.pages.map((p) => p.data)) : null), [data]);
   return {
     index,
     scanned: results.length,

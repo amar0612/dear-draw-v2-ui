@@ -26,10 +26,10 @@ export interface PastHit {
 }
 
 /** ending → hits, newest result first (the order results were given in). */
-export type HitIndex = Map<string, PastHit[]>;
+export interface HitIndex { get(ending: string): PastHit[] | undefined }
 
 export function buildHitIndex(results: Result[]): HitIndex {
-  const index: HitIndex = new Map();
+  const index = new Map<string, PastHit[]>();
   for (const result of results) {
     result.tiers.forEach((tier, tierIndex) => {
       for (const entry of tier.entries) {
@@ -43,6 +43,18 @@ export function buildHitIndex(results: Result[]): HitIndex {
     });
   }
   return index;
+}
+
+const pageIndexes = new WeakMap<Result[], HitIndex>();
+
+/** One index over several pages. Each page is indexed once, so reading years of results never repeats work. */
+export function indexPages(pages: Result[][]): HitIndex {
+  const parts = pages.map((page) => {
+    const held = pageIndexes.get(page) ?? buildHitIndex(page);
+    pageIndexes.set(page, held);
+    return held;
+  });
+  return { get: (ending) => parts.flatMap((p) => p.get(ending) ?? []) };
 }
 
 function sortKey(r: Result): string {

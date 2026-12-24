@@ -7,9 +7,10 @@ app; only results come from the network.
 
 ## Release 1: results only
 
-Home, the 1 PM, 6 PM and 8 PM draws, history, settings, about and privacy. `src/android/routes.tsx` lists every screen.
+Home, the 1 PM, 6 PM and 8 PM draws, history, settings, about and privacy. Result sheets show warm numbers (lines and flames)
+and past wins on tap, by owner decision of 24 December 2026. Risk: Google Play may read them as gambling tips at review. `src/android/routes.tsx` lists every screen.
 
-Not in the app: sign-in, saved numbers, the number check, number history, insights, warm numbers, near numbers, shops,
+Not in the app: sign-in, saved numbers, the number check, number history page, insights, near numbers, shops,
 ledgers, payments, ads, alerts and synthetic data. They are left out of the bundle, not hidden:
 
 - `src/android/` is its own entry point and never imports the website's routes.
@@ -23,7 +24,8 @@ To add a feature in a later release, add its route and take its folder off the `
 
 The app reads the published results files (`VITE_RESULTS_URL`, `src/api/files.ts`; the backend's `docs/RESULTS_FILES.md`) or, for testing,
 the results API (`VITE_API_BASE_URL`). Both go through the phone's own network stack (`src/android/nativeFetch.ts`), so it needs no
-entry in any browser allow-list. It fails closed without an https address. The only permission is `INTERNET`.
+entry in any browser allow-list. The first result sheet opened downloads every month in the background
+(about 4.6 MB uncompressed); `src/android/monthStore.ts` keeps them on the phone and only changed months are fetched again. It fails closed without an https address. The only permission is `INTERNET`.
 
 ## Build
 

@@ -1,10 +1,11 @@
-import { useRef, type CSSProperties } from "react";
+import { Fragment, useRef, type CSSProperties, type ReactNode } from "react";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import type { Result } from "../api/types";
 import { endingPath } from "../domain/numberHistory";
-import { formatDrawDate, formatTime } from "../domain/time";
+import { RESULTS_ONLY } from "../app/features";
+import { useResultText } from "../i18n/format";
 import { tierMetals, type Metal } from "../domain/tierStyle";
 import { endingKey, warmthOf, type PastHit } from "../domain/warmth";
 import { toneOf } from "../app/release";
@@ -31,12 +32,17 @@ export function MatchedEntry({ entry, ending }: { entry: string; ending: string 
   );
 }
 
+/** Puts elements into a translated sentence's {placeholders}, wherever the language places them. */
+const fill = (text: string, parts: Record<string, ReactNode>) =>
+  text.split(/\{(\w+)\}/).map((s, i) => <Fragment key={i}>{i % 2 ? parts[s] : s}</Fragment>);
+
 /**
  * Where this number's last four digits appeared before the current draw.
  * Each row opens that draw's full result sheet with the number highlighted.
  */
 export function HitPopup({ entry, tierLabel, current, hits, onClose }: { entry: string; tierLabel: string; current: Result; hits: PastHit[]; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { t: say, tier: name, date: dateOf, time, part } = useResultText();
   const ending = endingKey(entry) ?? entry;
   const w = warmthOf(hits);
   const best = hits.reduce<PastHit | null>((b, h) => (b === null || h.tierIndex < b.tierIndex ? h : b), null);
@@ -62,8 +68,8 @@ export function HitPopup({ entry, tierLabel, current, hits, onClose }: { entry: 
       >
         <PopupHero tone={toneOf(current.definition_id) ?? "night"} onClose={onClose}>
           <p>
-            <b>{tierLabel}</b>
-            {current.draw_name} · {formatDrawDate(current.draw_date, "short")}
+            <b>{name(tierLabel)}</b>
+            {current.draw_name} · {dateOf(current.draw_date, "short")}
           </p>
           <h2 id="hit-popup-title" className={`goldslip-wrap${w.fire ? " is-hot" : ""}`}>
             <span className={`goldslip${entry.length > 5 ? " goldslip--long" : ""}`} style={{ display: "block" }}><NumberTiles value={entry} /></span>
@@ -72,33 +78,34 @@ export function HitPopup({ entry, tierLabel, current, hits, onClose }: { entry: 
 
         <div className="card-up__body">
           <p className="popup__summary" data-testid="hit-popup-summary">
-            Ending <strong>{ending}</strong> appeared <strong>{hits.length}</strong> {hits.length === 1 ? "time" : "times"} before this draw
+            {fill(say(hits.length === 1 ? "r.wonOnce" : "r.wonTimes"), { ending: <strong>{ending}</strong>, n: <strong>{hits.length}</strong> })}
             {best ? (
               <>
-                {" "}<span className="nowrap">· highest: <strong>{best.tierLabel}</strong></span>
+                {" "}<span className="nowrap">{fill(say("r.wonHighest"), { prize: <strong>{name(best.tierLabel)}</strong> })}</span>
               </>
             ) : null}
           </p>
           {hits.length > 1 ? (
-            <ul className="shelf" aria-label="Past wins by prize">
-              {shelf.map(([label, t], i) => <li key={label} data-metal={t.metal} style={{ "--i": i } as CSSProperties}>{label}<b>×{t.count}</b></li>)}
+            <ul className="shelf" aria-label={say("r.wonShelf")}>
+              {shelf.map(([label, t], i) => <li key={label} data-metal={t.metal} style={{ "--i": i } as CSSProperties}>{name(label)}<b>×{t.count}</b></li>)}
             </ul>
           ) : null}
 
           <ol className="stubs">
             {hits.map((h, i) => {
-              const [weekday, day, year] = formatDrawDate(h.result.draw_date).split(", ");
-              const [date, month] = (day ?? "").split(" ");
+              const [year, , day] = h.result.draw_date.split("-");
+              const weekday = part(h.result.draw_date, { weekday: "short" });
+              const month = part(h.result.draw_date, { month: "short" });
               return (
                 <li key={`${h.result.draw_id}-${h.tierIndex}`} style={{ "--i": i } as CSSProperties}>
                   <Link className={`stub${h.tierIndex === 0 ? " is-first" : ""}`} data-tone={toneOf(h.result.definition_id) ?? "night"} to={`/draws/${encodeURIComponent(h.result.draw_id)}?hl=${ending}`} onClick={onClose} data-testid="hit-popup-row">
-                    <span className="stub__date">{weekday} <b>{date}</b> {month} {year}</span>
+                    <span className="stub__date">{weekday} <b>{Number(day)}</b> {month} {year}</span>
                     <span className="stub__main">
-                      <strong>{h.tierIndex === 0 ? <IconCrown aria-hidden="true" /> : null}{h.tierLabel}</strong>
+                      <strong>{h.tierIndex === 0 ? <IconCrown aria-hidden="true" /> : null}{name(h.tierLabel)}</strong>
                       {h.entry === entry ? null : <MatchedEntry entry={h.entry} ending={ending} />}
                       <small>
                         {h.result.draw_name.replace(/^Nagaland Dear /, "Dear ")}
-                        {h.result.scheduled_at ? ` · ${formatTime(h.result.scheduled_at, h.result.time_zone)}` : ""}
+                        {h.result.scheduled_at ? ` · ${time(h.result.scheduled_at, h.result.time_zone)}` : ""}
                       </small>
                     </span>
                     <IconChevronRight aria-hidden="true" />
@@ -110,8 +117,8 @@ export function HitPopup({ entry, tierLabel, current, hits, onClose }: { entry: 
         </div>
 
         <div className="card-up__foot">
-          <Link className="btn btn--primary" to={`${endingPath(ending)}&from=${encodeURIComponent(current.draw_id)}`} onClick={onClose}>Full history of {ending}</Link>
-          <p>Matched on the last four digits. Past wins do not change any future draw.</p>
+          {RESULTS_ONLY ? null : <Link className="btn btn--primary" to={`${endingPath(ending)}&from=${encodeURIComponent(current.draw_id)}`} onClick={onClose}>Full history of {ending}</Link>}
+          <p>{say("r.wonNote")}</p>
         </div>
       </div>
     </div>,

@@ -22,6 +22,8 @@ export function useResultText() {
     date: (date: string, style?: "long" | "short") => formatDrawDate(date, style, locale),
     time: (iso: string, timeZone: string) => formatTime(iso, timeZone, locale),
     localTime: (hhmm: string) => formatLocalTime(hhmm, locale),
+    /** One part of a date, such as its month name. */
+    part: (date: string, style: Intl.DateTimeFormatOptions) => new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { ...style, timeZone: "UTC" }),
     /** "December 2026" for "2026-12". */
     month: (month: string) => new Date(`${month}-01T12:00:00Z`).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
     /** Short weekday, 0 = Sunday. Bengali short names are too long for a calendar column. */

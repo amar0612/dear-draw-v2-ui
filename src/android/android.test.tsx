@@ -56,18 +56,28 @@ describe("results-only Android app", () => {
     expect(await screen.findByText("Page not found")).toBeInTheDocument();
   });
 
-  it("shows the sheet without warm numbers and never reads past wins", async () => {
-    const { listResults } = open(`/draws/${result.draw_id}`);
+  it.each([
+    ["en", "Won before: less", "8190: won 1 time before, including 1st prize. Show past wins", "1st prize"],
+    ["hi", "पहले जीता: कम", "8190: पहले 1 बार जीता, पहला इनाम। पिछली जीत देखें", "पहला इनाम"],
+    ["bn", "আগে জিতেছে: কম", "8190: আগে 1 বার জিতেছে, প্রথম পুরস্কার। আগের জয় দেখুন", "প্রথম পুরস্কার"]
+  ] as const)("marks numbers that won before and shows where, in %s", async (lang, legend, label, first) => {
+    setLang(lang);
+    open(`/draws/${result.draw_id}`);
     const board = await screen.findByTestId("result-board");
-    expect(within(board).getByText("8190")).toBeInTheDocument();
-    expect(within(board).getByTestId("provisional")).toBeInTheDocument();
-    expect(within(board).queryByTestId("warmth-legend")).toBeNull();
-    expect(board.querySelector("[data-fire], .is-fire")).toBeNull();
-    for (const c of board.querySelectorAll("[data-heat]")) expect(c).toHaveAttribute("data-heat", "0");
-    expect(listResults).not.toHaveBeenCalledWith({ limit: 100 }, expect.anything());
+    const warm = await within(board).findByRole("button", { name: label });
+    expect(warm).toHaveAttribute("data-fire", "true");
+    expect(within(board).getByTestId("warmth-legend")).toHaveTextContent(legend);
+    expect(within(board).queryByRole("button", { name: /0003/ })).toBeNull();
+    await userEvent.click(warm);
+    const popup = await screen.findByTestId("hit-popup");
+    expect(popup).toHaveTextContent("10A 98190");
+    expect(popup).toHaveTextContent(first);
+    if (lang !== "en") expect(popup.textContent).not.toMatch(/[०-९০-৯]|prize|appeared|Matched|Dec/);
+    // The number history page is not in the app, so nothing links to it.
+    expect(within(popup).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([`/draws/${encodeURIComponent(earlier.draw_id)}?hl=8190`]);
   });
 
-  it("finds a number on the sheet, but offers no near numbers, saving or past wins", async () => {
+  it("finds a number on the sheet, but offers no near numbers or saving", async () => {
     open(`/draws/${result.draw_id}`);
     await userEvent.click(await screen.findByTestId("sheet-search-open"));
     const box = screen.getByTestId("sheet-search");

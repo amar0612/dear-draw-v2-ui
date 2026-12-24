@@ -31,6 +31,23 @@ function server(over: Record<string, unknown> = {}) {
 }
 
 describe("results files client", () => {
+  it("keeps months between visits, fetches only changed ones, and survives a broken copy", async () => {
+    const kept = new Map<string, string>();
+    const store = { get: async (k: string) => kept.get(k) ?? null, put: async (k: string, b: string) => void kept.set(k, b) };
+    const s = server();
+    const visit = async () => {
+      s.f.mockClear();
+      const { data } = await createFilesClient("https://results.example", s.f, () => Date.parse("2026-12-24T14:01:00Z"), store).listResults({ limit: 1000 });
+      expect(data.map((r) => r.draw_id)).toEqual([...results].sort(newestFirst).map((r) => r.draw_id));
+      return s.urls().slice(1);
+    };
+    expect(await visit()).toHaveLength(3);
+    expect(await visit()).toEqual([]);
+    (s.state.feed as { months: unknown }).months = [{ month: "2026-12", v: "z" }, { month: "2026-11", v: "b" }, { month: "2026-10", v: "c" }];
+    kept.set("/v1/months/2026-10.json?v=c", "{cut off");
+    expect(await visit()).toEqual(["/v1/months/2026-12.json?v=z", "/v1/months/2026-10.json?v=c"]);
+  });
+
   it("answers everything Home needs from one download", async () => {
     const s = server();
     const [defs, latest, today, health, ticker] = await Promise.all([s.api.listDrawDefinitions(), s.api.getLatestResults(), s.api.getDraw("nl-dear-8pm:2026-12-24"), s.api.getHealth(), s.api.listResults({ limit: 12 })]);
