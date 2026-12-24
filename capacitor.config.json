@@ -5,5 +5,5 @@
   "backgroundColor": "#070b14",
   "loggingBehavior": "debug",
   "zoomEnabled": true,
-  "plugins": { "SystemBars": { "insetsHandling": "native", "style": "DARK" } }
+  "plugins": { "SystemBars": { "insetsHandling": "native", "style": "DARK" }, "LocalNotifications": { "smallIcon": "ic_stat_draw", "iconColor": "#FFD05C" } }
 }

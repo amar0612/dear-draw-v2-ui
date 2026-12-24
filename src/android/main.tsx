@@ -14,6 +14,7 @@ import "@fontsource/ibm-plex-mono/700.css";
 import "../styles/global.css";
 import { ApiProvider } from "../api/context";
 import { queryClientConfig } from "../api/queries";
+import { onReminderTap } from "./reminders";
 import { androidRoutes } from "./routes";
 import { createAndroidRuntime } from "./runtime";
 
@@ -21,6 +22,7 @@ const queryClient = new QueryClient(queryClientConfig);
 const router = createHashRouter(androidRoutes);
 
 if (Capacitor.isNativePlatform()) {
+  onReminderTap((path) => void router.navigate(path));
   // Back closes an open pop-up first, then steps back, and leaves the app from the first screen.
   void NativeApp.addListener("backButton", ({ canGoBack }) => {
     if (document.querySelector("[aria-modal='true']")) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));

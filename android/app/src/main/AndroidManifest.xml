@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The only permission: results come from the internet. -->
+    <!-- Results come from the internet. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Result reminders also use POST_NOTIFICATIONS (asked when one is turned on), RECEIVE_BOOT_COMPLETED and WAKE_LOCK,
+         all from the plugin. Exact alarms are restricted on Google Play and not needed for a reminder. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 
     <application
         android:allowBackup="false"

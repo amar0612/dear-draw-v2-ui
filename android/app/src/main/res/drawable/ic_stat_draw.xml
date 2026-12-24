@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Split D mark as Android's one-colour status bar icon. Used by name in capacitor.config.json. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="100" android:viewportHeight="100">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,16H40A32,32 0,0 1,72 48H12Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M28,54H88A32,32 0,0 1,56 86H28Z" />
+</vector>

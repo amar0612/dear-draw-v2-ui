@@ -11,7 +11,7 @@ Home, the 1 PM, 6 PM and 8 PM draws, history, settings, about and privacy. Resul
 and past wins on tap, by owner decision of 24 December 2026. The flames are a still picture: animated ones made scrolling lag. Risk: Google Play may read them as gambling tips at review. `src/android/routes.tsx` lists every screen.
 
 Not in the app: sign-in, saved numbers, the number check, number history page, insights, near numbers, shops,
-ledgers, payments, ads, alerts and synthetic data. They are left out of the bundle, not hidden:
+ledgers, payments, ads, server alerts and synthetic data. They are left out of the bundle, not hidden:
 
 - `src/android/` is its own entry point and never imports the website's routes.
 - `RESULTS_ONLY` (`src/app/features.ts`) switches off the extra parts of shared components at compile time.
@@ -25,7 +25,15 @@ To add a feature in a later release, add its route and take its folder off the `
 The app reads the published results files (`VITE_RESULTS_URL`, `src/api/files.ts`; the backend's `docs/RESULTS_FILES.md`) or, for testing,
 the results API (`VITE_API_BASE_URL`). Both go through the phone's own network stack (`src/android/nativeFetch.ts`), so it needs no
 entry in any browser allow-list. The first result sheet opened downloads every month in the background
-(about 4.6 MB uncompressed); `src/android/monthStore.ts` keeps them on the phone and only changed months are fetched again. It fails closed without an https address. The only permission is `INTERNET`.
+(about 4.6 MB uncompressed); `src/android/monthStore.ts` keeps them on the phone and only changed months are fetched again. It fails closed without an https address.
+
+## Result reminders
+
+`src/android/reminders.ts`: off by default, one switch per draw in Settings. The phone makes them itself 30 minutes after the
+scheduled draw (`REMIND_AFTER_MS`), so they say "time to check", never that a result is out. They are set 14 days ahead and
+renewed each time the app opens. Without exact alarms Android may deliver them some minutes late.
+
+Permissions: `INTERNET`, and for reminders `POST_NOTIFICATIONS` (asked when one is turned on), `RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK`.
 
 ## Build
 

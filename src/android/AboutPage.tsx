@@ -3,6 +3,7 @@ import { useApiRuntime } from "../api/context";
 import { IconArrow } from "../components/icons";
 import { LanguageArt, LawArt } from "../components/layout/topArt";
 import { LANGS, setLang, useLang, useT } from "../i18n";
+import { ReminderSettings } from "./ReminderSettings";
 import "../pages/settings.css";
 import "./android.css";
 
@@ -18,6 +19,7 @@ export function AboutPage() {
         <LanguageArt /><span><b>{t("lang.button")}</b>{t("menu.languageText")}</span>
         <div role="group" aria-label={t("lang.title")}>{LANGS.map((l) => <button type="button" key={l.id} lang={l.id} aria-pressed={l.id === lang} onClick={() => setLang(l.id)}>{l.label}</button>)}</div>
       </section>
+      <ReminderSettings />
       <section className="about" aria-labelledby="about-title">
         <h2 id="about-title">{t("an.about")}</h2>
         <p><strong>{t("an.independent")}</strong></p>

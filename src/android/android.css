@@ -23,3 +23,5 @@
 html:is([lang^="hi"], [lang^="bn"]) body * { letter-spacing: normal !important; }
 /* Blurring the page behind a pop-up is redrawn on every frame, which modest phones can't keep up with. */
 body .popup-scrim { backdrop-filter: none; background: rgb(4 7 18 / 0.86); }
+
+.prefs__note { grid-column: 1 / -1; margin: 0; padding: var(--s-3); border-radius: 12px; background: #ffe3a1; color: #2b1804; font-size: 0.9375rem; line-height: 1.4; }

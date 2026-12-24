@@ -14,7 +14,9 @@ export function PrivacyPage() {
         <p>To load results, the app asks our results server for a draw or a range of dates. As with any internet request, the server and the company that hosts it (Cloudflare) receive your phone's internet address and basic technical details. We use them to deliver results and to limit abuse, and we do not use them to identify you.</p>
         <p>Numbers you type into "Search this result" are compared on your phone. They are not sent anywhere.</p>
         <h2>What stays on your phone</h2>
-        <p>Your language and sound choices, and a copy of past results so they are downloaded only once. Uninstalling the app removes them.</p>
+        <p>Your language, sound and reminder choices, and a copy of past results so they are downloaded only once. Uninstalling the app removes them.</p>
+        <h2>Reminders</h2>
+        <p>Result reminders are off until you turn them on. Your phone makes them itself; nothing about them is sent to us.</p>
         <h2>Links</h2>
         <p>Links to state lottery websites open in your browser, where those websites' own privacy policies apply.</p>
         <h2>Contact</h2>
