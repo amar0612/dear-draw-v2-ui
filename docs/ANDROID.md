@@ -21,8 +21,9 @@ To add a feature in a later release, add its route and take its folder off the `
 
 ## Network
 
-The app reads the public results API through the phone's own network stack (`src/android/nativeFetch.ts`), so it needs no
-entry in the API's `CORS_ALLOWED_ORIGINS`. It fails closed without an https address. The only permission is `INTERNET`.
+The app reads the published results files (`VITE_RESULTS_URL`, `src/api/files.ts`; the backend's `docs/RESULTS_FILES.md`) or, for testing,
+the results API (`VITE_API_BASE_URL`). Both go through the phone's own network stack (`src/android/nativeFetch.ts`), so it needs no
+entry in any browser allow-list. It fails closed without an https address. The only permission is `INTERNET`.
 
 ## Build
 
@@ -32,7 +33,7 @@ requirement; everything else runs on Node 22).
 Test build, installs next to the store app as "Dear Draw Test":
 
 ```bash
-export VITE_API_BASE_URL=<results API address>
+export VITE_API_BASE_URL=<staging results API address>   # or VITE_RESULTS_URL=<results files address>
 npm run android:sync
 cd android && ./gradlew assembleDebug
 # android/app/build/outputs/apk/debug/app-debug.apk
@@ -41,8 +42,8 @@ cd android && ./gradlew assembleDebug
 Store build:
 
 ```bash
-export ANDROID_STORE_BUILD=1                     # refuses the staging API
-export VITE_API_BASE_URL=<production API address>
+export ANDROID_STORE_BUILD=1                     # refuses staging, and the API
+export VITE_RESULTS_URL=<production results files address>
 export ANDROID_KEYSTORE_FILE=/absolute/path/upload.jks ANDROID_KEY_ALIAS=upload
 export ANDROID_KEYSTORE_PASSWORD=... ANDROID_KEY_PASSWORD=...
 npm run android:sync
@@ -62,8 +63,8 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 
 ## Before the first upload
 
-- [ ] Production results API (none exists yet; staging is for testing only)
-- [ ] Sambad's written answer on serving its results through our API and app
+- [ ] Production results files (built, not deployed; staging is for testing only)
+- [ ] Sambad's written answer on serving its results to our app from our own server
 - [ ] Google Play's gambling policy read in full against this app
 - [ ] Legal review
 - [ ] Privacy policy on a public web page, with the same text as `src/android/PrivacyPage.tsx`

@@ -3,10 +3,12 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { isAndroidString } from "./src/android/strings";
 
-const address = process.env.VITE_API_BASE_URL?.trim() ?? "";
+const files = process.env.VITE_RESULTS_URL?.trim() ?? "";
+const address = files || (process.env.VITE_API_BASE_URL?.trim() ?? "");
 const store = process.env.ANDROID_STORE_BUILD === "1";
-if (!/^https:\/\/[^\s/]+/.test(address)) throw new Error("Set VITE_API_BASE_URL to the https address of the results API (docs/ANDROID.md).");
-if (store && /staging/.test(address)) throw new Error("A store build must not use the staging API. Set VITE_API_BASE_URL to the production address.");
+if (!/^https:\/\/[^\s/]+/.test(address)) throw new Error("Set VITE_RESULTS_URL to the https address of the results files, or VITE_API_BASE_URL to the results API (docs/ANDROID.md).");
+if (store && /staging/.test(address)) throw new Error("A store build must not use staging. Set VITE_RESULTS_URL to the production address.");
+if (store && !files) throw new Error("A store build reads the published results files. Set VITE_RESULTS_URL.");
 
 const version = /^versionName=(.+)$/m.exec(readFileSync(new URL("./android/version.properties", import.meta.url), "utf8"))?.[1]?.trim();
 if (!version) throw new Error("versionName is missing from android/version.properties");
@@ -42,7 +44,8 @@ export default defineConfig({
   publicDir: false,
   define: {
     "import.meta.env.VITE_RESULTS_ONLY": JSON.stringify("1"),
-    "import.meta.env.VITE_API_BASE_URL": JSON.stringify(address),
+    "import.meta.env.VITE_API_BASE_URL": JSON.stringify(files ? "" : address),
+    "import.meta.env.VITE_RESULTS_URL": JSON.stringify(files),
     __APP_VERSION__: JSON.stringify(version)
   },
   plugins: [

@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   readonly VITE_DATA_MODE?: "mock" | "api";
   readonly VITE_API_BASE_URL?: string;
+  /** Android app: address of the published results files. Used instead of the API. */
+  readonly VITE_RESULTS_URL?: string;
   readonly VITE_MOCK_SCENARIO?: string;
   readonly VITE_PUSH_URL?: string;
   readonly VITE_ROUTER?: "browser" | "memory";
