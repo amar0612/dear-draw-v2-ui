@@ -46,3 +46,6 @@
 .adm__shut h1 { color: #6d1826; font-size: 1.75rem; }
 @media (prefers-reduced-motion: no-preference) { .adm__stamp { animation: adm-stamp 3.2s ease-in-out infinite; } }
 @keyframes adm-stamp { 0%, 55%, 100% { transform: translateY(-10px); } 68%, 78% { transform: translateY(4px); } }
+.adm__sheets { display: grid; gap: var(--s-2, 8px); margin: 0; padding: 0; list-style: none; text-align: left; }
+.adm__sheets b { display: block; }
+.adm__shut + .adm__shut, .premium-page + .adm__shut { margin-top: var(--s-4); }

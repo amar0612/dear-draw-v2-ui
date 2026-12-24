@@ -8,6 +8,7 @@ import "../../account/account.css";
 import { IconCheck, IconClose } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { useOffice } from "../admin/office";
+import { SheetChecks } from "../admin/SheetChecks";
 import { AdminDoors, PracticeOffice } from "../admin/PracticeOffice";
 import "../desk/desk.css";
 import "../desk/paper.css";
@@ -57,8 +58,8 @@ function Decide({ reasons, onAnswer }: { reasons: string[]; onAnswer: (ok: boole
 /** Where an admin answers shop name changes and changes to locked ledger days. Only a signed-in admin gets in; the server checks it again on every answer. */
 export function AdminPage() {
   const { who } = useOffice();
-  if (account()?.practice) return who ? <PracticeOffice key={who} who={who} /> : <AdminDoors />;
-  return <RealDoor />;
+  const office = account()?.practice ? (who ? <PracticeOffice key={who} who={who} /> : <AdminDoors />) : <RealDoor />;
+  return <>{office}<SheetChecks /></>;
 }
 
 function RealDoor() {

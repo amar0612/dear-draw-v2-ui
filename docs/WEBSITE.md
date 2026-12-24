@@ -32,3 +32,9 @@ display unit). `VITE_ADS_PREVIEW=1` draws striped boxes in their place; never up
 VITE_ADS_PREVIEW=1 VITE_DATA_MODE=api VITE_RESULTS_URL=<files address> npx vite build --outDir dist-live --sourcemap false
 node scripts/preview-worker.mjs dist-live <folder>   # then `wrangler deploy` in that folder
 ```
+
+## Official sheet check on the admin page
+
+`/settings/administration` shows the daily check against the official sheets (backend `tools/gazette-verify`), read from
+`VITE_CHECKS_URL`. A missing sheet is listed after two tries; differing numbers at once. The admin sign-in is not open yet, so anyone
+who knows the address can see this card. It holds draws, outcomes and times only.

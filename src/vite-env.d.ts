@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
   /** Address of the published results files. Used instead of the API. */
   readonly VITE_RESULTS_URL?: string;
+  /** Website: address of the daily official sheet report, shown on the admin page. */
+  readonly VITE_CHECKS_URL?: string;
   /** Website: Google AdSense account ("ca-pub-…") and ad unit. No ads unless both are set. */
   readonly VITE_ADSENSE_CLIENT?: string;
   readonly VITE_ADSENSE_SLOT?: string;
