@@ -5,6 +5,7 @@ import type { Result } from "../api/types";
 import { toneOf } from "../app/release";
 import { RESULTS_ONLY } from "../app/features";
 import { useResultText } from "../i18n/format";
+import { AdSlot } from "../components/AdSlot";
 import { NumberTiles } from "../components/home/NumberTiles";
 import { TimeTrain } from "../components/stage/TimeTrain";
 import { EmptyBlock, ErrorBlock } from "../components/StatusBlocks";
@@ -175,6 +176,7 @@ export function HistoryPage() {
 
       <GoToDate key={selected ?? ""} today={today} value={selected ?? ""} onGo={(d) => go({ definition, month: monthOf(d), day: d })} />
       {RESULTS_ONLY ? null : <CheckNumber onCheck={(entry) => navigate(numberPath(entry))} />}
+      {dayRows.length ? <AdSlot after={4} /> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useDefinitions, useResultsHistory, type HistoryFilters } from "../api/queries";
+import { AdSlot } from "../components/AdSlot";
 import { IndependenceNote } from "../components/IndependenceNote";
 import { NumberSearch } from "../components/NumberSearch";
 import { DigitChart } from "../components/insights/DigitChart";
@@ -152,6 +153,7 @@ export function InsightsPage() {
           </Reveal>
         </Nightfall>
       )}
+      {results.length ? <AdSlot after={4} /> : null}
     </>
   );
 }

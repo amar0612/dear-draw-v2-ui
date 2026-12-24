@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -28,5 +28,19 @@ describe("AdSlot", () => {
     expect(scripts()).toHaveLength(1);
     expect((window as { adsbygoogle?: unknown[] }).adsbygoogle).toHaveLength(2);
     expect(document.querySelector("ins")).toHaveAttribute("data-ad-client", "ca-pub-1234567890123456");
+  });
+
+  it("waits for repeated taps on pages people explore, and only appears when the page changes", async () => {
+    vi.stubEnv("VITE_ADS_PREVIEW", "1");
+    vi.resetModules();
+    const { AdSlot } = await import("./AdSlot");
+    const { Link, MemoryRouter: Router } = await import("react-router");
+    render(<Router><Link to="/?month=1">Earlier</Link><button>Tap</button><AdSlot after={4} /></Router>);
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByText("Earlier"));
+    expect(screen.queryByTestId("ad-preview")).toBeNull();
+    fireEvent.click(screen.getByText("Tap"));
+    expect(screen.queryByTestId("ad-preview")).toBeNull();
+    fireEvent.click(screen.getByText("Earlier"));
+    expect(screen.getByTestId("ad-preview")).toBeInTheDocument();
   });
 });

@@ -9,7 +9,11 @@ display unit). `VITE_ADS_PREVIEW=1` draws striped boxes in their place; never up
 
 - One ad on Home, under the latest results, and one on a draw page, under the full result (`src/components/AdSlot.tsx`). None on
   empty or error pages.
-- Keep AdSense "Auto ads" off, so Google does not place ads elsewhere, such as next to a winning number.
+- One at the end of History, Insights and a number's page, only after 4 taps in the visit, and added when the page next changes.
+- None on the shop, sign-in and settings pages: they are forms, not reading pages.
+- Full-screen ads between pages: only Google's own "vignette" format, which Google spaces out itself. Never our own pop-up, and
+  never an ad that opens because of a tap. If used, turn on vignettes alone under Auto ads and check them on this site first.
+- Keep every other AdSense "Auto ads" format off, so Google does not place ads elsewhere, such as next to a winning number.
 - In AdSense, block gambling, betting and ticket-seller ads.
 - `ads.txt` belongs on `evalixon.com`: `google.com, pub-<16 digits>, DIRECT, f08c47fec0942fa0`.
 - Before the first ad: a privacy page for the website that covers Google's cookies, and Google's consent message for visitors from

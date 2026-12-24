@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useResultsHistory } from "../api/queries";
+import { AdSlot } from "../components/AdSlot";
 import { NightSky, Telescope } from "../components/insights/Observatory";
 import { Nightfall } from "../components/insights/Nightfall";
 import { Reveal } from "../components/insights/Reveal";
@@ -165,6 +166,7 @@ export function NumberPage() {
           ) : null}
           </Reveal>
           </Nightfall>
+          {hits.length ? <AdSlot after={4} /> : null}
         </>
       )}
     </>
