@@ -13,7 +13,7 @@ import { PUBLICATION_WINDOW_MS, previousScheduled } from "../domain/schedule";
 import { useNow } from "../hooks/useNow";
 import { Countdown } from "./Countdown";
 import { NumberTiles } from "./home/NumberTiles";
-import { DrawStateBadge } from "./Badges";
+import { DrawStateBadge, VerifiedTick } from "./Badges";
 import { DrawStatePanel, InconsistentPanel } from "./DrawStatePanel";
 import { ErrorBlock, Skeleton } from "./StatusBlocks";
 import { IconCrown, IconMoon, IconSun, IconSunset } from "./icons";
@@ -113,7 +113,7 @@ export function DrawSpotlight({ definition, latest }: { definition: DrawDefiniti
         {shown && head ? (
           <>
             <p className="tk__when">
-              <IconCrown aria-hidden="true" /> {head.label} · {when}
+              <IconCrown aria-hidden="true" /> {head.label} · {when} <VerifiedTick result={shown} compact />
             </p>
             {head.entries.map((e) => (
               <Link key={e} to={`${numberPath(e)}?from=${encodeURIComponent(shown.draw_id)}`} className="tk__number" title={`History of ${e}`}>

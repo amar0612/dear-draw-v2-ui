@@ -36,6 +36,9 @@ The backend contract (`contract/openapi-v1.json`, pinned in `contract/README.md`
 | `mock` (default) | In-browser synthetic API. Persistent "Synthetic demo data" banner; result boards carry a *Synthetic* tag; source names are fictional. |
 | `api` | `fetch` against `VITE_API_BASE_URL`. **Do not use until a host is approved.** With no host it fails closed with "Results service not configured", never falling back to mock data. |
 
+`npm run build:live` builds the site on the staging results API into `dist-live/` (owner decision D22). Results are real; shops, tickets and
+prices stay a labelled demo. It publishes nothing.
+
 Mock scenarios for exercising UI states (mock mode only): append
 `?mock=empty`, `?mock=unavailable`, `?mock=error`, `?mock=slow` or
 `?mock=default` to any URL. The choice persists for the tab session.
@@ -68,7 +71,7 @@ Components never import a concrete client (enforced by ESLint
   renders a state panel; components have no result to render. Tested for all
   five non-published states with a result deliberately injected.
 - **Verification:** a result that is not `verified` says "Provisional. This result may
-  still change." on its page. `displayVerification` never upgrades an unknown value.
+  still change." on its page; a verified one shows a green tick on its page, its home card and in result lists. `displayVerification` never upgrades an unknown value.
 - **Provenance:** carried in the API result but not shown on the result page (owner decision, 23 Dec 2026).
 - **Tiers:** rendered in array order with API labels; positions only for
   `ordered` tiers.
