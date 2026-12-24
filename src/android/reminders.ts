@@ -57,6 +57,8 @@ export function planReminders(defs: DrawDefinition[], ids: readonly string[], no
       title: d.name,
       body: t("an.remindBody"),
       channelId: CHANNEL,
+      // Otherwise the plugin opens Android's "Alarms and reminders" page, whose switch is dead without the permission this app leaves out.
+      isExactNotification: false,
       schedule: { at: new Date(Date.parse(s.at) + REMIND_AFTER_MS), allowWhileIdle: true },
       extra: { definition: d.id }
     }));

@@ -64,6 +64,10 @@ describe("reminders on the phone", () => {
     expect(waiting()).toEqual([]);
   });
 
+  it("never sends anyone to Android's exact alarm page", () => {
+    for (const p of planReminders(DEFS, ALL, NOW, t)) expect(p.isExactNotification).toBe(false);
+  });
+
   it("sets nothing without permission", async () => {
     await syncReminders(DEFS, ALL, NOW, t);
     expect(waiting()).toEqual([]);
