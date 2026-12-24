@@ -4,7 +4,7 @@ For the owner to review. Written for release 1: results only, no ads.
 
 ## App name (30 characters at most)
 
-Dear Draw: Lottery Results
+Dear Draw: Daily Results
 
 ## Short description (80 at most)
 
@@ -46,6 +46,7 @@ Always check the official result before you claim a prize:
 
 If playing stops being fun, take a break or talk to someone you trust.
 
+A product by EVALIXON
 Questions: hello@evalixon.com
 ```
 
@@ -55,7 +56,7 @@ Questions: hello@evalixon.com
 |---|---|
 | App or game, price | App, free |
 | Category | Entertainment |
-| Contact email | hello@evalixon.com (check that it receives mail) |
+| Contact email | hello@evalixon.com (owner confirmed it receives mail) |
 | Privacy policy | Public address of `docs/store/privacy.html` (not published yet) |
 | Contains ads | No. Change it in the update that adds them |
 | Target age | 18 and over only |

@@ -94,6 +94,7 @@ describe("results-only Android app", () => {
     expect(screen.getByText(/does not sell or promote online lottery tickets.*18 and over/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Nagaland State Lotteries" })).toHaveAttribute("href", "https://www.nagalandlotteries.com");
     expect(screen.getByRole("link", { name: "Sikkim State Lotteries" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "A product by EVALIXON" })).toHaveAttribute("href", "https://www.evalixon.com");
     expect(screen.getByRole("heading", { name: "Thank you, Sambad" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "sambad.com" })).toHaveAttribute("href", "https://sambad.com");
     await userEvent.click(screen.getByRole("button", { name: "हिन्दी" }));

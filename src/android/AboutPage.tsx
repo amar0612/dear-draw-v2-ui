@@ -44,6 +44,7 @@ export function AboutPage() {
         </ul>
         <p>{t("an.noSales")}</p>
         <p>{t("an.questions")} <a href="mailto:hello@evalixon.com">hello@evalixon.com</a></p>
+        <p lang="en"><a href="https://www.evalixon.com" target="_blank" rel="noreferrer">A product by EVALIXON</a></p>
         <p className="about__version">{t("an.version", { v: __APP_VERSION__ })}{baseUrl?.includes("staging") ? " · test build" : ""}</p>
       </section>
       <section className="about" aria-labelledby="thanks-title">
