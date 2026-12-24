@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useRestOffscreen } from "../../hooks/useRestOffscreen";
 import { useT } from "../../i18n";
 import { StageArt, type StageTone } from "./StageArt";
 import "./stage.css";
@@ -22,6 +23,8 @@ export function DrawStage({ tone, onSwipe, children }: { tone: StageTone; onSwip
   const [sparks, setSparks] = useState<Spark[]>([]);
   const down = useRef<{ x: number; y: number } | null>(null);
   const count = useRef(0);
+  const scene = useRef<HTMLElement>(null);
+  useRestOffscreen(scene);
   const [found, setFound] = useState(false);
 
   function onDown(e: PointerEvent<HTMLElement>) {
@@ -43,7 +46,7 @@ export function DrawStage({ tone, onSwipe, children }: { tone: StageTone; onSwip
   const done = (id: number) => setSparks((s) => s.filter((k) => k.id !== id));
 
   return (
-    <header className="stage" data-tone={tone} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { down.current = null; }}>
+    <header ref={scene} className="stage" data-tone={tone} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { down.current = null; }}>
       <StageArt tone={tone} />
       <div className="stage__sparks" aria-hidden="true">
         {sparks.map((s) => (

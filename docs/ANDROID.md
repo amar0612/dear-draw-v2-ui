@@ -8,7 +8,7 @@ app; only results come from the network.
 ## Release 1: results only
 
 Home, the 1 PM, 6 PM and 8 PM draws, history, settings, about and privacy. Result sheets show warm numbers (lines and flames)
-and past wins on tap, by owner decision of 24 December 2026. Risk: Google Play may read them as gambling tips at review. `src/android/routes.tsx` lists every screen.
+and past wins on tap, by owner decision of 24 December 2026. The flames are a still picture: animated ones made scrolling lag. Risk: Google Play may read them as gambling tips at review. `src/android/routes.tsx` lists every screen.
 
 Not in the app: sign-in, saved numbers, the number check, number history page, insights, near numbers, shops,
 ledgers, payments, ads, alerts and synthetic data. They are left out of the bundle, not hidden:

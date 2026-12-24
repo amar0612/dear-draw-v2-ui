@@ -1,4 +1,5 @@
-import { memo, type CSSProperties, type ReactNode } from "react";
+import { useRef, memo, type CSSProperties, type ReactNode } from "react";
+import { useRestOffscreen } from "../../hooks/useRestOffscreen";
 import type { DrawDefinition } from "../../api/types";
 import { RELEASE_1_DRAWS } from "../../app/release";
 import { dayOfWeek, todayIn, zonedToUtcIso } from "../../domain/time";
@@ -75,6 +76,8 @@ function NextDraw({ definitions, timeZone }: { definitions: DrawDefinition[]; ti
  */
 export function SkyHero({ definitions, timeZone, action }: { definitions: DrawDefinition[]; timeZone: string; action?: ReactNode }) {
   const { t, date } = useResultText();
+  const scene = useRef<HTMLElement>(null);
+  useRestOffscreen(scene);
   const now = useNow(30_000);
   const hours = localHours(now, timeZone);
   const phase = phaseOf(hours);
@@ -85,7 +88,7 @@ export function SkyHero({ definitions, timeZone, action }: { definitions: DrawDe
   const next = soonest(definitions, now);
 
   return (
-    <header className="sky" data-phase={phase}>
+    <header ref={scene} className="sky" data-phase={phase}>
       <div className="sky__stars" aria-hidden="true">
         {STARS.map((s) => <i key={s.x} style={{ left: `${s.x}%`, top: `${s.y}%`, "--d": `${s.d}s` } as CSSProperties} />)}
       </div>

@@ -1541,50 +1541,6 @@ body {
   overflow: hidden;
   border-radius: inherit;
 }
-.flames__heat {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(100% 55% at 50% 105%, rgb(255 200 80 / 0.7), rgb(255 90 15 / 0.45) 45%, rgb(160 20 0 / 0.2) 75%, transparent 95%);
-  animation: heat-pulse 1.6s ease-in-out infinite alternate;
-}
-@keyframes heat-pulse {
-  from { opacity: 0.75; }
-  to { opacity: 1; }
-}
-.flames i {
-  position: absolute;
-  left: var(--x);
-  bottom: -8%;
-  height: 62%;
-  aspect-ratio: 1;
-  translate: -50% 0;
-  border-radius: 50% 0 50% 50%;
-  background: radial-gradient(circle at 32% 68%, #fffbe0 0%, #ffe066 18%, #ff9a1f 42%, #ff4a0e 62%, rgb(200 20 0 / 0.6) 74%, transparent 82%);
-  filter: blur(0.6px);
-  mix-blend-mode: screen;
-  opacity: 0.95;
-  transform-origin: 50% 100%;
-  transform: rotate(-45deg) scale(var(--s));
-  animation: flame 0.9s ease-in-out var(--d) infinite;
-}
-@keyframes flame {
-  0%, 100% {
-    transform: rotate(-45deg) scale(var(--s));
-    opacity: 0.85;
-  }
-  30% {
-    transform: rotate(-41deg) scale(calc(var(--s) * 1.18)) translate(-8%, -10%);
-    opacity: 1;
-  }
-  55% {
-    transform: rotate(-49deg) scale(calc(var(--s) * 0.88)) translate(6%, 2%);
-    opacity: 0.7;
-  }
-  80% {
-    transform: rotate(-44deg) scale(calc(var(--s) * 1.08)) translate(-4%, -6%);
-    opacity: 0.95;
-  }
-}
 .heat-chip.is-fire {
   padding: 2px 10px;
 }
@@ -1855,8 +1811,6 @@ a.chip {
   .is-fire::after,
   .popup,
   .popup-scrim,
-  .flames i,
-  .flames__heat,
   .popup::after,
   .popup__row,
   .popup__head,
@@ -4214,3 +4168,6 @@ html[data-ledger] .aurora { display: none; }
 html[data-ledger="light"] .mock-banner { border-color: #cfc4e6; background: #f4f0fb; color: #3d3357; }
 html[data-ledger="light"] .mock-banner strong { color: #5a3aa3; }
 html[data-ledger="light"] .mock-banner__icon { color: #5a3aa3; }
+
+/* Decorative scenes rest while scrolled out of view (useRestOffscreen). */
+[data-rest], [data-rest] *, [data-rest] *::before, [data-rest] *::after { animation-play-state: paused !important; }

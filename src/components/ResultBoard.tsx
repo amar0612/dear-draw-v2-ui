@@ -6,6 +6,7 @@ import { useApiRuntime } from "../api/context";
 import { RESULTS_ONLY } from "../app/features";
 import { MockBadge } from "./Badges";
 import { useHitIndex } from "../hooks/useHitIndex";
+import { useRestOffscreen } from "../hooks/useRestOffscreen";
 import { useReading } from "../hooks/useReading";
 import { endingKey, levelsByRank, pastHits, warmthOf, type PastHit } from "../domain/warmth";
 import { ENDING_RE } from "../domain/numberHistory";
@@ -50,9 +51,11 @@ const Rosette = () => (
 );
 
 /** Paper flags across the top of the board. */
-const Bunting = () => (
-  <svg className="bunting" viewBox="0 0 360 44" aria-hidden="true"><path d="M0 4Q90 26 180 12T360 4" fill="none" stroke="#3b2110" strokeWidth="2" />{[[18, 9], [52, 14.500], [86, 16.500], [120, 16], [154, 13.500], [206, 9.500], [240, 8], [274, 8], [308, 7.500], [342, 6]].map(([x, y], i) => <path key={x} d={`M${(x ?? 0) - 13} ${y}h26l-13 24z`} fill={["#c3291d", "#f3c451", "#1f7a55", "#fff6e2", "#2c5fb3"][i % 5]} />)}</svg>
-);
+function Bunting() {
+  const ref = useRef<SVGSVGElement>(null);
+  useRestOffscreen(ref);
+  return <svg ref={ref} className="bunting" viewBox="0 0 360 44" aria-hidden="true"><path d="M0 4Q90 26 180 12T360 4" fill="none" stroke="#3b2110" strokeWidth="2" />{[[18, 9], [52, 14.500], [86, 16.500], [120, 16], [154, 13.500], [206, 9.500], [240, 8], [274, 8], [308, 7.500], [342, 6]].map(([x, y], i) => <path key={x} d={`M${(x ?? 0) - 13} ${y}h26l-13 24z`} fill={["#c3291d", "#f3c451", "#1f7a55", "#fff6e2", "#2c5fb3"][i % 5]} />)}</svg>;
+}
 
 /** Key to the colours; the swatches use the same styles as the numbers. The full rule opens on request. */
 function WarmthLegend({ scanned, oldest, loading }: { scanned: number; oldest: string | null; loading: boolean }) {
