@@ -34,6 +34,7 @@ Test build, installs next to the store app as "Dear Draw Test":
 
 ```bash
 export VITE_API_BASE_URL=<staging results API address>   # or VITE_RESULTS_URL=<results files address>
+# staging files: https://pub-0147ccd3361244149f895cfeb8172551.r2.dev (test address, rate-limited)
 npm run android:sync
 cd android && ./gradlew assembleDebug
 # android/app/build/outputs/apk/debug/app-debug.apk

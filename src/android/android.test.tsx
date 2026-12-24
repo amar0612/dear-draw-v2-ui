@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { ApiProvider } from "../api/context";
 import { resetLang, setLang } from "../i18n";
 import { en } from "../i18n/en";
@@ -114,6 +114,20 @@ describe("strings", () => {
 
 describe("network", () => {
   const url = "https://results.example/v1/health";
+  // Addresses set for a build in the same shell must not reach the tests.
+  beforeEach(() => { vi.stubEnv("VITE_API_BASE_URL", ""); vi.stubEnv("VITE_RESULTS_URL", ""); });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("reads the published files instead of the API when their address is set, through the same network stack", async () => {
+    const feed = { schema: 1, checked_at: new Date().toISOString(), from: "2026-12-01", definitions: [], latest: [result], draws: [], months: [] };
+    get.mockResolvedValue({ status: 200, data: feed });
+    const { api, baseUrl } = createAndroidRuntime("https://api.example", "https://files.example");
+    expect(baseUrl).toBe("https://files.example");
+    await expect(api.getLatestResults()).resolves.toEqual({ data: [result] });
+    expect(get.mock.calls.map(([o]) => (o as { url: string }).url)).toEqual(["https://files.example/v1/feed.json"]);
+    // A bad files address fails closed; it never falls back to the API.
+    await expect(createAndroidRuntime("https://api.example", "http://files.example").api.getLatestResults()).rejects.toMatchObject({ kind: "not_configured" });
+  });
 
   it("reads results through the phone's own network stack", async () => {
     get.mockResolvedValue({ status: 200, data: { status: "ok" } });
@@ -140,7 +154,6 @@ describe("network", () => {
   });
 
   it.each([undefined, "", "http://results.example"])("fails closed for the address %s", async (address) => {
-    vi.stubEnv("VITE_API_BASE_URL", ""); // the address of a build in the same shell
     await expect(createAndroidRuntime(address).api.getLatestResults()).rejects.toMatchObject({ kind: "not_configured" });
     expect(get).not.toHaveBeenCalled();
   });
