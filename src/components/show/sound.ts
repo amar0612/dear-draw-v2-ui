@@ -20,10 +20,11 @@ export function setSoundOn(on: boolean) {
 export class ShowSound {
   private ctx: AudioContext | null = null;
   private readonly voice: (typeof VOICES)[StageTone];
-  constructor(tone: StageTone) { this.voice = VOICES[tone]; }
+  /** `air`: the wind under the whole show. Single notes elsewhere go without it. */
+  constructor(tone: StageTone, private readonly air = true) { this.voice = VOICES[tone]; }
 
   private at(): AudioContext | null {
-    if (!this.ctx && typeof AudioContext !== "undefined") { this.ctx = new AudioContext(); this.breeze(this.ctx); }
+    if (!this.ctx && typeof AudioContext !== "undefined") { this.ctx = new AudioContext(); if (this.air) this.breeze(this.ctx); }
     void this.ctx?.resume();
     return this.ctx;
   }

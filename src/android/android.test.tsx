@@ -40,7 +40,7 @@ function open(path: string) {
 afterEach(() => { vi.unstubAllEnvs(); get.mockReset(); resetLang(); });
 
 describe("results-only Android app", () => {
-  it("offers only home, the three draws, history and settings", async () => {
+  it("offers only home, the three draws, history, settings and the lantern game", async () => {
     open("/");
     const nav = screen.getAllByRole("navigation", { name: "Main" }).at(-1);
     expect(within(nav as HTMLElement).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "1 PM", "6 PM", "8 PM", "History"]);
@@ -48,7 +48,7 @@ describe("results-only Android app", () => {
     expect(document.querySelector(".topbar")).toBeNull();
     expect(screen.getAllByRole("link", { name: "Settings" }).map((a) => a.getAttribute("href"))).toEqual(["/about", "/about"]);
     expect(screen.queryByTestId("scratch")).toBeNull();
-    for (const a of document.querySelectorAll("a[href]")) expect(a.getAttribute("href")).toMatch(/^(#main|\/(|about|history|results\/.*|draws\/.*))$/);
+    for (const a of document.querySelectorAll("a[href]")) expect(a.getAttribute("href")).toMatch(/^(#main|\/(|about|history|play|results\/.*|draws\/.*))$/);
   });
 
   it.each(["/premium", "/insights", "/saved", "/numbers/98148", "/settings/administration"])("has no screen at %s", async (path) => {

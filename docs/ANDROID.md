@@ -35,6 +35,11 @@ renewed each time the app opens. Without exact alarms Android may deliver them s
 
 Permissions: `INTERNET`, and for reminders `POST_NOTIFICATIONS` (asked when one is turned on), `RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK`.
 
+## Lantern game
+
+`src/android/LanternGame.tsx`, at `/play`, opened from the lantern on Home. It keeps one number on the phone, the best score. Keep it free of
+prizes, coins, spins, streaks and lucky numbers: next to lottery results those can read as gambling. Sound is off until turned on.
+
 ## Build
 
 Needs Java 21, the Android SDK (platform 37) with `ANDROID_HOME` set, and Node 24 for `android:sync` (Capacitor's

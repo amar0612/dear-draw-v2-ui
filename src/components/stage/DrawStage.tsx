@@ -1,6 +1,7 @@
-import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { useRestOffscreen } from "../../hooks/useRestOffscreen";
 import { useT } from "../../i18n";
+import { ShowSound, soundOn } from "../show/sound";
 import { StageArt, type StageTone } from "./StageArt";
 import "./stage.css";
 
@@ -26,6 +27,8 @@ export function DrawStage({ tone, onSwipe, children }: { tone: StageTone; onSwip
   const scene = useRef<HTMLElement>(null);
   useRestOffscreen(scene);
   const [found, setFound] = useState(false);
+  const audio = useRef<ShowSound | null>(null);
+  useEffect(() => () => { audio.current?.close(); audio.current = null; }, [tone]);
 
   function onDown(e: PointerEvent<HTMLElement>) {
     down.current = (e.target as Element).closest("a, button, input, label") ? null : { x: e.clientX, y: e.clientY };
@@ -41,6 +44,7 @@ export function DrawStage({ tone, onSwipe, children }: { tone: StageTone; onSwip
     setFound(true);
     const r = e.currentTarget.getBoundingClientRect();
     const id = ++count.current;
+    if (soundOn()) (audio.current ??= new ShowSound(tone, false)).step(id * 3);
     setSparks((s) => [...s.slice(-7), { id, x: e.clientX - r.left, y: e.clientY - r.top, seed: id * 47 }]);
   }
   const done = (id: number) => setSparks((s) => s.filter((k) => k.id !== id));

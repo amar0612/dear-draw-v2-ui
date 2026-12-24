@@ -1,17 +1,26 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { useApiRuntime } from "../api/context";
 import { IconArrow } from "../components/icons";
 import { LanguageArt, LawArt } from "../components/layout/topArt";
+import { setSoundOn, soundOn } from "../components/show/sound";
 import { LANGS, setLang, useLang, useT } from "../i18n";
 import { ReminderSettings } from "./ReminderSettings";
 import "../pages/settings.css";
 import "./android.css";
 
-/** Settings and about: language, who we are not, where to check, privacy. */
+const SoundArt = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M4 12h5l8-7v22l-8-7H4z" fill="#ffd05c" /><path d="M21 11.500c2.500 2.500 2.500 6.500 0 9M24.500 8c4.500 4.500 4.500 11.500 0 16" fill="none" stroke="#7fd4ff" strokeWidth="2.400" strokeLinecap="round" />
+  </svg>
+);
+
+/** Settings and about: language, reminders, sound, who we are not, where to check, privacy. */
 export function AboutPage() {
   const t = useT();
   const lang = useLang();
   const { baseUrl } = useApiRuntime();
+  const [sound, setSound] = useState(soundOn);
   return (
     <div className="prefs">
       <h1>{t("set.title")}</h1>
@@ -20,6 +29,10 @@ export function AboutPage() {
         <div role="group" aria-label={t("lang.title")}>{LANGS.map((l) => <button type="button" key={l.id} lang={l.id} aria-pressed={l.id === lang} onClick={() => setLang(l.id)}>{l.label}</button>)}</div>
       </section>
       <ReminderSettings />
+      <section className="prefs__row prefs__row--open">
+        <SoundArt /><span><b>{t("r.sound")}</b>{t("an.soundText")}</span>
+        <div role="group" aria-label={t("r.sound")}>{[true, false].map((on) => <button type="button" key={String(on)} aria-pressed={sound === on} onClick={() => { setSoundOn(on); setSound(on); }}>{t(on ? "an.on" : "an.off")}</button>)}</div>
+      </section>
       <section className="about" aria-labelledby="about-title">
         <h2 id="about-title">{t("an.about")}</h2>
         <p><strong>{t("an.independent")}</strong></p>
