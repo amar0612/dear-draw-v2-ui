@@ -9,6 +9,16 @@ npm run web                      # dist-web/
 VITE_ADS_PREVIEW=1 npm run web   # striped boxes where ads would go; never upload this one
 ```
 
+## Preview
+
+`https://dd2-web-preview.dear-draw-v2.workers.dev` (Worker `dd2-web-preview`, not listed by search engines). Delete it once the real
+site is live, and take its address off the results files' CORS rule.
+
+```bash
+VITE_ADS_PREVIEW=1 npm run web
+node scripts/preview-worker.mjs dist-web <folder>   # then `wrangler deploy` in that folder
+```
+
 ## Ads (Google AdSense)
 
 Off unless both are set: `VITE_ADSENSE_CLIENT` (`ca-pub-` and 16 digits) and `VITE_ADSENSE_SLOT` (one responsive display unit).
