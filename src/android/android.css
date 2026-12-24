@@ -26,3 +26,4 @@ html:is([lang^="hi"], [lang^="bn"]) body * { letter-spacing: normal !important; 
 body .popup-scrim { backdrop-filter: none; background: rgb(4 7 18 / 0.86); }
 
 .prefs__note { grid-column: 1 / -1; margin: 0; padding: var(--s-3); border-radius: 12px; background: #ffe3a1; color: #2b1804; font-size: 0.9375rem; line-height: 1.4; }
+.prefs__row--open .prefs__test { grid-column: 1 / -1; border-style: dashed; }

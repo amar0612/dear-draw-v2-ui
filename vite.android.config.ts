@@ -46,6 +46,7 @@ export default defineConfig({
     "import.meta.env.VITE_RESULTS_ONLY": JSON.stringify("1"),
     "import.meta.env.VITE_API_BASE_URL": JSON.stringify(files ? "" : address),
     "import.meta.env.VITE_RESULTS_URL": JSON.stringify(files),
+    "import.meta.env.VITE_TEST_BUILD": JSON.stringify(store ? "" : "1"),
     __APP_VERSION__: JSON.stringify(version)
   },
   plugins: [

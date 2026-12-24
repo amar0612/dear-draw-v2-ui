@@ -65,12 +65,23 @@ export function planReminders(defs: DrawDefinition[], ids: readonly string[], no
   });
 }
 
+const TEST_ID = 1;
+
+/** Test builds only: one reminder a minute from now, set the same way as the real ones. */
+export async function sendTestReminder(now: Date, t: T) {
+  await LocalNotifications.createChannel({ id: CHANNEL, name: t("an.remind"), importance: 3 });
+  await LocalNotifications.schedule({ notifications: [{
+    id: TEST_ID, title: "Nagaland Dear 1 PM", body: t("an.remindBody"), channelId: CHANNEL, isExactNotification: false,
+    schedule: { at: new Date(now.getTime() + 60_000), allowWhileIdle: true }, extra: { definition: "nl-dear-1pm" }
+  }] });
+}
+
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Replaces every waiting reminder with the current plan. Calls run one after another. */
 export function syncReminders(defs: DrawDefinition[], ids: readonly string[], now: Date, t: T): Promise<unknown> {
   queue = queue.catch(() => undefined).then(async () => {
-    const { notifications } = await LocalNotifications.getPending();
+    const notifications = (await LocalNotifications.getPending()).notifications.filter((n) => n.id !== TEST_ID);
     if (notifications.length) await LocalNotifications.cancel({ notifications: notifications.map(({ id }) => ({ id })) });
     if (!ids.length || !(await isAllowed())) return;
     await LocalNotifications.createChannel({ id: CHANNEL, name: t("an.remind"), importance: 3 });

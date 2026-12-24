@@ -84,6 +84,21 @@ describe("reminders on the phone", () => {
 });
 
 describe("reminder settings", () => {
+  it("offers a test reminder in test builds only, and a new plan leaves it waiting", async () => {
+    render(<ReminderSettings />);
+    expect(screen.queryByRole("button", { name: /test reminder/ })).toBeNull();
+    cleanup();
+    vi.stubEnv("VITE_TEST_BUILD", "1");
+    render(<ReminderSettings />);
+    await userEvent.click(screen.getByRole("button", { name: /test reminder/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/^Set at/);
+    expect(waiting()).toHaveLength(1);
+    await syncReminders(DEFS, ["nl-dear-1pm"], NOW, t);
+    await syncReminders(DEFS, [], NOW, t);
+    expect(waiting().map((w) => w.id)).toEqual([1]);
+    vi.unstubAllEnvs();
+  });
+
   it("is off at first, asks once, and remembers the choice", async () => {
     render(<ReminderSettings />);
     const one = screen.getByRole("button", { name: "1 PM" });
