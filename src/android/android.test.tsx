@@ -1,3 +1,4 @@
+import privacyHtml from "../../docs/store/privacy.html?raw";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -40,7 +41,7 @@ function open(path: string) {
 afterEach(() => { vi.unstubAllEnvs(); get.mockReset(); resetLang(); });
 
 describe("results-only Android app", () => {
-  it("offers only home, the three draws, history, settings and the lantern game", async () => {
+  it("offers only home, the three draws, history and settings", async () => {
     open("/");
     const nav = screen.getAllByRole("navigation", { name: "Main" }).at(-1);
     expect(within(nav as HTMLElement).getAllByRole("link").map((l) => l.textContent)).toEqual(["Home", "1 PM", "6 PM", "8 PM", "History"]);
@@ -48,10 +49,10 @@ describe("results-only Android app", () => {
     expect(document.querySelector(".topbar")).toBeNull();
     expect(screen.getAllByRole("link", { name: "Settings" }).map((a) => a.getAttribute("href"))).toEqual(["/about", "/about"]);
     expect(screen.queryByTestId("scratch")).toBeNull();
-    for (const a of document.querySelectorAll("a[href]")) expect(a.getAttribute("href")).toMatch(/^(#main|\/(|about|history|play|results\/.*|draws\/.*))$/);
+    for (const a of document.querySelectorAll("a[href]")) expect(a.getAttribute("href")).toMatch(/^(#main|\/(|about|history|results\/.*|draws\/.*))$/);
   });
 
-  it.each(["/premium", "/insights", "/saved", "/numbers/98148", "/settings/administration"])("has no screen at %s", async (path) => {
+  it.each(["/premium", "/insights", "/saved", "/play", "/numbers/98148", "/settings/administration"])("has no screen at %s", async (path) => {
     open(path);
     expect(await screen.findByText("Page not found")).toBeInTheDocument();
   });
@@ -90,6 +91,7 @@ describe("results-only Android app", () => {
   it("says it is independent and links to the official lotteries", async () => {
     open("/about");
     expect(await screen.findByText(/not run by, approved by or connected to any government/)).toBeInTheDocument();
+    expect(screen.getByText(/does not sell or promote online lottery tickets.*18 and over/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Nagaland State Lotteries" })).toHaveAttribute("href", "https://www.nagalandlotteries.com");
     expect(screen.getByRole("link", { name: "Sikkim State Lotteries" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Thank you, Sambad" })).toBeInTheDocument();
@@ -97,6 +99,17 @@ describe("results-only Android app", () => {
     await userEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
     expect(document.documentElement.lang).toBe("hi-IN");
     expect(screen.getByRole("heading", { name: "धन्यवाद, Sambad" })).toBeInTheDocument();
+  });
+});
+
+describe("privacy", () => {
+  it("says the same in the app and on the public page", async () => {
+    open("/privacy");
+    const flat = (el: Element | null) => [...(el?.querySelectorAll("h2, p") ?? [])].map((e) => e.textContent?.replace(/\s+/g, " ").trim());
+    const web = new DOMParser().parseFromString(privacyHtml, "text/html");
+    const here = flat((await screen.findByRole("heading", { name: "Privacy" })).parentElement);
+    expect(here.length).toBeGreaterThan(10);
+    expect(flat(web.querySelector("main"))).toEqual(here);
   });
 });
 

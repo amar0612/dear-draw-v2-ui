@@ -7,7 +7,6 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { AndroidShell } from "./AndroidShell";
 import { HomeAction } from "./HomeAction";
 import { AboutPage } from "./AboutPage";
-import { LanternGame } from "./LanternGame";
 import { PrivacyPage } from "./PrivacyPage";
 
 /** Every screen of the Android app, release 1. Anything not listed here is not in the app. */
@@ -20,7 +19,6 @@ export const androidRoutes: RouteObject[] = [
       { path: "draws/:drawId", element: <DrawPage /> },
       { path: "history", element: <HistoryPage /> },
       { path: "about", element: <AboutPage /> },
-      { path: "play", element: <LanternGame /> },
       { path: "privacy", element: <PrivacyPage /> },
       { path: "*", element: <NotFoundPage /> }
     ]

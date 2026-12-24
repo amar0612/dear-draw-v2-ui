@@ -35,10 +35,7 @@ renewed each time the app opens. Without exact alarms Android may deliver them s
 
 Permissions: `INTERNET`, and for reminders `POST_NOTIFICATIONS` (asked when one is turned on), `RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK`.
 
-## Lantern game
-
-`src/android/LanternGame.tsx`, at `/play`, opened from the lantern on Home. It keeps one number on the phone, the best score. Keep it free of
-prizes, coins, spins, streaks and lucky numbers: next to lottery results those can read as gambling. Sound is off until turned on.
+The lantern game tried in 1.0.7 and 1.0.8 was taken out before release 1. Its code is in commit `c9c5b1bd`.
 
 ## Build
 
@@ -83,8 +80,8 @@ keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4
 - [ ] Sambad's written answer on serving its results to our app from our own server
 - [ ] Google Play's gambling policy read in full against this app
 - [ ] Legal review
-- [ ] Privacy policy on a public web page, with the same text as `src/android/PrivacyPage.tsx`
+- [ ] Privacy policy on a public web page: `docs/store/privacy.html` (a test keeps it the same as `src/android/PrivacyPage.tsx`)
 - [ ] Hindi and Bengali checked by a native speaker; the privacy page is English only (`docs/TRANSLATION.md`)
 - [ ] Tested on real phones, including an old, low-cost one
-- [ ] Store listing: icon, feature graphic, screenshots, descriptions, Data safety, content rating, target age 18+
+- [ ] Store listing (draft: `docs/store/LISTING.md`): icon, feature graphic, screenshots, descriptions, Data safety, content rating, target age 18+
 - [ ] Closed test, if the Play Console account requires one

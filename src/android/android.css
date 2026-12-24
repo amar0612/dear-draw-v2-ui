@@ -13,12 +13,11 @@
 .shell--bare .ribbon { top: calc(6px + env(safe-area-inset-top)); }
 .shell--bare .prize { scroll-margin-top: calc(90px + env(safe-area-inset-top)); }
 .sky__action { position: absolute; z-index: 3; top: 12px; right: 12px; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 50%; background: rgb(7 11 32 / 0.45); }
-.sky__action--2 { right: 68px; }
 .sky__action svg { width: 26px; height: 26px; }
 .sky__action:active { transform: scale(0.94); }
 .sky__action:focus-visible { outline: 3px solid var(--cyan); }
-/* The greeting and title keep clear of the buttons. */
-.shell--bare .sky__hello { padding-right: 104px; }
+/* The greeting and title keep clear of the button. */
+.shell--bare .sky__hello { padding-right: 48px; }
 @media (min-width: 960px) { .sky__action { display: none; } }
 /* Joined scripts break apart when letters are spaced out or squeezed. */
 html:is([lang^="hi"], [lang^="bn"]) body * { letter-spacing: normal !important; }
