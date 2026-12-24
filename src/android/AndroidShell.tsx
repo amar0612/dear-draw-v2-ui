@@ -1,9 +1,11 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { RELEASE_1_DRAWS } from "../app/release";
 import { HealthIndicator } from "../components/layout/HealthIndicator";
 import { BrandMark, IconGear, IconHistory, IconHome, IconMoon, IconSun, IconSunset } from "../components/icons";
-import { useT, type Key } from "../i18n";
+import { useDefinitions } from "../api/queries";
+import { translate, useLang, useT, type Key } from "../i18n";
+import { syncReminders, useReminders } from "./reminders";
 import "./android.css";
 
 const DRAW_ICON = { sun: IconSun, dusk: IconSunset, moon: IconMoon };
@@ -21,10 +23,17 @@ function Brand() {
   );
 }
 
-/** Frame of the results-only app and website: five places at the bottom and no bar at the top. Settings opens from the sky card on Home (HomeAction). */
-export function AndroidShell({ children }: { children?: ReactNode }) {
+/** Frame of the results-only app: five places at the bottom and no bar at the top. Settings opens from the sky card on Home (HomeAction). */
+export function AndroidShell() {
   const t = useT();
   const { pathname } = useLocation();
+  // Reminders follow the published schedule, the choice in Settings and the language.
+  const definitions = useDefinitions().data?.data;
+  const reminders = useReminders();
+  const lang = useLang();
+  useEffect(() => {
+    if (definitions) syncReminders(definitions, reminders, new Date(), (key, vars) => translate(lang, key, vars)).catch(() => undefined);
+  }, [definitions, reminders, lang]);
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -54,7 +63,6 @@ export function AndroidShell({ children }: { children?: ReactNode }) {
         <div className="sidebar__foot"><HealthIndicator /></div>
       </aside>
       <div className="status-strip" aria-hidden="true" />
-      {children}
       <main className="main" id="main" ref={mainRef} tabIndex={-1} style={{ outline: "none" }}>
         <div className="main__inner"><Outlet /></div>
       </main>

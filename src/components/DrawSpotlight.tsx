@@ -16,7 +16,7 @@ import type { T } from "../i18n";
 import { useNow } from "../hooks/useNow";
 import { Countdown } from "./Countdown";
 import { NumberTiles } from "./home/NumberTiles";
-import { DrawStateBadge } from "./Badges";
+import { DrawStateBadge, VerifiedTick } from "./Badges";
 import { DrawStatePanel, InconsistentPanel } from "./DrawStatePanel";
 import { ErrorBlock, Skeleton } from "./StatusBlocks";
 import { IconCrown, IconMoon, IconSun, IconSunset } from "./icons";
@@ -117,7 +117,7 @@ export function DrawSpotlight({ definition, latest }: { definition: DrawDefiniti
         {shown && head ? (
           <>
             <p className="tk__when">
-              <IconCrown aria-hidden="true" /> {tier(head.label)} · {when}
+              <IconCrown aria-hidden="true" /> {tier(head.label)} · {when} <VerifiedTick result={shown} compact />
             </p>
             {head.entries.map((e) => (
               <Link key={e} to={RESULTS_ONLY ? `/draws/${encodeURIComponent(shown.draw_id)}` : `${numberPath(e)}?from=${encodeURIComponent(shown.draw_id)}`} className="tk__number" title={RESULTS_ONLY ? t("r.fullResult") : `History of ${e}`}>

@@ -1,4 +1,6 @@
 import type { DearDrawApi, DataMode } from "./client";
+import { createFilesClient } from "./files";
+import { createMonthStore } from "./monthStore";
 import { createHttpClient, createUnconfiguredClient } from "./http";
 import { MOCK_DEFINITIONS, MOCK_PUBLISH_DELAY_MS } from "./mock/dataset";
 import { createMockClient } from "./mock/mockClient";
@@ -26,6 +28,7 @@ export interface ApiRuntime {
 interface Env {
   VITE_DATA_MODE?: string;
   VITE_API_BASE_URL?: string;
+  VITE_RESULTS_URL?: string;
   VITE_PUSH_URL?: string;
   VITE_VAPID_PUBLIC_KEY?: string;
 }
@@ -46,6 +49,9 @@ const realClock = () => new Date();
  */
 export function createApiRuntime(env: Env = import.meta.env, scenarioOverride?: MockScenario): ApiRuntime {
   if (env.VITE_DATA_MODE === "api") {
+    // The published results files, when set, instead of the API: the same results, however many people open the site at once.
+    const files = env.VITE_RESULTS_URL?.trim() ?? "";
+    if (/^https:\/\/[^\s/]+/.test(files)) return { api: createFilesClient(files, undefined, undefined, createMonthStore()), mode: "api", scenario: null, baseUrl: files, clock: realClock, realtime: null, alerts: serverAlerts(env) };
     const baseUrl = env.VITE_API_BASE_URL?.trim() ?? "";
     if (!/^https?:\/\/[^\s/]+/.test(baseUrl)) return { api: createUnconfiguredClient(), mode: "api", scenario: null, baseUrl: null, clock: realClock, realtime: null, alerts: null };
     return { api: createHttpClient(baseUrl), mode: "api", scenario: null, baseUrl, clock: realClock, realtime: null, alerts: serverAlerts(env) };

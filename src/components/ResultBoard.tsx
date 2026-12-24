@@ -4,7 +4,7 @@ import type { Result } from "../api/types";
 import { tierMetals } from "../domain/tierStyle";
 import { useApiRuntime } from "../api/context";
 import { RESULTS_ONLY } from "../app/features";
-import { MockBadge } from "./Badges";
+import { MockBadge, VerifiedTick } from "./Badges";
 import { useHitIndex } from "../hooks/useHitIndex";
 import { useRestOffscreen } from "../hooks/useRestOffscreen";
 import { useReading } from "../hooks/useReading";
@@ -135,6 +135,7 @@ export function ResultBoard({ result }: { result: Result }) {
           </p>
         ) : null}
         {displayVerification(result) === "provisional" ? <p className="board__prov" data-testid="provisional">{say("r.provisional")}</p> : null}
+        <VerifiedTick result={result} />
         <SheetSearch result={result} />
         <WarmthLegend scanned={history.scanned} oldest={history.oldest} loading={history.loading} />
       </div>

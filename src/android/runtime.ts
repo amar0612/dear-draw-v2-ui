@@ -2,7 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import type { ApiRuntime } from "../api/config";
 import { createFilesClient } from "../api/files";
 import { createHttpClient, createUnconfiguredClient } from "../api/http";
-import { createMonthStore } from "./monthStore";
+import { createMonthStore } from "../api/monthStore";
 import { nativeFetch } from "./nativeFetch";
 
 const https = (address: string | undefined) => { const a = address?.trim() ?? ""; return /^https:\/\/[^\s/]+/.test(a) ? a : null; };

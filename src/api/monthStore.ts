@@ -1,4 +1,4 @@
-import type { MonthStore } from "../api/files";
+import type { MonthStore } from "./files";
 
 const NAME = "dd.months.v1";
 /** Never requested: only a name for the stored copy. */

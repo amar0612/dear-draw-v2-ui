@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "dist-android", "dist-web", "src/web/public", "android", "dev-dist", "coverage", "src/api/generated", "workers/push/node_modules", "workers/push/.wrangler", "public/push-sw.js"] },
+  { ignores: ["dist", "dist-android", "dist-live", "android", "dev-dist", "coverage", "src/api/generated", "workers/push/node_modules", "workers/push/.wrangler", "public/push-sw.js"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.strict],
@@ -23,12 +23,12 @@ export default tseslint.config(
     }
   },
   {
-    files: ["src/api/**", "src/android/runtime.ts", "src/web/runtime.ts", "src/**/*.test.{ts,tsx}", "src/test/**"],
+    files: ["src/api/**", "src/android/runtime.ts", "src/**/*.test.{ts,tsx}", "src/test/**"],
     rules: { "no-restricted-imports": "off" }
   },
   {
     files: ["src/**/*.test.{ts,tsx}", "src/test/**", "workers/push/test/**"],
     rules: { "@typescript-eslint/no-non-null-assertion": "off" }
   },
-  { files: ["vite.config.ts", "vite.android.config.ts", "vite.web.config.ts", "scripts/**", "workers/push/scripts/**", "workers/push/test/**"], languageOptions: { globals: { ...globals.node } } }
+  { files: ["vite.config.ts", "vite.android.config.ts", "scripts/**", "workers/push/scripts/**", "workers/push/test/**"], languageOptions: { globals: { ...globals.node } } }
 );

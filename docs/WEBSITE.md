@@ -1,40 +1,30 @@
-# Results-only website
+# Website with ads
 
-The Android app's screens at a normal web address, for `dear-draw.evalixon.com`. Real results only: no shops, tickets, accounts or
-demo data. Code: `src/web/`, build: `vite.web.config.ts`, shared build guards: `vite.release.ts`.
-
-```bash
-export VITE_RESULTS_URL=<results files address>
-npm run web                      # dist-web/
-VITE_ADS_PREVIEW=1 npm run web   # striped boxes where ads would go; never upload this one
-```
-
-## Preview
-
-`https://dd2-web-preview.dear-draw-v2.workers.dev` (Worker `dd2-web-preview`, not listed by search engines). Delete it once the real
-site is live, and take its address off the results files' CORS rule.
-
-```bash
-VITE_ADS_PREVIEW=1 npm run web
-node scripts/preview-worker.mjs dist-web <folder>   # then `wrangler deploy` in that folder
-```
+`dear-draw.evalixon.com` is the full website: every page stays. Ads are only added to it. Owner decision, 24 December 2026.
 
 ## Ads (Google AdSense)
 
-Off unless both are set: `VITE_ADSENSE_CLIENT` (`ca-pub-` and 16 digits) and `VITE_ADSENSE_SLOT` (one responsive display unit).
-The privacy page changes with them.
+Off unless both are set at build time: `VITE_ADSENSE_CLIENT` (`ca-pub-` and 16 digits) and `VITE_ADSENSE_SLOT` (one responsive
+display unit). `VITE_ADS_PREVIEW=1` draws striped boxes in their place; never upload that build to the real site.
 
-- One ad on Home, under the latest results, and one on a draw page, under the full result. None on empty or error pages, history,
-  settings or privacy (`src/components/AdSlot.tsx`).
+- One ad on Home, under the latest results, and one on a draw page, under the full result (`src/components/AdSlot.tsx`). None on
+  empty or error pages.
 - Keep AdSense "Auto ads" off, so Google does not place ads elsewhere, such as next to a winning number.
 - In AdSense, block gambling, betting and ticket-seller ads.
 - `ads.txt` belongs on `evalixon.com`: `google.com, pub-<16 digits>, DIRECT, f08c47fec0942fa0`.
-- Visitors from Europe and the UK need Google's consent message; turn it on in AdSense.
+- Before the first ad: a privacy page for the website that covers Google's cookies, and Google's consent message for visitors from
+  Europe and the UK.
 
-## Before it goes live
+## Results source
 
-- [ ] A production address for the results files. The `r2.dev` address is for testing: Cloudflare limits it.
-- [ ] The files' address must allow `https://dear-draw.evalixon.com` (R2 CORS rule: GET only)
-- [ ] Owner has tried the preview
+`VITE_RESULTS_URL` makes the website read the published results files instead of the API, so many visitors at draw time cost nothing.
+`build:live` still uses the API: the files' `r2.dev` address is for testing only and needs a permanent one first.
 
-`public/sw.js` removes the offline copy the earlier website left on people's phones. Keep it for a few months.
+## Preview
+
+`https://dd2-web-preview.dear-draw-v2.workers.dev` (Worker `dd2-web-preview`, not listed by search engines).
+
+```bash
+VITE_ADS_PREVIEW=1 VITE_DATA_MODE=api VITE_RESULTS_URL=<files address> npx vite build --outDir dist-live --sourcemap false
+node scripts/preview-worker.mjs dist-live <folder>   # then `wrangler deploy` in that folder
+```

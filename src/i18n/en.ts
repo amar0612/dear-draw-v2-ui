@@ -129,7 +129,7 @@ export const en = {
   "cx.switchRole": "Switch role",
   "cx.demoTitle": "Premium demo.",
   "cx.demoBody": "Shops, phone numbers, tickets and prices are made up; nothing leaves this phone.",
-  "cx.demoShort": "Demo. Shops, stock and results here are made up.",
+  "cx.demoShort": "Demo. Shops and tickets here are made up.",
   "cx.close": "Close",
 
   // Ledger

@@ -14,5 +14,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["vite.config.ts", "vite.android.config.ts", "vite.web.config.ts", "vite.release.ts", "eslint.config.js", "scripts"]
+  "include": ["vite.config.ts", "vite.android.config.ts", "eslint.config.js", "scripts"]
 }

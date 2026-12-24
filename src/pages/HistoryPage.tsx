@@ -8,6 +8,7 @@ import { useResultText } from "../i18n/format";
 import { NumberTiles } from "../components/home/NumberTiles";
 import { TimeTrain } from "../components/stage/TimeTrain";
 import { EmptyBlock, ErrorBlock } from "../components/StatusBlocks";
+import { VerifiedTick } from "../components/Badges";
 import { IconChevronRight, IconSearch, IconSparkle } from "../components/icons";
 import { headlineTier } from "../domain/drawView";
 import { DEFINITION_ID_RE } from "../domain/drawId";
@@ -186,7 +187,7 @@ function DayPass({ result, index }: { result: Result; index: number }) {
     <Link to={`/draws/${encodeURIComponent(result.draw_id)}`} className="pass" data-tone={toneOf(result.definition_id)} data-testid="result-row" style={{ "--i": index } as CSSProperties}>
       <span className="pass__top">
         <span>
-          {result.draw_name} <small>{head ? tier(head.label) : null}{result.provenance.version > 1 ? ` · v${result.provenance.version}` : ""}</small>
+          {result.draw_name} <VerifiedTick result={result} compact /> <small>{head ? tier(head.label) : null}{result.provenance.version > 1 ? ` · v${result.provenance.version}` : ""}</small>
         </span>
         <IconChevronRight aria-hidden="true" />
       </span>

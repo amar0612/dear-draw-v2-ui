@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:live": "VITE_DATA_MODE=api VITE_API_BASE_URL=https://dd2-api-staging.dear-draw-v2.workers.dev npm run build -- --outDir dist-live --sourcemap false",
     "preview": "vite preview",
     "build:hosted-preview": "PREVIEW=1 VITE_ROUTER=memory vite build --outDir dist-preview --sourcemap false",
     "typecheck": "tsc -b --noEmit",
@@ -20,7 +21,6 @@
     "api:check": "openapi-typescript contract/openapi-v1.json -o src/api/generated/schema.ts --check",
     "android:web": "vite build --config vite.android.config.ts",
     "android:sync": "npm run android:web && capacitor sync android",
-    "web": "vite build --config vite.web.config.ts",
     "verify": "npm run api:check && npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
