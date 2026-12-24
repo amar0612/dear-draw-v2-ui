@@ -9,6 +9,7 @@ import { headlineTier, toDrawView } from "../domain/drawView";
 import { addDays, isCalendarDate, todayIn } from "../domain/time";
 import { useResultText } from "../i18n/format";
 import { useNow } from "../hooks/useNow";
+import { AdSlot } from "./AdSlot";
 import { DrawStateBadge } from "./Badges";
 import { DrawMoment } from "./DrawMoment";
 import { DrawStatePanel, InconsistentPanel } from "./DrawStatePanel";
@@ -140,6 +141,7 @@ export function DrawDay({
       <DateBar date={date} today={today} hrefFor={hrefFor} />
       <DayRail definitionId={definitionId} date={date} today={today} hrefFor={hrefFor} />
       {content}
+      {published ? <AdSlot /> : null}
       {moment ? <DrawMoment result={moment} onClose={() => setMoment(null)} /> : null}
     </div>
   );

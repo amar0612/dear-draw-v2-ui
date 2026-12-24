@@ -403,6 +403,7 @@ export const en = {
   "r.goHome": "Go to dashboard",
   "r.svcCheck": "Checking service…",
   "r.svcOk": "Results service online",
+  "r.ad": "Advertisement",
   "an.remind": "Result reminders",
   "an.remindText": "A reminder about 30 minutes after the draw. Choose your draws.",
   "an.remindBody": "Time to check the result. Tap to open.",

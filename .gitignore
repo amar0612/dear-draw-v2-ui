@@ -12,3 +12,4 @@ coverage
 dist-preview
 public/map
 dist-android
+dist-web

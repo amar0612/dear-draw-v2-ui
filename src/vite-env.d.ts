@@ -5,6 +5,11 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
   /** Android app: address of the published results files. Used instead of the API. */
   readonly VITE_RESULTS_URL?: string;
+  /** Website: Google AdSense account ("ca-pub-…") and ad unit. No ads unless both are set. */
+  readonly VITE_ADSENSE_CLIENT?: string;
+  readonly VITE_ADSENSE_SLOT?: string;
+  /** "1" draws empty boxes where ads would go. */
+  readonly VITE_ADS_PREVIEW?: string;
   readonly VITE_MOCK_SCENARIO?: string;
   readonly VITE_PUSH_URL?: string;
   readonly VITE_ROUTER?: "browser" | "memory";

@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useApiRuntime } from "../api/context";
 import { IconArrow } from "../components/icons";
 import { LanguageArt, LawArt } from "../components/layout/topArt";
 import { setSoundOn, soundOn } from "../components/show/sound";
 import { LANGS, setLang, useLang, useT } from "../i18n";
-import { ReminderSettings } from "./ReminderSettings";
 import "../pages/settings.css";
 import "./android.css";
 
@@ -15,8 +14,8 @@ const SoundArt = () => (
   </svg>
 );
 
-/** Settings and about: language, reminders, sound, who we are not, where to check, privacy. */
-export function AboutPage() {
+/** Settings and about: language, sound, who we are not, where to check, privacy. `children` are settings only the Android app has. */
+export function AboutPage({ children }: { children?: ReactNode }) {
   const t = useT();
   const lang = useLang();
   const { baseUrl } = useApiRuntime();
@@ -28,7 +27,7 @@ export function AboutPage() {
         <LanguageArt /><span><b>{t("lang.button")}</b>{t("menu.languageText")}</span>
         <div role="group" aria-label={t("lang.title")}>{LANGS.map((l) => <button type="button" key={l.id} lang={l.id} aria-pressed={l.id === lang} onClick={() => setLang(l.id)}>{l.label}</button>)}</div>
       </section>
-      <ReminderSettings />
+      {children}
       <section className="prefs__row prefs__row--open">
         <SoundArt /><span><b>{t("r.sound")}</b>{t("an.soundText")}</span>
         <div role="group" aria-label={t("r.sound")}>{[true, false].map((on) => <button type="button" key={String(on)} aria-pressed={sound === on} onClick={() => { setSoundOn(on); setSound(on); }}>{t(on ? "an.on" : "an.off")}</button>)}</div>

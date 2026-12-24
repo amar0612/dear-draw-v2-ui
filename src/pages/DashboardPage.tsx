@@ -1,6 +1,7 @@
 import { useDefinitions, useLatestResults, useResultsHistory } from "../api/queries";
 import { RELEASE_1_DRAWS } from "../app/release";
 import { RESULTS_ONLY } from "../app/features";
+import { AdSlot } from "../components/AdSlot";
 import { DrawSpotlight } from "../components/DrawSpotlight";
 import { ScratchCheck } from "../components/home/ScratchCheck";
 import { SkyHero } from "../components/home/SkyHero";
@@ -52,6 +53,7 @@ export function DashboardPage({ heroAction }: { heroAction?: ReactNode }) {
         )}
       </section>
 
+      {newest.length ? <AdSlot /> : null}
       {!RESULTS_ONLY && newest.length ? <ScratchCheck results={newest} /> : null}
     </div>
   );

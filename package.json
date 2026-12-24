@@ -20,6 +20,7 @@
     "api:check": "openapi-typescript contract/openapi-v1.json -o src/api/generated/schema.ts --check",
     "android:web": "vite build --config vite.android.config.ts",
     "android:sync": "npm run android:web && capacitor sync android",
+    "web": "vite build --config vite.web.config.ts",
     "verify": "npm run api:check && npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {

@@ -1,0 +1,5 @@
+/* The height is kept from the start, so an ad that loads late never moves what someone is about to tap. */
+.ad { display: grid; gap: 6px; margin-top: var(--s-8, 32px); padding: var(--s-3); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 16px; }
+.ad p { margin: 0; color: #a9aed0; font-size: var(--fs-xs); text-align: center; }
+.ad .adsbygoogle { display: block; min-height: 280px; }
+.ad__empty { min-height: 280px; border-radius: 10px; background: repeating-linear-gradient(45deg, #161a35 0 12px, #1b2040 12px 24px); }

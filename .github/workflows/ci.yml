@@ -24,6 +24,9 @@ jobs:
       - run: npm run android:web
         env:
           VITE_API_BASE_URL: https://results.example
+      - run: npm run web
+        env:
+          VITE_RESULTS_URL: https://results.example
 
   secrets:
     name: Secret scan (gitleaks, full history)
