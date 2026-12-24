@@ -16,7 +16,7 @@ display unit). `VITE_ADS_PREVIEW=1` draws striped boxes in their place; never up
 - Keep every other AdSense "Auto ads" format off, so Google does not place ads elsewhere, such as next to a winning number.
 - In AdSense, block gambling, betting and ticket-seller ads.
 - `ads.txt` belongs on `evalixon.com`: `google.com, pub-<16 digits>, DIRECT, f08c47fec0942fa0`.
-- The privacy page (`src/pages/PrivacyPage.tsx`) shows the wording about Google's cookies only when ads are on. Before the first ad:
+- The privacy page (`src/pages/PrivacyPage.tsx`) already covers Google's ads and cookies. Before the first ad:
   turn on Google's consent message for visitors from Europe and the UK.
 
 ## Results source
