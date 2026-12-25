@@ -14,7 +14,7 @@ const version = /^versionName=(.+)$/m.exec(readFileSync(new URL("./android/versi
 if (!version) throw new Error("versionName is missing from android/version.properties");
 
 /** Release 1 is results only: the build fails if code for anything else reaches the bundle. */
-const NOT_IN_RELEASE_1 = /\/src\/(premium\/(?!haptics\.ts)|seller\/|account\/|push\/|saved\/|api\/mock\/|api\/config|components\/insights\/|components\/home\/Scratch|pages\/(Insights|Number|Saved|Ledger)Page)/;
+const NOT_IN_RELEASE_1 = /\/src\/(premium\/(?!haptics\.ts)|visitors\/|seller\/|account\/|push\/|saved\/|api\/mock\/|api\/config|components\/insights\/|components\/home\/Scratch|pages\/(Insights|Number|Saved|Ledger)Page)/;
 function resultsOnly(): Plugin {
   return {
     name: "dear-draw-results-only",

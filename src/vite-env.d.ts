@@ -7,6 +7,9 @@ interface ImportMetaEnv {
   readonly VITE_RESULTS_URL?: string;
   /** Website: address of the daily official sheet report, shown on the admin page. */
   readonly VITE_CHECKS_URL?: string;
+  /** Website: address of the visitor counter (workers/visitors). "1" in the next one shows small numbers too, for the preview. */
+  readonly VITE_VISITORS_URL?: string;
+  readonly VITE_VISITORS_PREVIEW?: string;
   /** Website: Google AdSense account ("ca-pub-…") and ad unit. No ads unless both are set. */
   readonly VITE_ADSENSE_CLIENT?: string;
   readonly VITE_ADSENSE_SLOT?: string;

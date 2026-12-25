@@ -14,6 +14,7 @@ import { useRealtimeSync } from "../../api/realtimeSync";
 import { AlertsControl } from "../AlertsControl";
 import { LanguageSwitch } from "../LanguageSwitch";
 import { useT, type Key } from "../../i18n";
+import { startVisitors } from "../../visitors/visitors";
 
 interface NavItem { to: string; label: Key | string; short: Key | string; Icon: typeof IconHome; end: boolean }
 /** Labels are translation keys, except the draw names, which stay as printed on the ticket. */
@@ -57,6 +58,7 @@ export function AppShell() {
   const { mode } = useApiRuntime();
   const updates = useRealtimeSync();
   useShopOpen();
+  useEffect(() => startVisitors(), []);
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const t = useT();

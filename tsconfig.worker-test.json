@@ -24,6 +24,7 @@
     "resolveJsonModule": true
   },
   "include": [
-    "workers/push/test"
+    "workers/push/test",
+    "workers/visitors/test"
   ]
 }

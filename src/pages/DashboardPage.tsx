@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { previousScheduled } from "../domain/schedule";
 import { useNow } from "../hooks/useNow";
 import { useT } from "../i18n";
+import { VisitorLine } from "../visitors/VisitorLine";
 import "../components/home/home.css";
 
 /** `heroAction` is an extra control in the corner of the sky card. */
@@ -55,6 +56,7 @@ export function DashboardPage({ heroAction }: { heroAction?: ReactNode }) {
 
       {newest.length ? <AdSlot /> : null}
       {!RESULTS_ONLY && newest.length ? <ScratchCheck results={newest} /> : null}
+      {RESULTS_ONLY ? null : <VisitorLine />}
     </div>
   );
 }

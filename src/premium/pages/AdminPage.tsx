@@ -9,6 +9,7 @@ import { IconCheck, IconClose } from "../../components/icons";
 import { useNow } from "../../hooks/useNow";
 import { useOffice } from "../admin/office";
 import { SheetChecks } from "../admin/SheetChecks";
+import { VisitorCard } from "../admin/VisitorCard";
 import { AdminDoors, PracticeOffice } from "../admin/PracticeOffice";
 import "../desk/desk.css";
 import "../desk/paper.css";
@@ -59,7 +60,7 @@ function Decide({ reasons, onAnswer }: { reasons: string[]; onAnswer: (ok: boole
 export function AdminPage() {
   const { who } = useOffice();
   const office = account()?.practice ? (who ? <PracticeOffice key={who} who={who} /> : <AdminDoors />) : <RealDoor />;
-  return <>{office}<SheetChecks /></>;
+  return <>{office}<SheetChecks /><VisitorCard /></>;
 }
 
 function RealDoor() {

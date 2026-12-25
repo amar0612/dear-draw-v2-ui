@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:live": "VITE_CHECKS_URL=https://pub-0147ccd3361244149f895cfeb8172551.r2.dev/v1/checks.json VITE_DATA_MODE=api VITE_API_BASE_URL=https://dd2-api-staging.dear-draw-v2.workers.dev npm run build -- --outDir dist-live --sourcemap false",
+    "build:live": "VITE_VISITORS_URL=https://dd2-visitors-staging.dear-draw-v2.workers.dev/v1/visitors VITE_CHECKS_URL=https://pub-0147ccd3361244149f895cfeb8172551.r2.dev/v1/checks.json VITE_DATA_MODE=api VITE_API_BASE_URL=https://dd2-api-staging.dear-draw-v2.workers.dev npm run build -- --outDir dist-live --sourcemap false",
     "preview": "vite preview",
     "build:hosted-preview": "PREVIEW=1 VITE_ROUTER=memory vite build --outDir dist-preview --sourcemap false",
     "typecheck": "tsc -b --noEmit",

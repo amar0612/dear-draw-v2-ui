@@ -1,0 +1,24 @@
+# Visitor counter for the website: Cloudflare Workers free plan. See README.md.
+name = "dd2-visitors-staging"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+send_metrics = false
+
+[vars]
+ALLOWED_ORIGINS = "https://dear-draw.evalixon.com,https://dd2-web-preview.dear-draw-v2.workers.dev"
+
+[[durable_objects.bindings]]
+name = "VISITORS"
+class_name = "Visitors"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Visitors"]
+
+# Mobile networks share one address between many people, so this only stops floods.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "4101"
+simple = { limit = 60, period = 60 }

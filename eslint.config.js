@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "dist-android", "dist-live", "android", "dev-dist", "coverage", "src/api/generated", "workers/push/node_modules", "workers/push/.wrangler", "public/push-sw.js"] },
+  { ignores: ["dist", "dist-android", "dist-live", "android", "dev-dist", "coverage", "src/api/generated", "workers/push/node_modules", "workers/push/.wrangler", "workers/visitors/.wrangler", "public/push-sw.js"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.strict],

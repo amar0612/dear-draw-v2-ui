@@ -17,6 +17,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["workers/push/src"],
+  "include": ["workers/push/src", "workers/visitors/src"],
   "exclude": ["workers/push/src/**/*.test.ts"]
 }

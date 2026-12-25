@@ -38,3 +38,8 @@ node scripts/preview-worker.mjs dist-live <folder>   # then `wrangler deploy` in
 `/settings/administration` shows the daily check against the official sheets (backend `tools/gazette-verify`), read from
 `VITE_CHECKS_URL`. A missing sheet is listed after two tries; differing numbers at once. The admin sign-in is not open yet, so anyone
 who knows the address can see this card. It holds draws, outcomes and times only.
+
+## Visitor numbers
+
+Home shows "viewing now" from 10 people and total visits from 1,000 (`src/visitors/VisitorLine.tsx`); the admin page always shows the
+real numbers. Rules and limits: `workers/visitors/README.md`. `VITE_VISITORS_PREVIEW=1` shows small numbers too, for the preview only.

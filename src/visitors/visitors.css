@@ -1,0 +1,2 @@
+.visitors { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: var(--s-8, 32px) 0 0; color: #a9aed0; font-size: var(--fs-sm); }
+.visitors i { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #4fd08a; }
